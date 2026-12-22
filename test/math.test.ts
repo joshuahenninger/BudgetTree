@@ -1,0 +1,145 @@
+import { describe, expect, test } from 'vitest';
+import type { Books, Budget, Cents, MonthFile, Transaction } from '../src/files.ts';
+import { type MonthView, startMonth, viewMonth } from '../src/math.ts';
+import { sampleBooks } from '../src/sample.ts';
+
+const budget: Budget = {
+	version: 1,
+	income: [{ id: 'pay', name: 'Paychecks' }],
+	groups: [{ id: 'all', name: 'Everything' }],
+	categories: [
+		{ id: 'food', name: 'Groceries', group: 'all' },
+		{ id: 'gifts', name: 'Christmas', group: 'all', carryover: { from: '2026-10', opening: 5000 } },
+	],
+};
+
+type Entry = [type: Transaction['type'], amount: Cents, line: string];
+
+function month(name: string, planned: Record<string, Cents>, ...entries: Entry[]): Record<string, MonthFile> {
+	const transactions = entries.map(([type, amount, line], index): [string, Transaction] => [
+		`${name}-${index}`,
+		{ type, amount, line, date: `${name}-05`, payee: 'Shop', by: 'Phone', edited: `${name}-05T12:00:00.000Z` },
+	]);
+	return { [name]: { planned, transactions: Object.fromEntries(transactions) } };
+}
+
+const categoriesOf = (view: MonthView) => view.groups.flatMap((group) => group.categories);
+const leftIn = (books: Books, name: string, id: string) => categoriesOf(viewMonth(books, name)).find((category) => category.id === id)?.left;
+
+test('the sample month matches the example in the spec', () => {
+	const view = viewMonth(sampleBooks('2026-12'), '2026-12');
+	expect(view.leftToBudget).toBe(0);
+	expect(view.income).toEqual([{ id: 'paychecks', name: 'Paychecks', planned: 340000, received: 340000 }]);
+	expect(categoriesOf(view).map(({ name, planned, left }) => [name, planned, left])).toEqual([
+		['Tithe', 52000, 0],
+		['Rent', 165000, 0],
+		['Utilities', 23000, 11200],
+		['Groceries', 60000, 18800],
+		['Eating out', 15000, -1300],
+		['Christmas', 10000, 36000],
+		['Car repairs', 15000, 60000],
+	]);
+});
+
+describe('left to budget', () => {
+	test('is planned income less planned categories', () => {
+		expect(viewMonth({ budget, months: month('2026-12', { pay: 100000, food: 60000, gifts: 15000 }) }, '2026-12').leftToBudget).toBe(25000);
+	});
+
+	test('goes below zero when too much is planned', () => {
+		expect(viewMonth({ budget, months: month('2026-12', { pay: 50000, food: 60000 }) }, '2026-12').leftToBudget).toBe(-10000);
+	});
+
+	test('ignores what was received, spent, and carried over', () => {
+		const months = month('2026-12', { pay: 100000, food: 100000 }, ['received', 120000, 'pay'], ['spent', 30000, 'food']);
+		expect(viewMonth({ budget, months }, '2026-12').leftToBudget).toBe(0);
+	});
+});
+
+describe('left in a category', () => {
+	test('a refund gives money back', () => {
+		const months = month('2026-12', { food: 60000 }, ['spent', 45000, 'food'], ['received', 1999, 'food']);
+		expect(leftIn({ budget, months }, '2026-12', 'food')).toBe(16999);
+	});
+
+	test('cents add up exactly', () => {
+		const months = month('2026-12', { food: 100 }, ...Array.from({ length: 10 }, (): Entry => ['spent', 10, 'food']));
+		expect(leftIn({ budget, months }, '2026-12', 'food')).toBe(0);
+	});
+});
+
+describe('from month to month', () => {
+	const months = {
+		...month('2026-09', { food: 60000, gifts: 99900 }),
+		...month('2026-10', { food: 60000, gifts: 10000 }, ['spent', 10000, 'food'], ['spent', 2500, 'gifts']),
+		...month('2026-11', { food: 60000, gifts: 10000 }, ['spent', 70000, 'food'], ['spent', 40000, 'gifts']),
+		...month('2026-12', { food: 60000, gifts: 10000 }),
+	};
+
+	test('a regular category starts fresh after money is left over and after it is overspent', () => {
+		expect(leftIn({ budget, months }, '2026-11', 'food')).toBe(-10000);
+		expect(leftIn({ budget, months }, '2026-12', 'food')).toBe(60000);
+	});
+
+	test('a carryover category starts from its opening amount and carries both ways', () => {
+		expect(leftIn({ budget, months }, '2026-10', 'gifts')).toBe(5000 + 10000 - 2500);
+		expect(leftIn({ budget, months }, '2026-11', 'gifts')).toBe(-17500);
+		expect(leftIn({ budget, months }, '2026-12', 'gifts')).toBe(-7500);
+	});
+
+	test('months before carryover was turned on are regular months', () => {
+		expect(leftIn({ budget, months }, '2026-09', 'gifts')).toBe(99900);
+	});
+
+	test('a balance survives a month that was skipped, and a year end', () => {
+		expect(leftIn({ budget, months: { ...months, ...month('2027-02', { gifts: 1000 }) } }, '2027-02', 'gifts')).toBe(-6500);
+	});
+
+	test('later months never change an earlier one', () => {
+		const later = { ...months, ...month('2027-01', { gifts: 50000 }, ['spent', 99999, 'gifts']) };
+		expect(viewMonth({ budget, months: later }, '2026-12')).toEqual(viewMonth({ budget, months }, '2026-12'));
+	});
+});
+
+describe('starting a month', () => {
+	const months = { ...month('2026-10', { pay: 90000, food: 90000 }), ...month('2026-11', { pay: 100000, food: 70000, gifts: 30000 }, ['spent', 5000, 'food']) };
+
+	test('copies the latest plan and none of the spending', () => {
+		expect(startMonth({ budget, months }, '2026-12')).toEqual({ planned: { pay: 100000, food: 70000, gifts: 30000 }, transactions: {} });
+	});
+
+	test('copies from before the month, not after it', () => {
+		expect(startMonth({ budget, months: { ...month('2026-10', { food: 90000 }), ...month('2026-12', { food: 1 }) } }, '2026-11').planned).toEqual({ food: 90000 });
+	});
+
+	test('leaves out archived categories', () => {
+		const archived: Budget = { ...budget, categories: budget.categories.map((category) => (category.id === 'gifts' ? { ...category, archived: true } : category)) };
+		expect(startMonth({ budget: archived, months }, '2026-12').planned).toEqual({ pay: 100000, food: 70000 });
+	});
+
+	test('never replaces a month that has started', () => {
+		expect(startMonth({ budget, months }, '2026-10')).toEqual({ planned: { pay: 90000, food: 90000 }, transactions: {} });
+	});
+
+	test('a first month starts empty', () => {
+		expect(startMonth({ budget, months: {} }, '2026-12')).toEqual({ planned: {}, transactions: {} });
+		expect(viewMonth({ budget, months: {} }, '2026-12')).toMatchObject({ started: false, leftToBudget: 0 });
+	});
+});
+
+describe('what a month shows', () => {
+	const archived: Budget = { ...budget, categories: [{ id: 'food', name: 'Groceries', group: 'all' }, { id: 'pet', name: 'Pet', group: 'all', archived: true }] };
+	const shown = (books: Books, name: string) => categoriesOf(viewMonth(books, name)).map((category) => category.name);
+
+	test('an archived category shows only in months where it holds money', () => {
+		const months = { ...month('2026-11', { pet: 4000 }), ...month('2026-12', { food: 100 }) };
+		expect(shown({ budget: archived, months }, '2026-11')).toEqual(['Groceries', 'Pet']);
+		expect(shown({ budget: archived, months }, '2026-12')).toEqual(['Groceries']);
+	});
+
+	test('a category whose group is gone still shows', () => {
+		const books = { budget: { ...budget, groups: [] }, months: month('2026-12', { food: 100 }) };
+		expect(viewMonth(books, '2026-12').groups.map((group) => group.name)).toEqual(['Other']);
+		expect(shown(books, '2026-12')).toEqual(['Groceries', 'Christmas']);
+	});
+});

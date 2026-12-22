@@ -1,7 +1,8 @@
-import { BUDGET_FILE, type Budget, formatBudget, parseBudget, starterBudget } from './budget.ts';
+import { starterBudget } from './budget.ts';
+import { BUDGET_FILE, type Budget, formatFile, parseBudget } from './files.ts';
 import { type RepoAccess, commitFiles, readSnapshot } from './github.ts';
 import { Problem } from './problem.ts';
-import { SAMPLE_BUDGET } from './sample.ts';
+import { sampleBooks } from './sample.ts';
 import { loadSample, saveSample } from './storage.ts';
 
 export interface OpenBudget {
@@ -27,7 +28,7 @@ const HARMLESS_FILES = /^(readme|license|agents|claude)(\.\w+)?$|^\.git(ignore|a
 export function githubHome(access: RepoAccess): BudgetHome {
 	const save: BudgetHome['save'] = async (head, budget, message) => ({
 		budget,
-		head: await commitFiles(access, head, { [BUDGET_FILE]: formatBudget(budget) }, message),
+		head: await commitFiles(access, head, { [BUDGET_FILE]: formatFile(budget) }, message),
 	});
 	return {
 		save,
@@ -46,10 +47,10 @@ export function githubHome(access: RepoAccess): BudgetHome {
 export const sampleHome: BudgetHome = {
 	async open() {
 		const text = await loadSample();
-		return { budget: text ? parseBudget(text) : SAMPLE_BUDGET, head: null };
+		return { budget: text ? parseBudget(text) : sampleBooks().budget, head: null };
 	},
 	async save(head, budget) {
-		await saveSample(formatBudget(budget));
+		await saveSample(formatFile(budget));
 		return { budget, head };
 	},
 };

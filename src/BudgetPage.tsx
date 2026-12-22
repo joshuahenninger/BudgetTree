@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { type Budget, renameCategory } from './budget.ts';
+import { renameCategory } from './budget.ts';
+import type { Budget } from './files.ts';
 import { asProblem } from './problem.ts';
 import type { BudgetHome, OpenBudget } from './session.ts';
 import type { Connection } from './storage.ts';

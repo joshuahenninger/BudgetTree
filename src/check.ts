@@ -1,0 +1,49 @@
+import { BUDGET_FILE, type Books, type Issue, monthFile, monthOf, readBooks } from './files.ts';
+
+function repeated(ids: string[]): Set<string> {
+	const seen = new Set<string>();
+	return new Set(ids.filter((id) => seen.has(id) || !seen.add(id)));
+}
+
+/** Finds mistakes that each file alone can't show, such as a transaction in a category that doesn't exist. */
+function checkBooks({ budget, months }: Books): Issue[] {
+	const issues: Issue[] = [];
+	const income = new Set(budget.income.map(({ id }) => id));
+	const categories = new Set(budget.categories.map(({ id }) => id));
+	const groups = new Set(budget.groups.map(({ id }) => id));
+
+	for (const id of repeated([...budget.income, ...budget.categories].map((line) => line.id)))
+		issues.push({ file: BUDGET_FILE, at: null, message: `More than one income source or category has the id "${id}"` });
+	for (const id of repeated(budget.groups.map((group) => group.id))) issues.push({ file: BUDGET_FILE, at: null, message: `More than one group has the id "${id}"` });
+	budget.categories.forEach(({ name, group }, index) => {
+		if (!groups.has(group)) issues.push({ file: BUDGET_FILE, at: `categories.${index}.group`, message: `${name} is in the group "${group}", which doesn't exist` });
+	});
+
+	const firstMonthWith = new Map<string, string>();
+	for (const month of Object.keys(months).sort()) {
+		const file = monthFile(month);
+		const { planned, transactions } = months[month]!;
+		for (const id of Object.keys(planned)) {
+			if (!income.has(id) && !categories.has(id)) issues.push({ file, at: `planned.${id}`, message: `No income source or category has the id "${id}"` });
+		}
+		for (const [id, { type, date, line }] of Object.entries(transactions)) {
+			const at = `transactions.${id}`;
+			if (!income.has(line) && !categories.has(line)) issues.push({ file, at: `${at}.line`, message: `No income source or category has the id "${line}"` });
+			if (type === 'spent' && income.has(line)) issues.push({ file, at: `${at}.line`, message: `Money spent belongs to a category, and "${line}" is an income source` });
+			if (!date.startsWith(`${month}-`)) issues.push({ file, at: `${at}.date`, message: `${date} belongs in another month's file` });
+			const first = firstMonthWith.get(id);
+			if (first) issues.push({ file, at, message: `This transaction is in ${monthFile(first)} too` });
+			else firstMonthWith.set(id, month);
+		}
+	}
+	return issues;
+}
+
+/** Finds everything wrong in a budget's files, given by path. */
+export function checkFiles(files: Record<string, string>): Issue[] {
+	const result = readBooks(files);
+	const misnamed = Object.keys(files)
+		.filter((path) => path.startsWith('months/') && !monthOf(path))
+		.map((file) => ({ file, at: null, message: 'BudgetTree skips this file. A month file is named like months/2026-12.json' }));
+	return [...misnamed, ...('issues' in result ? result.issues : checkBooks(result.books))];
+}

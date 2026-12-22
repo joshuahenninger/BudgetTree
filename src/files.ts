@@ -1,0 +1,130 @@
+// What a budget's files hold, and how they are read and written.
+import * as v from 'valibot';
+import { Problem } from './problem.ts';
+
+export const BUDGET_FILE = 'budget.json';
+export const monthFile = (month: Month) => `months/${month}.json`;
+/** The month a file is for, or undefined when the path isn't a month file's. */
+export const monthOf = (path: string): Month | undefined => path.match(/^months\/(\d{4}-(?:0[1-9]|1[0-2]))\.json$/)?.[1];
+
+const Id = v.pipe(v.string(), v.minLength(1, 'This is empty'));
+const Text = v.pipe(v.string(), v.trim(), v.minLength(1, 'This is empty'));
+const Cents = v.pipe(v.number(), v.safeInteger('Money is a whole number of cents, such as 1250 for $12.50'));
+const Month = v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A month looks like 2026-12'));
+const Day = v.pipe(
+	v.string(),
+	v.check((day) => {
+		const time = Date.parse(`${day}T00:00:00Z`);
+		return !Number.isNaN(time) && new Date(time).toISOString().startsWith(day) && day.length === 10;
+	}, 'A date looks like 2026-12-22'),
+);
+const Archived = v.exactOptional(v.literal(true));
+
+/** An object that refuses a field it doesn't know. Dropping one silently would erase it at the next save. */
+const fields = <const E extends v.ObjectEntries>(entries: E) =>
+	v.strictObject(entries, (issue) => {
+		if (issue.expected === 'never') return `BudgetTree doesn't have a field called ${issue.received}`;
+		return issue.received === 'undefined' ? `The field ${issue.expected} is missing` : 'This should be a group of fields in { }';
+	});
+
+const BudgetSchema = fields({
+	version: v.literal(1),
+	income: v.array(fields({ id: Id, name: Text, archived: Archived })),
+	groups: v.array(fields({ id: Id, name: Text })),
+	categories: v.array(
+		fields({
+			id: Id,
+			name: Text,
+			group: Id,
+			archived: Archived,
+			carryover: v.exactOptional(fields({ from: Month, opening: Cents })),
+		}),
+	),
+});
+
+const TransactionSchema = fields({
+	type: v.picklist(['spent', 'received']),
+	date: Day,
+	amount: v.pipe(Cents, v.minValue(1, 'An amount is more than zero. The type says which way the money went')),
+	line: Id,
+	payee: Text,
+	note: v.exactOptional(Text),
+	by: Text,
+	edited: v.pipe(v.string(), v.isoTimestamp('A time looks like 2026-12-22T18:04:11.000Z')),
+});
+
+const MonthSchema = fields({
+	planned: v.record(Id, v.pipe(Cents, v.minValue(0, "A planned amount can't be less than zero"))),
+	transactions: v.record(Id, TransactionSchema),
+});
+
+/** A whole number of cents. */
+export type Cents = number;
+/** Such as "2026-12". Months sort and compare as text. */
+export type Month = string;
+/** Such as "2026-12-22". */
+export type Day = string;
+export type Budget = v.InferOutput<typeof BudgetSchema>;
+export type Category = Budget['categories'][number];
+export type MonthFile = v.InferOutput<typeof MonthSchema>;
+export type Transaction = v.InferOutput<typeof TransactionSchema>;
+
+/** Everything in a budget repo that BudgetTree reads. */
+export interface Books {
+	budget: Budget;
+	months: Record<Month, MonthFile>;
+}
+
+/** Something wrong in a file. */
+export interface Issue {
+	file: string;
+	/** Where in the file, such as "categories.0.name", or null for the whole file. */
+	at: string | null;
+	message: string;
+}
+
+function read<S extends v.GenericSchema>(file: string, text: string, schema: S): { data: v.InferOutput<S> } | { issues: [Issue, ...Issue[]] } {
+	let json: unknown;
+	try {
+		json = JSON.parse(text);
+	} catch {
+		return { issues: [{ file, at: null, message: "This isn't valid JSON. GitHub's history for the file has the last good version" }] };
+	}
+	const result = v.safeParse(schema, json);
+	if (result.success) return { data: result.output };
+	const [first, ...rest] = result.issues;
+	const describe = (issue: v.BaseIssue<unknown>): Issue => ({ file, at: v.getDotPath(issue), message: issue.message });
+	return { issues: [describe(first), ...rest.map(describe)] };
+}
+
+export const describeIssue = ({ file, at, message }: Issue) => `${file}${at ? ` at ${at}` : ''}: ${message}`;
+
+/** Reads the files by path. Either every file is good, or `issues` lists what is wrong in all of them. */
+export function readBooks(files: Record<string, string>): { books: Books } | { issues: [Issue, ...Issue[]] } {
+	const issues: Issue[] = [];
+	const months: Books['months'] = {};
+	const budget = read(BUDGET_FILE, files[BUDGET_FILE] ?? '', BudgetSchema);
+	if ('issues' in budget) issues.push(...budget.issues);
+	for (const [path, text] of Object.entries(files)) {
+		const month = monthOf(path);
+		if (!month) continue;
+		const result = read(path, text, MonthSchema);
+		if ('issues' in result) issues.push(...result.issues);
+		else months[month] = result.data;
+	}
+	const [first, ...rest] = issues;
+	if (first) return { issues: [first, ...rest] };
+	if ('issues' in budget) return { issues: budget.issues };
+	return { books: { budget: budget.data, months } };
+}
+
+/** @throws {Problem} `bad-file` when the text isn't a budget this version can read. */
+export function parseBudget(text: string): Budget {
+	const result = read(BUDGET_FILE, text, BudgetSchema);
+	if ('data' in result) return result.data;
+	throw new Problem('bad-file', `There is a problem in ${describeIssue(result.issues[0])}.`);
+}
+
+export function formatFile(data: Budget | MonthFile): string {
+	return `${JSON.stringify(data, null, 2)}\n`;
+}
