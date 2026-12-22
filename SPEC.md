@@ -21,10 +21,10 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 
 ## How a month works
 
-- **Left to budget** is planned income minus everything planned for categories. The goal is $0. The app shows this number at the top of the budget at all times.
+- **Left to budget** is planned income minus everything planned for categories, plus any carryover money you moved back. The goal is $0. The app shows this number at the top of the budget at all times.
 - **Left in a category** is what you planned, minus what you spent, plus any refunds.
 - **A regular category** starts each month with only its new planned amount. Money left over, or overspent, does not follow it.
-- **A carryover category** adds last month's balance, whether that balance is positive or negative. Use it for things you save toward, such as Christmas or car repairs. When you turn carryover on, you can enter an amount you have already saved.
+- **A carryover category** adds last month's balance, whether that balance is positive or negative. Use it for things you save toward, such as Christmas or car repairs. When you turn carryover on, you can enter an amount you have already saved. To use some of its balance for something else, move it back to your budget. That raises **Left to budget** this month, and you give the money another job.
 - **Starting a month** copies the planned amounts from the month before. You then adjust them.
 - **Income received** is tracked against each income source. It does not change **Left to budget**. If a paycheck comes in different from the plan, you edit the plan.
 
@@ -146,6 +146,7 @@ interface Category {
 // months/2026-12.json
 interface MonthFile {
 	planned: Record<string, Amount>; // by income or category id
+	movedBack?: Record<string, Amount>; // carryover that went back to the budget, by category id
 	transactions: Record<string, Transaction>; // by transaction id
 }
 

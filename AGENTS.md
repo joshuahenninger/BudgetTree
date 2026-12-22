@@ -79,6 +79,7 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 ```
 
 - `planned` goes by income or category id. Leave out a line with nothing planned.
+- `movedBack` is optional and goes by category id, such as `"movedBack": { "h4j6y1es": 36000 }`. It is how much of what a category carried in goes back to **Left to budget** that month. Never move back more than the category carried in.
 - `type` is `"spent"` or `"received"`. `amount` is always more than zero.
 - `line` is the income or category id. Money spent belongs to a category. Money received belongs to an income source, or to a category when it is a refund.
 - `note` is optional. Leave it out when there is none.
@@ -88,7 +89,7 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 - A field that isn't listed here is a mistake, and the app won't open the file.
 - The files hold no totals. Don't add any.
 
-To start a month that has no file, copy `planned` from the latest month before it, leave out archived lines, and start `transactions` as `{}`.
+To start a month that has no file, copy `planned` from the latest month before it, leave out archived lines, and start `transactions` as `{}`. Don't copy `movedBack`.
 
 ### Add purchases from a card statement
 

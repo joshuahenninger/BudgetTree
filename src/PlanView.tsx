@@ -110,7 +110,7 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 									<th scope="row">
 										<button type="button" aria-current={current('category', line.id)} onClick={() => onOpen({ kind: 'category', id: line.id, group: group.id })}>
 											{line.name}
-											{line.archived ? <small>archived</small> : line.carriedIn !== null && <small>carries over</small>}
+											{line.archived ? <small>archived</small> : line.movedBack ? <small>{money.format(line.movedBack)} moved back</small> : line.carriedIn !== null && <small>carries over</small>}
 										</button>
 									</th>
 									<td>

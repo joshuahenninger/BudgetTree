@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { type Edit, applyEdit, describeEdits, editTime } from '../src/edits.ts';
 import type { Books, Transaction } from '../src/files.ts';
-import { viewMonth } from '../src/math.ts';
+import { mostToMoveBack, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const sample = sampleBooks('2026-12');
@@ -123,6 +123,49 @@ describe('transactions', () => {
 		expect(describeEdits(sample, added, [add])).toBe('Add Taco Stand $14.50');
 		expect(describeEdits(added, applyEdit(added, bigger), [bigger])).toBe('Change Taco Stand $20.00');
 		expect(describeEdits(added, sample, [{ kind: 'delete-transaction', id: 'lunch' }])).toBe('Delete Taco Stand');
+	});
+});
+
+describe('moving carryover money back to the budget', () => {
+	const move = (amount: number, month = '2026-12'): Edit => ({ kind: 'move-back', month, line: 'christmas', amount });
+	const christmas = (books: Books, month: string) => viewMonth(books, month).groups[3]!.categories.find(({ id }) => id === 'christmas');
+
+	test('raises left to budget and lowers the category by the same amount', () => {
+		const january = after(move(36000, '2027-01'));
+		expect(viewMonth(january, '2027-01').leftToBudget).toBe(36000);
+		expect(christmas(january, '2027-01')).toMatchObject({ carriedIn: 36000, movedBack: 36000, planned: 10000, left: 10000 });
+		expect(describeEdits(sample, january, [move(36000, '2027-01')])).toBe('Move $360.00 from Christmas back to the budget in January 2027');
+	});
+
+	test('happens once, so the next month copies the plan and carries what is left', () => {
+		const february = after(move(36000, '2027-01'), { kind: 'start-month', month: '2027-02' });
+		expect(viewMonth(february, '2027-02').leftToBudget).toBe(0);
+		expect(christmas(february, '2027-02')).toMatchObject({ carriedIn: 10000, movedBack: 0, planned: 10000, left: 20000 });
+	});
+
+	test('sets the amount instead of adding to it, and zero undoes it', () => {
+		expect(after(move(5000), move(2000))).toEqual(after(move(2000)));
+		expect(after(move(5000), move(0))).toEqual(sample);
+	});
+
+	test('offers what was carried in and is still there', () => {
+		const most = (books: Books, month: string) => mostToMoveBack(christmas(books, month)!);
+		const january = after({ kind: 'start-month', month: '2027-01' });
+		expect(most(sample, '2026-12')).toBe(36000);
+		expect(most(january, '2027-01')).toBe(36000);
+		expect(most(applyEdit(january, move(20000, '2027-01')), '2027-01')).toBe(36000);
+		expect(most(applyEdit(january, { kind: 'category', id: 'christmas', change: { carryover: { from: '2027-01', opening: -500 } } }), '2027-01')).toBe(0);
+	});
+
+	test('stays in the budget when carryover is turned off later', () => {
+		const off = after(move(36000, '2027-01'), { kind: 'category', id: 'christmas', change: { carryover: null } });
+		expect(viewMonth(off, '2027-01').leftToBudget).toBe(36000);
+		expect(christmas(off, '2027-01')).toMatchObject({ carriedIn: null, left: 10000 });
+	});
+
+	test('keeps the category from being deleted', () => {
+		const books = after({ kind: 'category', id: 'trip', change: { name: 'Trip', group: 'saving', carryover: { from: '2026-12', opening: 9000 } } }, { kind: 'move-back', month: '2026-12', line: 'trip', amount: 9000 });
+		expect(applyEdit(books, { kind: 'delete', id: 'trip' })).toEqual(books);
 	});
 });
 

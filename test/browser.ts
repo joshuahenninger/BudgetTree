@@ -144,6 +144,25 @@ try {
 	await row(phone, 'Coffee').getByText('archived').waitFor();
 	console.log('ok: a category can be moved, carried over, and archived');
 
+	const moveBack = phone.getByLabel(/^Move back to your budget in /);
+	await row(phone, 'Christmas').getByRole('button').click();
+	await moveBack.fill('360.01');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	assert.equal(await moveBack.evaluate((field) => field === document.activeElement && field.getAttribute('aria-invalid')), 'true', "more than was carried in isn't saved");
+	await moveBack.fill('360');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await leftToBudget(phone, '$360.00');
+	assert.match(await row(phone, 'Christmas').innerText(), /\$360\.00 moved back\s+\$100\.00$/);
+	await row(phone, 'Christmas').getByRole('button').click();
+	await moveBack.fill('0');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await leftToBudget(phone, '$0.00');
+	assert.match(await row(phone, 'Christmas').innerText(), /carries over\s+\$460\.00$/);
+	await row(phone, 'Groceries').getByRole('button').click();
+	assert.equal(await moveBack.count(), 0, 'a regular category has nothing to move back');
+	await phone.keyboard.press('Escape');
+	console.log('ok: money that carried over moves back to the budget, and can be put back');
+
 	const namesIn = (name: string) => phone.getByRole('region', { name }).locator('tbody th button').evaluateAll((buttons) => buttons.map((button) => button.firstChild?.textContent));
 	await row(phone, 'Christmas').getByRole('button').click();
 	await phone.getByRole('button', { name: 'Move up or down' }).click();

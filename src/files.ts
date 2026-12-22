@@ -60,6 +60,7 @@ export const Transaction = fields({
 
 const MonthSchema = fields({
 	planned: v.record(Id, v.pipe(Amount, v.minValue(0, "A planned amount can't be less than zero"))),
+	movedBack: v.exactOptional(v.record(Id, v.pipe(Amount, v.minValue(1, 'An amount moved back is more than zero')))),
 	transactions: v.record(Id, Transaction),
 });
 

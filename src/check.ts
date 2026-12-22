@@ -22,9 +22,12 @@ function checkBooks({ budget, months }: Books): Issue[] {
 	const firstMonthWith = new Map<string, string>();
 	for (const month of Object.keys(months).sort()) {
 		const file = monthFile(month);
-		const { planned, transactions } = months[month]!;
+		const { planned, movedBack = {}, transactions } = months[month]!;
 		for (const id of Object.keys(planned)) {
 			if (!income.has(id) && !categories.has(id)) issues.push({ file, at: `planned.${id}`, message: `No income source or category has the id "${id}"` });
+		}
+		for (const id of Object.keys(movedBack)) {
+			if (!categories.has(id)) issues.push({ file, at: `movedBack.${id}`, message: `No category has the id "${id}"` });
 		}
 		for (const [id, { type, date, line }] of Object.entries(transactions)) {
 			const at = `transactions.${id}`;

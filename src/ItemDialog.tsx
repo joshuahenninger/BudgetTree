@@ -1,8 +1,9 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import type { Movable } from './MoveBar.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
+import { mostToMoveBack, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName } from './words.ts';
 
@@ -37,8 +38,19 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 	const openingAmount = money.parse(opening);
 	const carryFrom = category?.carryover?.from ?? month;
 
-	function finish(edit: Edit) {
-		onEdit(edit);
+	const line = viewMonth(books, month)
+		.groups.flatMap(({ categories: lines }) => lines)
+		.find(({ id }) => id === category?.id);
+	const movedBefore = line?.movedBack ?? 0;
+	const most = line ? mostToMoveBack(line) : 0;
+	const canMoveBack = carries && (most > 0 || movedBefore > 0);
+	const [moved, setMoved] = useState(money.format(movedBefore));
+	const movedAmount = money.parse(moved);
+	const movedWrong = canMoveBack && (movedAmount === null || (movedAmount !== movedBefore && movedAmount > most));
+	const movedField = useRef<HTMLInputElement>(null);
+
+	function finish(...edits: Edit[]) {
+		edits.forEach(onEdit);
 		onClose();
 	}
 
@@ -49,10 +61,16 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 		const renamed = name.trim() === existing?.name ? {} : { name: name.trim() };
 		if (item.kind !== 'category') return finish({ kind: item.kind, id, change: renamed });
 		if (carries && openingAmount === null) return;
+		if (movedWrong) return movedField.current?.focus();
 		const before = category?.carryover;
 		const carryover = carries ? { from: carryFrom, opening: openingAmount ?? 0 } : null;
 		const sameCarryover = carryover?.from === before?.from && carryover?.opening === before?.opening;
-		finish({ kind: 'category', id, change: { ...renamed, ...(group === category?.group ? {} : { group }), ...(sameCarryover ? {} : { carryover }) } });
+		const change = { ...renamed, ...(group === category?.group ? {} : { group }), ...(sameCarryover ? {} : { carryover }) };
+		const moves = canMoveBack && movedAmount !== null && movedAmount !== movedBefore;
+		finish(
+			...(Object.keys(change).length ? [{ kind: 'category', id, change } as const] : []),
+			...(moves ? [{ kind: 'move-back', month, line: id, amount: movedAmount } as const] : []),
+		);
 	}
 
 	const inUse = existing !== undefined && (hasHistory(books, existing.id) || categories.some((each) => each.group === existing.id));
@@ -110,6 +128,25 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 									onFocus={(event) => event.currentTarget.select()}
 									onChange={(event) => setOpening(event.currentTarget.value)}
 								/>
+							</label>
+						)}
+						{canMoveBack && (
+							<label>
+								Move back to your budget in {monthName(month)}
+								<input
+									ref={movedField}
+									name="moved"
+									value={moved}
+									aria-invalid={movedWrong}
+									aria-describedby="moved-help"
+									inputMode="decimal"
+									autoComplete="off"
+									onFocus={(event) => event.currentTarget.select()}
+									onChange={(event) => setMoved(event.currentTarget.value)}
+								/>
+								<small id="moved-help" className={movedWrong ? 'over' : undefined}>
+									Up to {money.format(most)}. It adds to Left to budget, so you can give it another job.
+								</small>
 							</label>
 						)}
 					</>

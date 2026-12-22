@@ -38,19 +38,21 @@ function summary(files: Record<string, string>, month: string): string {
 			['Planned', 'Received'],
 			income.map(({ name, planned, received }) => [name, format(planned), format(received)]),
 		),
-		...groups.map((group) =>
-			table(
+		...groups.map((group) => {
+			const moved = group.categories.some(({ movedBack }) => movedBack);
+			return table(
 				group.name.toUpperCase(),
-				['Carried in', 'Planned', 'Spent', 'Left'],
-				group.categories.map(({ name, carriedIn, planned, spent, left }) => [
+				['Carried in', ...(moved ? ['Moved back'] : []), 'Planned', 'Spent', 'Left'],
+				group.categories.map(({ name, carriedIn, movedBack, planned, spent, left }) => [
 					name,
 					carriedIn === null ? '' : format(carriedIn),
+					...(moved ? [movedBack ? format(movedBack) : ''] : []),
 					format(planned),
 					format(spent),
 					format(left),
 				]),
-			),
-		),
+			);
+		}),
 	];
 	if (!started) parts.splice(1, 0, "This month hasn't been started, so nothing is planned yet.");
 	const mistakes = checkFiles(files).length;

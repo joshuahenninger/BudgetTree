@@ -18,6 +18,8 @@ export interface CategoryView {
 	spent: Amount;
 	/** The balance from last month, or null when the category starts each month fresh. */
 	carriedIn: Amount | null;
+	/** What was carried in and then moved back to the budget this month. */
+	movedBack: Amount;
 	left: Amount;
 }
 
@@ -43,7 +45,7 @@ function netSpending(file: MonthFile): Map<string, Amount> {
 export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	const ledger = Object.entries(months)
 		.filter(([each]) => each <= month)
-		.map(([each, { planned }]) => ({ month: each, planned, net: netSpending(months[each]!) }));
+		.map(([each, { planned, movedBack = {} }]) => ({ month: each, planned, movedBack, net: netSpending(months[each]!) }));
 	const current = ledger.find((entry) => entry.month === month);
 	const plannedFor = (id: string) => current?.planned[id] ?? 0;
 	const spentOn = (id: string) => current?.net.get(id) ?? 0;
@@ -51,14 +53,17 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	function carriedInto({ id, carryover }: Category): Amount | null {
 		if (!carryover || month < carryover.from) return null;
 		const earlier = ledger.filter((entry) => entry.month >= carryover.from && entry.month < month);
-		return carryover.opening + total(earlier.map((entry) => (entry.planned[id] ?? 0) - (entry.net.get(id) ?? 0)));
+		return carryover.opening + total(earlier.map((entry) => (entry.planned[id] ?? 0) - (entry.movedBack[id] ?? 0) - (entry.net.get(id) ?? 0)));
 	}
 
 	const categories = budget.categories.map((category) => {
 		const planned = plannedFor(category.id);
 		const spent = spentOn(category.id);
 		const carriedIn = carriedInto(category);
-		const view: CategoryView = { id: category.id, name: category.name, archived: category.archived ?? false, planned, spent, carriedIn, left: (carriedIn ?? 0) + planned - spent };
+		const movedBack = current?.movedBack[category.id] ?? 0;
+		// Without carryover, the balance that the moved money came from isn't counted here either.
+		const balance = carriedIn === null ? 0 : carriedIn - movedBack;
+		const view: CategoryView = { id: category.id, name: category.name, archived: category.archived ?? false, planned, spent, carriedIn, movedBack, left: balance + planned - spent };
 		return { category, view };
 	});
 	const income = budget.income.map(({ id, name, archived = false }): IncomeView => ({ id, name, archived, planned: plannedFor(id), received: 0 - spentOn(id) }));
@@ -66,7 +71,7 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	// An archived line still shows in a month where it holds money, so the visible numbers add up.
 	const shownIn = (inGroup: (group: string) => boolean) =>
 		categories
-			.filter(({ category, view }) => inGroup(category.group) && (!view.archived || view.planned || view.spent || view.left))
+			.filter(({ category, view }) => inGroup(category.group) && (!view.archived || view.planned || view.spent || view.movedBack || view.left))
 			.map(({ view }) => view);
 
 	const groups = budget.groups.map(({ id, name }) => ({ id, name, categories: shownIn((group) => group === id) }));
@@ -78,11 +83,14 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	return {
 		month,
 		started: current !== undefined,
-		leftToBudget: total(income.map(({ planned }) => planned)) - total(categories.map(({ view }) => view.planned)),
+		leftToBudget: total(income.map(({ planned }) => planned)) - total(categories.map(({ view }) => view.planned - view.movedBack)),
 		income: income.filter(({ archived, planned, received }) => !archived || planned || received),
 		groups,
 	};
 }
+
+/** The most that can move back to the budget this month: what was carried in and is still there. */
+export const mostToMoveBack = ({ carriedIn, movedBack, left }: CategoryView): Amount => Math.max(0, Math.min(carriedIn ?? 0, left + movedBack));
 
 /** The latest month before this one, whose plan a new month copies. Null when there is none. */
 export function planSource({ months }: Books, month: Month): Month | null {

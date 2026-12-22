@@ -13,6 +13,8 @@ const archived = v.exactOptional(v.boolean());
 export const Edit = v.variant('kind', [
 	fields({ kind: v.literal('start-month'), month: Month }),
 	fields({ kind: v.literal('plan'), month: Month, line: Id, amount: Amount }),
+	/** Sets how much of what a category carried in goes back to the budget this month. */
+	fields({ kind: v.literal('move-back'), month: Month, line: Id, amount: Amount }),
 	/** Adds the income source when the id is new. */
 	fields({ kind: v.literal('income'), id: Id, change: fields({ name, archived }) }),
 	/** Adds the group when the id is new. */
@@ -37,7 +39,7 @@ export function newId(): string {
 
 /** True when any month plans or records money for the income source or category. */
 export function hasHistory({ months }: Books, id: string): boolean {
-	return Object.values(months).some(({ planned, transactions }) => planned[id] || Object.values(transactions).some(({ line }) => line === id));
+	return Object.values(months).some(({ planned, movedBack, transactions }) => planned[id] || movedBack?.[id] || Object.values(transactions).some(({ line }) => line === id));
 }
 
 /** True when anything in the budget has an amount. */
@@ -120,6 +122,13 @@ function putTransaction(books: Books, id: string, transaction: Transaction): Boo
 	return { ...others, months: { ...others.months, [month]: { ...file, transactions: { ...file.transactions, [id]: transaction } } } };
 }
 
+function moveBack(books: Books, { month, line, amount }: Extract<Edit, { kind: 'move-back' }>): Books {
+	const { movedBack = {}, ...file } = startMonth(books, month);
+	const { [line]: _, ...others } = movedBack;
+	const moved = amount ? { ...others, [line]: amount } : others;
+	return { ...books, months: { ...books.months, [month]: { ...file, ...(Object.keys(moved).length ? { movedBack: moved } : {}) } } };
+}
+
 export function applyEdit(books: Books, edit: Edit): Books {
 	const { budget, months } = books;
 	switch (edit.kind) {
@@ -131,6 +140,8 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			const planned = edit.amount ? { ...file.planned, [edit.line]: edit.amount } : others;
 			return { budget, months: { ...months, [edit.month]: { ...file, planned } } };
 		}
+		case 'move-back':
+			return moveBack(books, edit);
 		case 'income': {
 			const { id, change } = edit;
 			const income = put(budget.income, id, (before) => {
@@ -177,6 +188,8 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 			return `Start ${monthName(edit.month)}`;
 		case 'plan':
 			return `Plan ${money.format(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month)}`;
+		case 'move-back':
+			return `Move ${money.format(edit.amount)} from ${nameOf(edit.line)} back to the budget in ${monthName(edit.month)}`;
 		case 'transaction': {
 			const { payee, amount } = edit.transaction;
 			return `${findTransaction(before, edit.id) ? 'Change' : 'Add'} ${payee} ${money.format(amount)}`;

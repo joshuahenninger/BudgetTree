@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -51,6 +51,17 @@ Christmas       $900.00  $100.00  $640.00  $360.00
 Car repairs     $450.00  $150.00    $0.00  $600.00
 `.trim(),
 	});
+});
+
+test('summary shows what moved back to the budget', () => {
+	const file = join(folder, 'months/2026-12.json');
+	writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), movedBack: { christmas: 30000 } }));
+	const { said } = run('summary', '2026-12');
+	expect(said).toContain('Left to budget: $300.00');
+	expect(said).toContain(`
+SAVING UP    Carried in  Moved back  Planned    Spent     Left
+Christmas       $900.00     $300.00  $100.00  $640.00   $60.00
+Car repairs     $450.00              $150.00    $0.00  $600.00`);
 });
 
 test('summary says when a month has not started, and still shows what carries over', () => {
