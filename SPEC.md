@@ -1,0 +1,226 @@
+# BudgetTree spec, version 1
+
+Approved December 22, 2026.
+
+BudgetTree is a web app for zero-dollar budgeting. You plan a month until every dollar of income has a job, then enter what you spend. It has no server. Your budget is a few plain files in a private GitHub repo that you own.
+
+## Decisions so far
+
+| Decision | Choice |
+|---|---|
+| App code | A public repo, hosted free on GitHub Pages |
+| Budget data | A separate private repo in each user's own GitHub account |
+| Connecting | A GitHub key (fine-grained access token) limited to that one repo, pasted once per device |
+| Budgeting method | A monthly plan. Categories start fresh each month, except the ones you mark to carry over |
+| Sharing | One household budget on several devices. Each transaction shows which device entered it |
+| AI agents | An agent can read and edit the budget files by following a published guide |
+| Stack | A website built with React, TypeScript, and Vite. Capacitor can package it as a phone app later |
+
+[Partfolio](https://github.com/jasonhendee/partfolio) already uses this model for parts lists, and it works. BudgetTree follows its approach to connecting, storage, the demo, and agents. Partfolio has an MIT license, so we can copy its sync code if we keep its copyright notice.
+
+## How a month works
+
+- **Left to budget** is planned income minus everything planned for categories. The goal is $0. The app shows this number at the top of the budget at all times.
+- **Left in a category** is what you planned, minus what you spent, plus any refunds.
+- **A regular category** starts each month with only its new planned amount. Money left over, or overspent, does not follow it.
+- **A carryover category** adds last month's balance, whether that balance is positive or negative. Use it for things you save toward, such as Christmas or car repairs. When you turn carryover on, you can enter an amount you have already saved.
+- **Starting a month** copies the planned amounts from the month before. You then adjust them.
+- **Income received** is tracked against each income source. It does not change **Left to budget**. If a paycheck comes in different from the plan, you edit the plan.
+
+BudgetTree does not track account balances. It cannot tell you that planned income has not arrived yet, beyond showing planned and received side by side.
+
+## Screens
+
+### Budget
+
+This is the home screen. It shows one month.
+
+```
+  <  December 2026  >                        Left to budget  $0
+
+  INCOME                          Planned     Received
+  Paychecks                        $3,400       $3,400
+
+  GIVING                          Planned         Left
+  Tithe                              $520           $0
+
+  HOUSING
+  Rent                             $1,650           $0
+  Utilities                          $230         $112
+
+  FOOD
+  Groceries                          $600         $188
+  Eating out                         $150         -$13
+
+  SAVING UP
+  Christmas          carries over    $100         $360
+  Car repairs        carries over    $150         $600
+
+                                            ( + Add )
+```
+
+Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover.
+
+### Add a transaction
+
+This is the screen that has to be excellent. It opens as a sheet from the bottom on a phone and as a dialog on a computer.
+
+1. Enter the amount. The number keypad is already open.
+2. Enter the payee. The app suggests payees you have used before.
+3. Choose the category. The app fills in the one you last used for that payee.
+4. Save. The date is today unless you change it.
+
+A switch changes **Spent** to **Received**, for income and refunds.
+
+### Transactions
+
+This is the month's list, newest first, with a search box. Tap one to edit or delete it. Deleting offers **Undo**.
+
+### Connect
+
+This is the first screen a new visitor sees. It offers two choices:
+
+- **Try the demo.** It opens a sample budget that stays in the browser and needs no account.
+- **Connect your budget.** Numbered steps link to GitHub's new-repo page and new-key page with the fields already filled in. GitHub does not let a link preselect the repo for a key, so that step shows a screenshot.
+
+The app refuses to connect to a public repo.
+
+### Settings
+
+Settings has this device's name, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+
+## Data files
+
+```
+budgettree-data/            your private repo
+	budget.json             income sources, groups, and categories
+	months/2026-12.json     that month's planned amounts and transactions
+	AGENTS.md               written by the app, points agents to the guide
+	CLAUDE.md               written by the app, so Claude Code finds the guide too
+```
+
+```ts
+type Cents = number; // a whole number of cents
+type Month = string; // "2026-12"
+type Day = string; // "2026-12-22"
+
+// budget.json
+interface Budget {
+	version: 1;
+	income: { id: string; name: string; archived?: true }[];
+	groups: { id: string; name: string }[];
+	categories: Category[];
+}
+
+interface Category {
+	id: string;
+	name: string;
+	group: string;
+	archived?: true;
+	carryover?: { from: Month; opening: Cents };
+}
+
+// months/2026-12.json
+interface MonthFile {
+	planned: Record<string, Cents>; // by income or category id
+	transactions: Record<string, Transaction>; // by transaction id
+}
+
+interface Transaction {
+	type: 'spent' | 'received';
+	date: Day;
+	amount: Cents; // always positive
+	line: string; // the income or category id
+	payee: string;
+	note?: string;
+	by: string; // the device that entered it
+	edited: string; // the time of the last edit
+}
+```
+
+The files follow these rules:
+
+- Money is stored as whole cents, so totals never pick up rounding errors.
+- The files hold only what someone entered. The app works out totals and carryover balances each time, so they cannot disagree with the transactions.
+- An income source or category with history can be archived but not deleted.
+- Money spent always belongs to a category. Money received belongs to an income source, or to a category when it is a refund.
+- `version` lets a later release upgrade old files when it opens them.
+
+## Saving and syncing
+
+1. Every change saves in the browser first. The app never waits on the network.
+2. The app backs up to GitHub five seconds after your last change. All changed files go in one commit.
+3. The app checks GitHub for changes when you open it or return to it.
+4. If two devices changed the same file, the app merges them field by field. Two new transactions both survive. If both devices changed the same field, the newer edit wins. GitHub's history keeps the other one.
+5. If a backup fails, the app says so and keeps the change until it can send it.
+
+Three cases need particular care:
+
+- **Edits during a backup.** An edit made while a backup is running must survive. The app records exactly what it sent and keeps anything newer for the next backup.
+- **Timing.** People enter a purchase and put the phone away, so the app waits only five seconds before it backs up.
+- **Moving a transaction to another month.** If one device moves it while another edits it, a merge can leave a copy in both months. The app keeps the copy with the latest `edited` time.
+
+## AI agents
+
+The budget is plain files, so an agent such as Claude Code or Codex can clone the data repo and work on it. It uses your own GitHub sign-in, never the app's key.
+
+- `AGENTS.md` in the app repo documents the file formats and the rules. The main rule is that an agent changes only what you asked it to change.
+- The app writes a short `AGENTS.md` and `CLAUDE.md` into your data repo. An agent that opens the folder finds the rules without a pasted prompt.
+- Two commands keep agents from doing the math themselves. `summary` prints a month's numbers with the same code the app uses. `validate` checks every file for mistakes.
+
+Until bank connections exist, you can hand an agent a card statement and ask it to add the transactions you are missing.
+
+## Privacy and security
+
+- The page is allowed to contact only its own address and `api.github.com`. It has no analytics, ads, or outside scripts.
+- The key stays in that device's browser. It opens one repo and expires after a year. Deleting it on GitHub cuts the device off.
+- The files are not encrypted beyond what GitHub does. Anyone who can open the repo can read the budget. Never enter account numbers.
+- A deleted transaction stays in the repo's history.
+- An agent sends what it reads to the company that runs it. The privacy page says so.
+- All GitHub Pages sites on one account share browser storage. Another site published under `joshuahenninger.github.io` could read a BudgetTree key, so publish only code you trust there, or give BudgetTree its own domain.
+- An automatic check blocks emails, keys, and real budget data from the public repo. Commits use a GitHub no-reply address.
+
+### Adding a spouse's device
+
+GitHub does not let someone who is only a collaborator use this kind of key on your repo. The budget's owner makes a second key and pastes it on the spouse's device. The spouse does not need a GitHub account.
+
+## Not in version 1
+
+- Bank and credit card connections
+- App store or desktop apps. The website works on a phone, and you can add it to the home screen. Capacitor can package the same screens for the app stores later.
+- A **Sign in with GitHub** button, which needs a small server
+- Splitting one transaction across categories
+- Repeating transactions
+- Reports and charts
+- Account balances, debt payoff, and savings goals
+- More than one budget per device
+- Currencies other than US dollars
+
+## Technical choices
+
+- **React, TypeScript, and Vite.** React leaves two ways to make a phone app. Capacitor can package the same screens, or React Native can replace the screens and keep the budget math and syncing. Partfolio also uses React, so we can reuse its connection screen as well as its sync code.
+- **Plain CSS, with no component library.** There are five screens. The app supports light and dark mode.
+- **Budget math in its own module.** It has no screen or network code, so the app, the agent commands, and the tests all use it.
+- **Browser local storage for the device's copy.** A year at 100 transactions a month should take about 300 KB (an estimate), and browsers allow about 5 MB. One small module does all the reading and writing, so a phone app can switch to the phone's secure storage without other changes.
+- **A service worker,** so the app opens in a store with no signal.
+- **GitHub Actions** runs the tests and publishes on every push to `main`.
+- **MIT license.**
+
+## Build order
+
+Each step ends with something to check before the next one starts.
+
+1. **Live page and connection.** The app is on GitHub Pages. From a phone, it connects to a test repo with a limited key, saves a value, and reads it back.
+2. **Budget math and files.** Tests cover left to budget, carryover across months, refunds, and starting a month. `summary` and `validate` work.
+3. **Budget screen.** You can plan a full month in the demo and reach $0.
+4. **Transactions.** You can add, edit, delete, and find them in the demo.
+5. **Syncing.** Two devices edit the same month at once and both keep every transaction. A test makes an edit during a backup and proves that it survives.
+6. **Finishing.** This covers the agent guide, the privacy page, offline use, and adding the app to a phone's home screen. On an iPhone, check whether the home screen app needs its own key.
+
+## Version 1 is done when
+
+- A new user goes from the web address to a connected, empty budget without help.
+- Entering a repeat purchase takes less than 10 seconds on a phone.
+- Two phones can enter purchases at the same time and lose nothing.
+- A purchase entered with no signal reaches GitHub once the signal is back and the app is open.
+- An agent can answer "how much is left for groceries?" with the same number the app shows.
