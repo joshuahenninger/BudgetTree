@@ -12,7 +12,7 @@ It opens in a sample budget, so you can try everything before you connect a repo
 
 - **Plan a month.** Enter the income you expect, then give each category an amount until **Left to budget** reaches $0. The next month starts with a copy of the plan.
 - **Enter purchases quickly.** For a store you've used before, enter the amount, tap the store, and save. The category fills in by itself.
-- **Save up.** A category can carry its balance from month to month, for things like Christmas or car repairs.
+- **Carry money over.** What's left in a category stays there next month, and overspending does too. Save for Christmas or car repairs that way, or move the money back to your budget.
 - **Share it with your household.** Connect each phone and computer to the same repo. Every transaction shows which device entered it.
 - **Work with no signal.** Changes are saved on your device first and backed up to GitHub when the signal returns.
 

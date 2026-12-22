@@ -36,15 +36,15 @@ INCOME       Planned   Received
 Paychecks  $3,400.00  $3,400.00
 
 GIVING  Carried in  Planned    Spent   Left
-Tithe               $520.00  $520.00  $0.00
+Tithe        $0.00  $520.00  $520.00  $0.00
 
 HOUSING    Carried in    Planned      Spent     Left
-Rent                   $1,650.00  $1,650.00    $0.00
-Utilities                $230.00    $118.00  $112.00
+Rent            $0.00  $1,650.00  $1,650.00    $0.00
+Utilities       $0.00    $230.00    $118.00  $112.00
 
 FOOD        Carried in  Planned    Spent     Left
-Groceries               $600.00  $412.00  $188.00
-Eating out              $150.00  $163.00  -$13.00
+Groceries       $24.00  $600.00  $436.00  $188.00
+Eating out       $0.00  $150.00  $163.00  -$13.00
 
 SAVING UP    Carried in  Planned    Spent     Left
 Christmas       $900.00  $100.00  $640.00  $360.00
@@ -68,6 +68,14 @@ test('summary says when a month has not started, and still shows what carries ov
 	const { said } = run('summary', '2027-01');
 	expect(said).toMatch(/^January 2027\nLeft to budget: \$0\.00\n\nThis month hasn't been started/);
 	expect(said).toMatch(/Car repairs +\$600\.00 +\$0\.00 +\$0\.00 +\$600\.00/);
+	expect(said).toMatch(/Eating out +-\$13\.00 +\$0\.00 +\$0\.00 +-\$13\.00/);
+});
+
+test('summary says when left to budget includes money from last month', () => {
+	const file = join(folder, 'months/2026-11.json');
+	const november = JSON.parse(readFileSync(file, 'utf8'));
+	writeFileSync(file, JSON.stringify({ ...november, planned: { ...november.planned, rent: 160000 } }));
+	expect(run('summary', '2026-12').said).toContain('Left to budget: $50.00, with $50.00 from last month\n');
 });
 
 test('validate passes a good budget and fails a bad one', () => {

@@ -54,7 +54,8 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 ```
 
 - `"currency": "EUR"` after `version` names the budget's currency. Without it, the budget is in US dollars. Never change it unless the person asks, because the amounts don't convert.
-- `carryover` keeps a category's balance from month to month. `from` is the first month that counts, and `opening` is what was already saved before it. Without `carryover`, each month starts at zero.
+- Every category carries its balance to the next month, whether it is above or below zero. So does money left to budget. A change to an old month changes every month after it.
+- `carryover` is only for money saved before the budget started. `opening` is the category's whole balance at the start of the month in `from`, and nothing before that month counts. Leave `carryover` out when there is none.
 - The app shows income sources, groups, and the categories in a group in the order they have in this file.
 - `"archived": true` hides an income source or category from new months. Archive one that any month uses. Don't delete it.
 

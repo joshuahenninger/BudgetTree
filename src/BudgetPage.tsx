@@ -153,6 +153,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 						<p>
 							{text.budget.leftToBudget}
 							<small>{advice(view)}</small>
+							{view.carriedIn !== 0 && <small>{text.budget.fromLastMonth(money.format(view.carriedIn))}</small>}
 						</p>
 						<strong>{money.format(view.leftToBudget)}</strong>
 					</div>

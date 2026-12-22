@@ -41,9 +41,9 @@ describe('categories', () => {
 		expect(category(books, 'groceries')).toEqual({ id: 'groceries', name: 'Food at home', group: 'housing' });
 	});
 
-	test('carryover turns on with an amount already saved, and off again', () => {
+	test('an amount already saved is what the category starts with, and can be taken away', () => {
 		const on = after({ kind: 'category', id: 'groceries', change: { carryover: { from: '2026-12', opening: 2500 } } });
-		expect(viewMonth(on, '2026-12').groups[2]!.categories[0]).toMatchObject({ carriedIn: 2500, left: 21300 });
+		expect(viewMonth(on, '2026-12').groups[2]!.categories[0]).toMatchObject({ carriedIn: 2500, left: 18900 });
 		expect(category(applyEdit(on, { kind: 'category', id: 'groceries', change: { carryover: null } }), 'groceries')).toEqual(category(sample, 'groceries'));
 	});
 
@@ -87,7 +87,7 @@ describe('transactions', () => {
 	test('a new date moves it to that month and leaves no copy', () => {
 		const books = after(add, change({ date: '2026-11-30' }, '2026-12-20T19:00:00.000Z'));
 		expect(placesOf(books, 'lunch')).toEqual(['2026-11']);
-		expect(eatingOut(books)).toBe(-1300);
+		expect(eatingOut(books), 'it still counts, because November carries into December').toBe(-2750);
 	});
 
 	test('one in a month that has not started brings the plan with it', () => {
@@ -139,7 +139,7 @@ describe('moving carryover money back to the budget', () => {
 
 	test('happens once, so the next month copies the plan and carries what is left', () => {
 		const february = after(move(36000, '2027-01'), { kind: 'start-month', month: '2027-02' });
-		expect(viewMonth(february, '2027-02').leftToBudget).toBe(0);
+		expect(viewMonth(february, '2027-02')).toMatchObject({ carriedIn: 36000, leftToBudget: 36000 });
 		expect(christmas(february, '2027-02')).toMatchObject({ carriedIn: 10000, movedBack: 0, planned: 10000, left: 20000 });
 	});
 
@@ -155,12 +155,6 @@ describe('moving carryover money back to the budget', () => {
 		expect(most(january, '2027-01')).toBe(36000);
 		expect(most(applyEdit(january, move(20000, '2027-01')), '2027-01')).toBe(36000);
 		expect(most(applyEdit(january, { kind: 'category', id: 'christmas', change: { carryover: { from: '2027-01', opening: -500 } } }), '2027-01')).toBe(0);
-	});
-
-	test('stays in the budget when carryover is turned off later', () => {
-		const off = after(move(36000, '2027-01'), { kind: 'category', id: 'christmas', change: { carryover: null } });
-		expect(viewMonth(off, '2027-01').leftToBudget).toBe(36000);
-		expect(christmas(off, '2027-01')).toMatchObject({ carriedIn: null, left: 10000 });
 	});
 
 	test('keeps the category from being deleted', () => {

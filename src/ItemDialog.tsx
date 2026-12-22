@@ -34,17 +34,18 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 
 	const [name, setName] = useState(existing?.name ?? '');
 	const [group, setGroup] = useState(category?.group ?? (item.kind === 'category' ? item.group : ''));
-	const [carries, setCarries] = useState(category?.carryover !== undefined);
-	const [opening, setOpening] = useState(money.format(category?.carryover?.opening ?? 0));
+	const openingBefore = category?.carryover?.opening ?? 0;
+	const [opening, setOpening] = useState(money.format(openingBefore));
 	const openingAmount = money.parse(opening);
-	const carryFrom = category?.carryover?.from ?? month;
+	const firstMonth = [month, ...(category ? Object.keys(books.months) : [])].sort()[0]!;
+	const openingFrom = category?.carryover?.from ?? firstMonth;
 
 	const line = viewMonth(books, month)
 		.groups.flatMap(({ categories: lines }) => lines)
 		.find(({ id }) => id === category?.id);
 	const movedBefore = line?.movedBack ?? 0;
 	const most = line ? mostToMoveBack(line) : 0;
-	const canMoveBack = carries && (most > 0 || movedBefore > 0);
+	const canMoveBack = most > 0 || movedBefore > 0;
 	const [moved, setMoved] = useState(money.format(movedBefore));
 	const movedAmount = money.parse(moved);
 	const movedWrong = canMoveBack && (movedAmount === null || (movedAmount !== movedBefore && movedAmount > most));
@@ -61,12 +62,13 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 		const id = existing?.id ?? newId();
 		const renamed = name.trim() === existing?.name ? {} : { name: name.trim() };
 		if (item.kind !== 'category') return finish({ kind: item.kind, id, change: renamed });
-		if (carries && openingAmount === null) return;
+		if (openingAmount === null) return;
 		if (movedWrong) return movedField.current?.focus();
-		const before = category?.carryover;
-		const carryover = carries ? { from: carryFrom, opening: openingAmount ?? 0 } : null;
-		const sameCarryover = carryover?.from === before?.from && carryover?.opening === before?.opening;
-		const change = { ...renamed, ...(group === category?.group ? {} : { group }), ...(sameCarryover ? {} : { carryover }) };
+		const change = {
+			...renamed,
+			...(group === category?.group ? {} : { group }),
+			...(openingAmount === openingBefore ? {} : { carryover: { from: openingFrom, opening: openingAmount } }),
+		};
 		const moves = canMoveBack && movedAmount !== null && movedAmount !== movedBefore;
 		finish(
 			...(Object.keys(change).length ? [{ kind: 'category', id, change } as const] : []),
@@ -110,27 +112,18 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 								))}
 							</select>
 						</label>
-						<label className="check">
-							<input type="checkbox" checked={carries} onChange={(event) => setCarries(event.currentTarget.checked)} />
-							<span>
-								{text.item.carry}
-								<small>{text.item.carryHelp}</small>
-							</span>
+						<label>
+							{text.item.savedBefore(monthName(openingFrom))}
+							<input
+								name="opening"
+								value={opening}
+								aria-invalid={openingAmount === null}
+								inputMode="decimal"
+								autoComplete="off"
+								onFocus={(event) => event.currentTarget.select()}
+								onChange={(event) => setOpening(event.currentTarget.value)}
+							/>
 						</label>
-						{carries && (
-							<label>
-								{text.item.savedBefore(monthName(carryFrom))}
-								<input
-									name="opening"
-									value={opening}
-									aria-invalid={openingAmount === null}
-									inputMode="decimal"
-									autoComplete="off"
-									onFocus={(event) => event.currentTarget.select()}
-									onChange={(event) => setOpening(event.currentTarget.value)}
-								/>
-							</label>
-						)}
 						{canMoveBack && (
 							<label>
 								{text.item.moveBack(monthName(month))}
@@ -171,7 +164,7 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 						</button>
 					)}
 				</div>
-				{existing && inUse && !archived && item.kind !== 'group' && <p className="quiet">{text.item.archiveHelp}</p>}
+				{existing && inUse && !archived && item.kind !== 'group' && <p className="quiet">{category ? text.item.archiveCategoryHelp : text.item.archiveHelp}</p>}
 				{existing && inUse && item.kind === 'group' && <p className="quiet">{text.item.groupInUse}</p>}
 			</form>
 		</Sheet>

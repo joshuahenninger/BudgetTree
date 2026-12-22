@@ -50,9 +50,15 @@ describe('left to budget', () => {
 		expect(viewMonth({ budget, months: month('2026-12', { pay: 50000, food: 60000 }) }, '2026-12').leftToBudget).toBe(-10000);
 	});
 
-	test('ignores what was received, spent, and carried over', () => {
+	test('ignores what was received and spent', () => {
 		const months = month('2026-12', { pay: 100000, food: 100000 }, ['received', 120000, 'pay'], ['spent', 30000, 'food']);
 		expect(viewMonth({ budget, months }, '2026-12').leftToBudget).toBe(0);
+	});
+
+	test('carries what had no job, and what was planned past the income', () => {
+		const months = { ...month('2026-10', { pay: 100000, food: 60000 }), ...month('2026-11', { pay: 100000, food: 60000 }), ...month('2026-12', { pay: 100000, food: 100000 }) };
+		expect(viewMonth({ budget, months }, '2026-12')).toMatchObject({ carriedIn: 80000, leftToBudget: 80000 });
+		expect(viewMonth({ budget, months: { ...months, ...month('2026-10', { pay: 50000, food: 60000 }) } }, '2026-11')).toMatchObject({ carriedIn: -10000, leftToBudget: 30000 });
 	});
 });
 
@@ -76,18 +82,19 @@ describe('from month to month', () => {
 		...month('2026-12', { food: 60000, gifts: 10000 }),
 	};
 
-	test('a regular category starts fresh after money is left over and after it is overspent', () => {
-		expect(leftIn({ budget, months }, '2026-11', 'food')).toBe(-10000);
-		expect(leftIn({ budget, months }, '2026-12', 'food')).toBe(60000);
+	test('a category carries what is left over', () => {
+		expect(leftIn({ budget, months }, '2026-09', 'food')).toBe(60000);
+		expect(leftIn({ budget, months }, '2026-10', 'food')).toBe(60000 + 60000 - 10000);
+		expect(leftIn({ budget, months }, '2026-12', 'food')).toBe(160000);
 	});
 
-	test('a carryover category starts from its opening amount and carries both ways', () => {
+	test('an opening amount replaces the balance from before it, and overspending carries', () => {
 		expect(leftIn({ budget, months }, '2026-10', 'gifts')).toBe(5000 + 10000 - 2500);
 		expect(leftIn({ budget, months }, '2026-11', 'gifts')).toBe(-17500);
 		expect(leftIn({ budget, months }, '2026-12', 'gifts')).toBe(-7500);
 	});
 
-	test('months before carryover was turned on are regular months', () => {
+	test('a month before the opening amount keeps its own balance', () => {
 		expect(leftIn({ budget, months }, '2026-09', 'gifts')).toBe(99900);
 	});
 
@@ -132,9 +139,12 @@ describe('what a month shows', () => {
 	const shown = (books: Books, name: string) => categoriesOf(viewMonth(books, name)).map((category) => category.name);
 
 	test('an archived category shows only in months where it holds money', () => {
-		const months = { ...month('2026-11', { pet: 4000 }), ...month('2026-12', { food: 100 }) };
-		expect(shown({ budget: archived, months }, '2026-11')).toEqual(['Groceries', 'Pet']);
-		expect(shown({ budget: archived, months }, '2026-12')).toEqual(['Groceries']);
+		const december = month('2026-12', { food: 100 });
+		const spent = { ...month('2026-11', { pet: 4000 }, ['spent', 4000, 'pet']), ...december };
+		expect(shown({ budget: archived, months: spent }, '2026-11')).toEqual(['Groceries', 'Pet']);
+		expect(shown({ budget: archived, months: spent }, '2026-12')).toEqual(['Groceries']);
+		const unspent = { ...month('2026-11', { pet: 4000 }), ...december };
+		expect(shown({ budget: archived, months: unspent }, '2026-12')).toEqual(['Groceries', 'Pet']);
 	});
 
 	test('a category whose group is gone still shows', () => {

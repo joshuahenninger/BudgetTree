@@ -19,7 +19,7 @@ export const Edit = v.variant('kind', [
 	fields({ kind: v.literal('income'), id: Id, change: fields({ name, archived }) }),
 	/** Adds the group when the id is new. */
 	fields({ kind: v.literal('group'), id: Id, change: fields({ name }) }),
-	/** Adds the category when the id is new. A null carryover turns it off. */
+	/** Adds the category when the id is new. A null carryover takes away its opening amount. */
 	fields({ kind: v.literal('category'), id: Id, change: fields({ name, group: v.exactOptional(Id), archived, carryover: v.exactOptional(v.nullable(Carryover)) }) }),
 	/** Adds the transaction, or replaces the one with this id unless that one was edited later. */
 	fields({ kind: v.literal('transaction'), id: Id, transaction: Transaction }),

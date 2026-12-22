@@ -16,8 +16,8 @@ export interface CategoryView {
 	planned: Amount;
 	/** What was spent, less any refunds. */
 	spent: Amount;
-	/** The balance from last month, or null when the category starts each month fresh. */
-	carriedIn: Amount | null;
+	/** The balance from last month. It is below zero when the category was overspent. */
+	carriedIn: Amount;
 	/** What was carried in and then moved back to the budget this month. */
 	movedBack: Amount;
 	left: Amount;
@@ -27,6 +27,9 @@ export interface MonthView {
 	month: Month;
 	/** False when the month has no file yet. */
 	started: boolean;
+	/** What earlier months had left to budget. */
+	carriedIn: Amount;
+	/** Planned income that has no job yet, with what was carried in. */
 	leftToBudget: Amount;
 	income: IncomeView[];
 	groups: { id: string; name: string; categories: CategoryView[] }[];
@@ -46,24 +49,28 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	const ledger = Object.entries(months)
 		.filter(([each]) => each <= month)
 		.map(([each, { planned, movedBack = {} }]) => ({ month: each, planned, movedBack, net: netSpending(months[each]!) }));
+	const earlier = ledger.filter((entry) => entry.month < month);
 	const current = ledger.find((entry) => entry.month === month);
 	const plannedFor = (id: string) => current?.planned[id] ?? 0;
 	const spentOn = (id: string) => current?.net.get(id) ?? 0;
 
-	function carriedInto({ id, carryover }: Category): Amount | null {
-		if (!carryover || month < carryover.from) return null;
-		const earlier = ledger.filter((entry) => entry.month >= carryover.from && entry.month < month);
-		return carryover.opening + total(earlier.map((entry) => (entry.planned[id] ?? 0) - (entry.movedBack[id] ?? 0) - (entry.net.get(id) ?? 0)));
+	function carriedInto({ id, carryover }: Category): Amount {
+		// An opening amount is the whole balance at that point, so nothing before it counts.
+		const opened = carryover && month >= carryover.from ? carryover : { from: '', opening: 0 };
+		const counted = earlier.filter((entry) => entry.month >= opened.from);
+		return opened.opening + total(counted.map((entry) => (entry.planned[id] ?? 0) - (entry.movedBack[id] ?? 0) - (entry.net.get(id) ?? 0)));
 	}
+
+	const withoutJob = ({ planned, movedBack }: (typeof ledger)[number]) =>
+		total(budget.income.map(({ id }) => planned[id] ?? 0)) - total(budget.categories.map(({ id }) => (planned[id] ?? 0) - (movedBack[id] ?? 0)));
+	const carriedIn = total(earlier.map(withoutJob));
 
 	const categories = budget.categories.map((category) => {
 		const planned = plannedFor(category.id);
 		const spent = spentOn(category.id);
 		const carriedIn = carriedInto(category);
 		const movedBack = current?.movedBack[category.id] ?? 0;
-		// Without carryover, the balance that the moved money came from isn't counted here either.
-		const balance = carriedIn === null ? 0 : carriedIn - movedBack;
-		const view: CategoryView = { id: category.id, name: category.name, archived: category.archived ?? false, planned, spent, carriedIn, movedBack, left: balance + planned - spent };
+		const view: CategoryView = { id: category.id, name: category.name, archived: category.archived ?? false, planned, spent, carriedIn, movedBack, left: carriedIn - movedBack + planned - spent };
 		return { category, view };
 	});
 	const income = budget.income.map(({ id, name, archived = false }): IncomeView => ({ id, name, archived, planned: plannedFor(id), received: 0 - spentOn(id) }));
@@ -83,14 +90,15 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	return {
 		month,
 		started: current !== undefined,
-		leftToBudget: total(income.map(({ planned }) => planned)) - total(categories.map(({ view }) => view.planned - view.movedBack)),
+		carriedIn,
+		leftToBudget: carriedIn + (current ? withoutJob(current) : 0),
 		income: income.filter(({ archived, planned, received }) => !archived || planned || received),
 		groups,
 	};
 }
 
 /** The most that can move back to the budget this month: what was carried in and is still there. */
-export const mostToMoveBack = ({ carriedIn, movedBack, left }: CategoryView): Amount => Math.max(0, Math.min(carriedIn ?? 0, left + movedBack));
+export const mostToMoveBack = ({ carriedIn, movedBack, left }: CategoryView): Amount => Math.max(0, Math.min(carriedIn, left + movedBack));
 
 /** The latest month before this one, whose plan a new month copies. Null when there is none. */
 export function planSource({ months }: Books, month: Month): Month | null {

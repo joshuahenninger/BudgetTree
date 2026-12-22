@@ -53,7 +53,7 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 	function tag({ archived, movedBack, carriedIn }: CategoryView): string | null {
 		if (archived) return text.plan.archivedCategory;
 		if (movedBack) return text.plan.movedBack(money.format(movedBack));
-		return carriedIn === null ? null : text.plan.carriesOver;
+		return carriedIn ? text.plan.carriedIn(money.format(carriedIn)) : null;
 	}
 
 	const categories = view.groups.flatMap((group) => group.categories);

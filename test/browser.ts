@@ -100,7 +100,7 @@ try {
 	await leftToBudget(phone, '$0.00');
 	assert.match(await row(phone, 'Groceries').innerText(), /\$188\.00$/);
 	assert.match(await row(phone, 'Eating out').innerText(), /-\$13\.00$/);
-	assert.match(await row(phone, 'Christmas').innerText(), /carries over[\s\S]*\$360\.00$/);
+	assert.match(await row(phone, 'Christmas').innerText(), /\$900\.00 carried in\s+\$360\.00$/);
 	assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scrolling');
 	console.log('ok: the sample shows a month that adds up');
 
@@ -108,6 +108,8 @@ try {
 	await phone.getByRole('button', { name: /^Start / }).click();
 	await leftToBudget(phone, '$0.00');
 	assert.match(await row(phone, 'Christmas').innerText(), /\$460\.00$/);
+	assert.match(await row(phone, 'Groceries').innerText(), /\$188\.00 carried in\s+\$788\.00$/);
+	assert.match(await row(phone, 'Eating out').innerText(), /-\$13\.00 carried in\s+\$137\.00$/);
 	const steady = await heightOf(phone, '.top');
 	await plan(phone, 'Paychecks', '3,600');
 	await leftToBudget(phone, '$200.00');
@@ -135,14 +137,13 @@ try {
 	await row(phone, 'Coffee').getByRole('button').click();
 	assert.equal(await focused(phone), 'H2', "opening a category doesn't open the keyboard");
 	await phone.getByLabel('Group').selectOption({ label: 'Saving up' });
-	await phone.getByLabel(/Carry the balance/).check();
 	await phone.getByLabel(/Already saved before/).fill('20');
 	await phone.getByRole('button', { name: 'Save' }).click();
-	assert.match(await phone.getByRole('region', { name: 'Saving up' }).innerText(), /Coffee\s+carries over\s+\$169\.50/);
+	assert.match(await phone.getByRole('region', { name: 'Saving up' }).innerText(), /Coffee\s+\$20\.00 carried in\s+\$169\.50/);
 	await row(phone, 'Coffee').getByRole('button').click();
 	await phone.getByRole('button', { name: 'Archive' }).click();
 	await row(phone, 'Coffee').getByText('archived').waitFor();
-	console.log('ok: a category can be moved, carried over, and archived');
+	console.log('ok: a category can be moved, given an amount already saved, and archived');
 
 	const moveBack = phone.getByLabel(/^Move back to your budget in /);
 	await row(phone, 'Christmas').getByRole('button').click();
@@ -157,9 +158,9 @@ try {
 	await moveBack.fill('0');
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await leftToBudget(phone, '$0.00');
-	assert.match(await row(phone, 'Christmas').innerText(), /carries over\s+\$460\.00$/);
-	await row(phone, 'Groceries').getByRole('button').click();
-	assert.equal(await moveBack.count(), 0, 'a regular category has nothing to move back');
+	assert.match(await row(phone, 'Christmas').innerText(), /\$360\.00 carried in\s+\$460\.00$/);
+	await row(phone, 'Rent').getByRole('button').click();
+	assert.equal(await moveBack.count(), 0, 'a category that carried in nothing has nothing to move back');
 	await phone.keyboard.press('Escape');
 	console.log('ok: money that carried over moves back to the budget, and can be put back');
 
@@ -197,6 +198,14 @@ try {
 	assert.deepEqual(await groupNames(), ['Housing', 'Giving', 'Food', 'Saving up']);
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await row(phone, 'Coffee').getByText('archived').waitFor();
+	await plan(phone, 'Paychecks', '3650');
+	await leftToBudget(phone, '$50.00');
+	await phone.getByRole('button', { name: 'Next month' }).click();
+	await phone.getByRole('button', { name: /^Start / }).click();
+	await leftToBudget(phone, '$249.50');
+	await phone.getByText('Includes $50.00 from last month.').waitFor();
+	console.log('ok: money with no job stays in left to budget the next month');
+
 	await phone.getByRole('button', { name: 'Reset the sample' }).click();
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await phone.getByRole('button', { name: /^Start / }).waitFor();

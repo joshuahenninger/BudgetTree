@@ -23,19 +23,19 @@ const LAST_MONTH: Entry[] = [
 	[1, 'spent', 165000, 'rent', words.landlord, words.laptop],
 	[2, 'spent', 26000, 'tithe', words.church, words.laptop],
 	[4, 'spent', 21840, 'groceries', words.market, words.samsPhone],
-	[9, 'spent', 11830, 'utilities', words.power, words.laptop],
+	[9, 'spent', 23000, 'utilities', words.power, words.laptop],
 	[13, 'spent', 4260, 'eating-out', words.tacos, words.alexsPhone],
 	[15, 'received', 170000, 'paychecks', words.employer, words.laptop],
 	[16, 'spent', 26000, 'tithe', words.church, words.laptop],
-	[18, 'spent', 29715, 'groceries', words.market, words.alexsPhone],
-	[24, 'spent', 7980, 'eating-out', words.pizza, words.samsPhone],
+	[18, 'spent', 35760, 'groceries', words.market, words.alexsPhone],
+	[24, 'spent', 10740, 'eating-out', words.pizza, words.samsPhone],
 ];
 
 const THIS_MONTH: Entry[] = [
 	[1, 'received', 170000, 'paychecks', words.employer, words.laptop],
 	[1, 'spent', 165000, 'rent', words.landlord, words.laptop],
 	[2, 'spent', 26000, 'tithe', words.church, words.laptop],
-	[3, 'spent', 24350, 'groceries', words.market, words.samsPhone],
+	[3, 'spent', 26750, 'groceries', words.market, words.samsPhone],
 	[5, 'spent', 64000, 'christmas', words.toys, words.alexsPhone],
 	[8, 'spent', 11800, 'utilities', words.power, words.laptop],
 	[10, 'spent', 18125, 'groceries', words.market, words.alexsPhone],

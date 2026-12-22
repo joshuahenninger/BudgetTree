@@ -29,10 +29,10 @@ function table(title: string, headings: string[], rows: [string, ...string[]][])
 function summary(files: Record<string, string>, month: string): string {
 	const result = readBooks(files);
 	if ('issues' in result) throw new Error(`These files have mistakes:\n${result.issues.map(describeIssue).join('\n')}`);
-	const { started, leftToBudget, income, groups } = viewMonth(result.books, month);
+	const { started, carriedIn: unplanned, leftToBudget, income, groups } = viewMonth(result.books, month);
 	const { format } = moneyIn(result.books.budget.currency, 'en-US');
 	const parts = [
-		`${monthName(month)}\nLeft to budget: ${format(leftToBudget)}`,
+		`${monthName(month)}\nLeft to budget: ${format(leftToBudget)}${unplanned ? `, with ${format(unplanned)} from last month` : ''}`,
 		table(
 			'INCOME',
 			['Planned', 'Received'],
@@ -45,7 +45,7 @@ function summary(files: Record<string, string>, month: string): string {
 				['Carried in', ...(moved ? ['Moved back'] : []), 'Planned', 'Spent', 'Left'],
 				group.categories.map(({ name, carriedIn, movedBack, planned, spent, left }) => [
 					name,
-					carriedIn === null ? '' : format(carriedIn),
+					format(carriedIn),
 					...(moved ? [movedBack ? format(movedBack) : ''] : []),
 					format(planned),
 					format(spent),

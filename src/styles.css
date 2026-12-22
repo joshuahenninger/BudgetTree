@@ -393,6 +393,7 @@ tbody th button {
 
 small {
 	display: block;
+	text-wrap: balance;
 	font-size: 0.8rem;
 	font-weight: 400;
 	color: var(--quiet);
@@ -572,19 +573,6 @@ select {
 	background: var(--page);
 	border: 1px solid var(--line);
 	border-radius: 0.6rem;
-}
-
-.check {
-	grid-template-columns: auto 1fr;
-	align-items: start;
-	gap: 0.7rem;
-}
-
-.check input {
-	width: 1.3rem;
-	min-height: 1.3rem;
-	margin: 0.1rem 0 0;
-	accent-color: var(--accent);
 }
 
 footer button {

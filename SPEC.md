@@ -11,7 +11,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 | App code | A public repo, hosted free on GitHub Pages |
 | Budget data | A separate private repo in each user's own GitHub account |
 | Connecting | A GitHub key (fine-grained access token) limited to that one repo, pasted once per device |
-| Budgeting method | A monthly plan. Categories start fresh each month, except the ones you mark to carry over |
+| Budgeting method | A monthly plan. What's left in each category carries over to the next month |
 | Sharing | One household budget on several devices. Each transaction shows which device entered it |
 | First visit | A sample budget opens right away and stays until the device connects to a repo |
 | AI agents | An agent can read and edit the budget files by following a published guide |
@@ -21,12 +21,13 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 
 ## How a month works
 
-- **Left to budget** is planned income minus everything planned for categories, plus any carryover money you moved back. The goal is $0. The app shows this number at the top of the budget at all times.
-- **Left in a category** is what you planned, minus what you spent, plus any refunds.
-- **A regular category** starts each month with only its new planned amount. Money left over, or overspent, does not follow it.
-- **A carryover category** adds last month's balance, whether that balance is positive or negative. Use it for things you save toward, such as Christmas or car repairs. When you turn carryover on, you can enter an amount you have already saved. To use some of its balance for something else, move it back to your budget. That raises **Left to budget** this month, and you give the money another job.
+- **Left to budget** is planned income minus everything planned for categories, plus anything you moved back and anything left to budget last month. The goal is $0. The app shows this number at the top of the budget at all times.
+- **Left in a category** is last month's balance plus what you planned, minus what you spent, plus any refunds.
+- **Everything carries over.** Money left in a category stays there, and so does overspending. If you overspend by $13.00, next month has $13.00 less until you plan extra to cover it. There is nothing to turn on, and nothing you have to do when a month ends.
+- **Moving money back** is optional. To use what a category carried in for something else, move some or all of it back to your budget. That raises **Left to budget** this month, and you give the money another job.
+- **Money you saved before you started** goes on the category as an opening amount.
 - **Starting a month** copies the planned amounts from the month before. You then adjust them.
-- **Income received** is tracked against each income source. It does not change **Left to budget**. If a paycheck comes in different from the plan, you edit the plan.
+- **Income received** is tracked against each income source. It does not change **Left to budget**. If a paycheck comes in different from the plan, you edit the plan, so the balances you carry over match the money you have.
 
 BudgetTree does not track account balances. It cannot tell you that planned income has not arrived yet, beyond showing planned and received side by side.
 
@@ -50,17 +51,17 @@ This is the home screen. It shows one month.
   Utilities                       $230.00      $112.00
 
   FOOD
-  Groceries                       $600.00      $188.00
+  Groceries   $24.00 carried in   $600.00      $188.00
   Eating out                      $150.00      -$13.00
 
   SAVING UP
-  Christmas       carries over    $100.00      $360.00
-  Car repairs     carries over    $150.00      $600.00
+  Christmas   $900.00 carried in  $100.00      $360.00
+  Car repairs $450.00 carried in  $150.00      $600.00
 
       Budget            ( + Add )          Transactions
 ```
 
-Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
+Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, enter an amount you had already saved, or move money back to the budget. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
 
 ### Add a transaction
 
@@ -148,13 +149,13 @@ interface Category {
 	name: string;
 	group: string;
 	archived?: true;
-	carryover?: { from: Month; opening: Amount };
+	carryover?: { from: Month; opening: Amount }; // what it already had at the start of a month
 }
 
 // months/2026-12.json
 interface MonthFile {
 	planned: Record<string, Amount>; // by income or category id
-	movedBack?: Record<string, Amount>; // carryover that went back to the budget, by category id
+	movedBack?: Record<string, Amount>; // carried-in money that went back to the budget, by category id
 	transactions: Record<string, Transaction>; // by transaction id
 }
 
