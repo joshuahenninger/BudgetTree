@@ -37,7 +37,7 @@ ol {
 .page {
 	max-width: 40rem;
 	margin: 0 auto;
-	padding: max(1.25rem, env(safe-area-inset-top)) 1rem calc(6rem + env(safe-area-inset-bottom));
+	padding: max(1.25rem, env(safe-area-inset-top)) 1rem 6rem;
 }
 
 .center {
@@ -556,7 +556,6 @@ dialog::backdrop {
 		max-width: none;
 		margin: auto 0 var(--keyboard, 0px);
 		max-height: calc(100dvh - var(--keyboard, 0px));
-		padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 		border-width: 1px 0 0;
 		border-radius: 1.1rem 1.1rem 0 0;
 	}
@@ -625,7 +624,8 @@ footer {
 	align-items: center;
 	gap: 0.5rem;
 	width: 100%;
-	padding: 0.6rem 1rem max(0.6rem, env(safe-area-inset-bottom));
+	/* 1rem clears a phone's swipe bar. Some browsers report far more, for a button bar the page is already above. */
+	padding: 0.6rem 1rem clamp(0.6rem, env(safe-area-inset-bottom), 1rem);
 	background: var(--card);
 	border-top: 1px solid var(--line);
 }
