@@ -1,6 +1,7 @@
-import type { Cents, Month } from './files.ts';
+import { type Cents, type Day, type Month, monthOfDay } from './files.ts';
 
 const DOLLARS = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const DAY_NAME = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const MONTH_NAME = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** Such as "$1,250.00" or "-$13.00". */
@@ -27,7 +28,13 @@ export function addMonths(month: Month, count: number): Month {
 	return date.toISOString().slice(0, 7);
 }
 
-/** The month it is where this device is. */
-export function thisMonth(now = new Date()): Month {
-	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+/** The date it is where this device is. */
+export function today(now = new Date()): Day {
+	return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }
+
+/** The month it is where this device is. */
+export const thisMonth = (): Month => monthOfDay(today());
+
+/** Such as "Tuesday, December 22". */
+export const dayName = (day: Day) => DAY_NAME.format(new Date(`${day}T00:00:00Z`));

@@ -1,6 +1,6 @@
 // Every change a person can make to a budget. An edit is data and names only what changed, so it can
 // be applied again on top of a newer copy of the budget.
-import type { Books, Budget, Category, Cents, Month } from './files.ts';
+import { type Books, type Budget, type Category, type Cents, type Month, type Transaction, monthOfDay } from './files.ts';
 import { startMonth } from './math.ts';
 import { formatMoney, monthName } from './words.ts';
 
@@ -13,6 +13,9 @@ export type Edit =
 	| { kind: 'group'; id: string; change: { name?: string } }
 	/** Adds the category when the id is new. A null carryover turns it off. */
 	| { kind: 'category'; id: string; change: { name?: string; group?: string; archived?: boolean; carryover?: Category['carryover'] | null } }
+	/** Adds the transaction, or replaces the one with this id unless that one was edited later. */
+	| { kind: 'transaction'; id: string; transaction: Transaction }
+	| { kind: 'delete-transaction'; id: string }
 	/** Deletes a line or group. One that turns out to be in use is kept. */
 	| { kind: 'delete'; id: string };
 
@@ -49,6 +52,38 @@ function deleteItem(books: Books, id: string): Books {
 	return { ...books, budget: { ...budget, income: without(budget.income), groups: without(budget.groups), categories: without(budget.categories) } };
 }
 
+/** The transaction with this id, in whichever month it is. */
+export function findTransaction({ months }: Books, id: string): Transaction | undefined {
+	return Object.values(months).find(({ transactions }) => transactions[id])?.transactions[id];
+}
+
+function withoutTransaction(books: Books, id: string): Books {
+	const months = Object.entries(books.months).map(([month, file]) => {
+		const { [id]: found, ...transactions } = file.transactions;
+		return [month, found ? { ...file, transactions } : file];
+	});
+	return { ...books, months: Object.fromEntries(months) };
+}
+
+/**
+ * The `edited` time for a change made now to this transaction. It is always later than the last
+ * one, even when the device that made the last one has a fast clock.
+ */
+export function editTime(before?: Transaction): string {
+	return new Date(Math.max(Date.now(), before ? Date.parse(before.edited) + 1 : 0)).toISOString();
+}
+
+function putTransaction(books: Books, id: string, transaction: Transaction): Books {
+	const before = findTransaction(books, id);
+	if (before && Date.parse(before.edited) > Date.parse(transaction.edited)) return books;
+	const month = monthOfDay(transaction.date);
+	// Changing it in place keeps its position in the file, so the history shows only what changed.
+	const moves = Object.entries(books.months).some(([each, { transactions }]) => each !== month && transactions[id]);
+	const others = moves ? withoutTransaction(books, id) : books;
+	const file = startMonth(others, month);
+	return { ...others, months: { ...others.months, [month]: { ...file, transactions: { ...file.transactions, [id]: transaction } } } };
+}
+
 export function applyEdit(books: Books, edit: Edit): Books {
 	const { budget, months } = books;
 	switch (edit.kind) {
@@ -76,6 +111,10 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			const { id, change } = edit;
 			return { months, budget: { ...budget, categories: put(budget.categories, id, (before) => changeCategory(before, id, change, budget.groups)) } };
 		}
+		case 'transaction':
+			return putTransaction(books, edit.id, edit.transaction);
+		case 'delete-transaction':
+			return withoutTransaction(books, edit.id);
 		case 'delete':
 			return deleteItem(books, edit.id);
 		default: {
@@ -96,6 +135,12 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 			return `Start ${monthName(edit.month)}`;
 		case 'plan':
 			return `Plan ${formatMoney(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month)}`;
+		case 'transaction': {
+			const { payee, amount } = edit.transaction;
+			return `${findTransaction(before, edit.id) ? 'Change' : 'Add'} ${payee} ${formatMoney(amount)}`;
+		}
+		case 'delete-transaction':
+			return `Delete ${findTransaction(before, edit.id)?.payee ?? 'a transaction'}`;
 		case 'delete':
 			return `Delete ${nameOf(edit.id)}`;
 		default:

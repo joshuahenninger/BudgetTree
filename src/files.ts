@@ -69,6 +69,8 @@ export type Category = Budget['categories'][number];
 export type MonthFile = v.InferOutput<typeof MonthSchema>;
 export type Transaction = v.InferOutput<typeof TransactionSchema>;
 
+export const monthOfDay = (day: Day): Month => day.slice(0, 7);
+
 /** Everything in a budget repo that BudgetTree reads. */
 export interface Books {
 	budget: Budget;

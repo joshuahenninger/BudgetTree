@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { type Edit, applyEdit } from '../src/edits.ts';
-import type { Books } from '../src/files.ts';
+import { type Edit, applyEdit, describeEdits, editTime } from '../src/edits.ts';
+import type { Books, Transaction } from '../src/files.ts';
 import { viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
@@ -63,5 +63,65 @@ describe('deleting', () => {
 
 	test('keeps a category that has been used, and a group that has categories', () => {
 		expect(after({ kind: 'delete', id: 'groceries' }, { kind: 'delete', id: 'food' }, { kind: 'delete', id: 'paychecks' })).toEqual(sample);
+	});
+});
+
+describe('transactions', () => {
+	const lunch: Transaction = { type: 'spent', date: '2026-12-20', amount: 1450, line: 'eating-out', payee: 'Taco Stand', by: 'Laptop', edited: '2026-12-20T18:00:00.000Z' };
+	const add: Edit = { kind: 'transaction', id: 'lunch', transaction: lunch };
+	const change = (fields: Partial<Transaction>, edited: string): Edit => ({ kind: 'transaction', id: 'lunch', transaction: { ...lunch, ...fields, edited } });
+	const placesOf = (books: Books, id: string) => Object.keys(books.months).filter((month) => books.months[month]!.transactions[id]);
+	const eatingOut = (books: Books) => viewMonth(books, '2026-12').groups[2]!.categories[1]!.left;
+
+	test('adding one takes the money out of its category', () => {
+		expect(eatingOut(sample)).toBe(-1300);
+		expect(eatingOut(after(add))).toBe(-2750);
+	});
+
+	test('changing one keeps its place in the list', () => {
+		const books = after(add, { kind: 'transaction', id: '2026-12-3', transaction: { ...sample.months['2026-12']!.transactions['2026-12-3']!, amount: 30000, edited: '2026-12-21T00:00:00.000Z' } });
+		expect(Object.keys(books.months['2026-12']!.transactions).indexOf('2026-12-3')).toBe(2);
+		expect(books.months['2026-12']!.transactions['2026-12-3']!.amount).toBe(30000);
+	});
+
+	test('a new date moves it to that month and leaves no copy', () => {
+		const books = after(add, change({ date: '2026-11-30' }, '2026-12-20T19:00:00.000Z'));
+		expect(placesOf(books, 'lunch')).toEqual(['2026-11']);
+		expect(eatingOut(books)).toBe(-1300);
+	});
+
+	test('one in a month that has not started brings the plan with it', () => {
+		const january = after(change({ date: '2027-01-02' }, lunch.edited)).months['2027-01']!;
+		expect(january.planned).toEqual(sample.months['2026-12']!.planned);
+		expect(january.transactions).toEqual({ lunch: { ...lunch, date: '2027-01-02' } });
+	});
+
+	test('when two devices change one, the later change wins in either order', () => {
+		const early = change({ amount: 2000 }, '2026-12-20T19:00:00.000Z');
+		const late = change({ date: '2026-11-30', amount: 3000 }, '2026-12-20T20:00:00.000Z');
+		for (const books of [after(add, early, late), after(add, late, early)]) {
+			expect(placesOf(books, 'lunch')).toEqual(['2026-11']);
+			expect(books.months['2026-11']!.transactions.lunch!.amount).toBe(3000);
+		}
+	});
+
+	test('a change counts even when the last one came from a clock that runs ahead', () => {
+		const ahead = { ...lunch, edited: '2999-01-01T00:00:00.000Z' };
+		const books = after({ ...add, transaction: ahead }, change({ amount: 2000 }, editTime(ahead)));
+		expect(books.months['2026-12']!.transactions.lunch).toEqual({ ...lunch, amount: 2000, edited: '2999-01-01T00:00:00.001Z' });
+	});
+
+	test('deleting one gives the money back, and putting it back takes it again', () => {
+		const deleted = after(add, { kind: 'delete-transaction', id: 'lunch' });
+		expect(deleted).toEqual(sample);
+		expect(eatingOut(applyEdit(deleted, add))).toBe(-2750);
+	});
+
+	test('the history says what happened', () => {
+		const added = after(add);
+		const bigger = change({ amount: 2000 }, '2026-12-20T19:00:00.000Z');
+		expect(describeEdits(sample, added, [add])).toBe('Add Taco Stand $14.50');
+		expect(describeEdits(added, applyEdit(added, bigger), [bigger])).toBe('Change Taco Stand $20.00');
+		expect(describeEdits(added, sample, [{ kind: 'delete-transaction', id: 'lunch' }])).toBe('Delete Taco Stand');
 	});
 });
