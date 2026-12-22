@@ -3,7 +3,8 @@ import type { Movable } from './MoveBar.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
-import { formatMoney, monthName, parseMoney } from './words.ts';
+import { moneyIn } from './money.ts';
+import { monthName } from './words.ts';
 
 /** What the dialog is for. A null id adds a new one. */
 export type Item = { kind: 'income'; id: string | null } | { kind: 'group'; id: string | null } | { kind: 'category'; id: string | null; group: string };
@@ -23,7 +24,8 @@ interface Props {
 const NOUN = { income: 'income', group: 'group', category: 'category' } as const;
 
 export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose }: Props) {
-	const { income, groups, categories } = books.budget;
+	const { currency, income, groups, categories } = books.budget;
+	const money = moneyIn(currency);
 	const category = item.kind === 'category' ? categories.find(({ id }) => id === item.id) : undefined;
 	const existing = category ?? (item.kind === 'income' ? income : item.kind === 'group' ? groups : []).find(({ id }) => id === item.id);
 	const archived = existing !== undefined && 'archived' in existing && existing.archived === true;
@@ -31,8 +33,8 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 	const [name, setName] = useState(existing?.name ?? '');
 	const [group, setGroup] = useState(category?.group ?? (item.kind === 'category' ? item.group : ''));
 	const [carries, setCarries] = useState(category?.carryover !== undefined);
-	const [opening, setOpening] = useState(formatMoney(category?.carryover?.opening ?? 0));
-	const openingAmount = parseMoney(opening);
+	const [opening, setOpening] = useState(money.format(category?.carryover?.opening ?? 0));
+	const openingAmount = money.parse(opening);
 	const carryFrom = category?.carryover?.from ?? month;
 
 	function finish(edit: Edit) {

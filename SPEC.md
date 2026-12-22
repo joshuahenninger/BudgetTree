@@ -60,7 +60,7 @@ This is the home screen. It shows one month.
       Budget            ( + Add )          Transactions
 ```
 
-Money always shows its cents. Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
+Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
 
 ### Add a transaction
 
@@ -93,7 +93,17 @@ The app refuses to connect to a public repo.
 
 ### Settings
 
-Settings has this device's name, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+Settings has this device's name, the budget's currency, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+
+### Currencies and countries
+
+Each budget has one currency, and everyone who uses the budget sees the same one. A new budget and the sample start in the currency of the country the device is set to. **Settings** changes it.
+
+- Changing the currency changes the symbol and never converts an amount. Once a budget has amounts, **Settings** offers only currencies with the same number of decimals. Otherwise $12.50 would turn into ¥1,250.
+- Each device writes numbers its own way. The same amount is `€1,250.50` on an American phone and `1.250,50 €` on a German one.
+- You can type an amount with a comma or a period before the decimals on any device, because a phone's keypad may offer only one of them.
+- Dates put the day or the month first, as the country does. The app's text is in English.
+- When amounts are too long to fit beside a name on a phone, they go under it.
 
 ### Home screen
 
@@ -112,13 +122,14 @@ budgettree-data/            your private repo
 ```
 
 ```ts
-type Cents = number; // a whole number of cents
+type Amount = number; // a whole number of the currency's smallest unit
 type Month = string; // "2026-12"
 type Day = string; // "2026-12-22"
 
 // budget.json
 interface Budget {
 	version: 1;
+	currency?: string; // such as "EUR", or left out for US dollars
 	income: { id: string; name: string; archived?: true }[];
 	groups: { id: string; name: string }[];
 	categories: Category[];
@@ -129,19 +140,19 @@ interface Category {
 	name: string;
 	group: string;
 	archived?: true;
-	carryover?: { from: Month; opening: Cents };
+	carryover?: { from: Month; opening: Amount };
 }
 
 // months/2026-12.json
 interface MonthFile {
-	planned: Record<string, Cents>; // by income or category id
+	planned: Record<string, Amount>; // by income or category id
 	transactions: Record<string, Transaction>; // by transaction id
 }
 
 interface Transaction {
 	type: 'spent' | 'received';
 	date: Day;
-	amount: Cents; // always positive
+	amount: Amount; // always positive
 	line: string; // the income or category id
 	payee: string;
 	note?: string;
@@ -152,7 +163,7 @@ interface Transaction {
 
 The files follow these rules:
 
-- Money is stored as whole cents, so totals never pick up rounding errors.
+- Money is stored as whole cents, or the smallest unit of another currency, so totals never pick up rounding errors. The app has its own list of how many decimals each currency has, from ISO 4217, because browsers disagree about some of them.
 - The files hold only what someone entered. The app works out totals and carryover balances each time, so they cannot disagree with the transactions.
 - An income source or category with history can be archived but not deleted. It still shows in the months where it holds money.
 - A field that BudgetTree does not know is a mistake. The app refuses the file, because saving it would erase the field.
@@ -209,7 +220,8 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 - Reports and charts
 - Account balances, debt payoff, and savings goals
 - More than one budget per device
-- Currencies other than US dollars
+- Text in languages other than English
+- More than one currency in a budget, and exchange rates
 
 ## Technical choices
 

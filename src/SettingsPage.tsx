@@ -1,5 +1,7 @@
 import { type FormEvent, useState, useSyncExternalStore } from 'react';
 import { BackupProblem, backupStatus } from './BackupStatus.tsx';
+import { CURRENCIES, DEFAULT_CURRENCY, currencyName } from './currency.ts';
+import { canUseCurrency } from './edits.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { isInIphoneBrowser } from './setup.ts';
 import type { Connection } from './storage.ts';
@@ -17,6 +19,9 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 	const [copied, setCopied] = useState(false);
 	const onHomeScreen = matchMedia('(display-mode: standalone)').matches;
 	const repo = <a href={`https://github.com/${connection.repo}`}>{connection.repo}</a>;
+	const currencies = CURRENCIES.filter((currency) => canUseCurrency(state.books, currency))
+		.map((currency) => ({ currency, name: currencyName(currency) }))
+		.sort((a, b) => a.name.localeCompare(b.name));
 	const clone = `git clone https://github.com/${connection.repo}.git`;
 
 	function rename(event: FormEvent) {
@@ -43,6 +48,24 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 					</label>
 				</form>
 				<p className="quiet">New transactions show this name. The ones you already entered keep the old one.</p>
+			</section>
+
+			<section>
+				<h2>Currency</h2>
+				<label>
+					This budget's currency
+					<select name="currency" value={state.books.budget.currency ?? DEFAULT_CURRENCY} onChange={(event) => keeper.edit({ kind: 'currency', currency: event.currentTarget.value })}>
+						{currencies.map(({ currency, name }) => (
+							<option key={currency} value={currency}>
+								{name}
+							</option>
+						))}
+					</select>
+				</label>
+				<p className="quiet">
+					Everyone who uses this budget sees the same currency. Changing it doesn't convert your amounts.
+					{currencies.length < CURRENCIES.length && ' Your budget already has amounts, so the list leaves out currencies with a different number of decimals.'}
+				</p>
 			</section>
 
 			<section>

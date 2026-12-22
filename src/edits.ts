@@ -1,16 +1,18 @@
 // Every change a person can make to a budget. An edit is data and names only what changed, so it can
 // be applied again on top of a newer copy of the budget.
 import * as v from 'valibot';
-import { type Books, type Budget, Carryover, type Category, Cents, Id, Month, Text, Transaction, fields, monthOfDay } from './files.ts';
+import { decimalsOf } from './currency.ts';
+import { Amount, type Books, type Budget, Carryover, type Category, Currency, Id, Month, Text, Transaction, fields, inCurrency, monthOfDay } from './files.ts';
 import { startMonth } from './math.ts';
-import { formatMoney, monthName } from './words.ts';
+import { moneyIn } from './money.ts';
+import { monthName } from './words.ts';
 
 const name = v.exactOptional(Text);
 const archived = v.exactOptional(v.boolean());
 
 export const Edit = v.variant('kind', [
 	fields({ kind: v.literal('start-month'), month: Month }),
-	fields({ kind: v.literal('plan'), month: Month, line: Id, amount: Cents }),
+	fields({ kind: v.literal('plan'), month: Month, line: Id, amount: Amount }),
 	/** Adds the income source when the id is new. */
 	fields({ kind: v.literal('income'), id: Id, change: fields({ name, archived }) }),
 	/** Adds the group when the id is new. */
@@ -24,6 +26,8 @@ export const Edit = v.variant('kind', [
 	fields({ kind: v.literal('move'), list: v.picklist(['income', 'groups', 'categories']), id: Id, before: v.nullable(Id) }),
 	/** Deletes a line or group. One that turns out to be in use is kept. */
 	fields({ kind: v.literal('delete'), id: Id }),
+	/** Changes the currency without converting any amount. See `canUseCurrency`. */
+	fields({ kind: v.literal('currency'), currency: Currency }),
 ]);
 export type Edit = v.InferOutput<typeof Edit>;
 
@@ -34,6 +38,22 @@ export function newId(): string {
 /** True when any month plans or records money for the income source or category. */
 export function hasHistory({ months }: Books, id: string): boolean {
 	return Object.values(months).some(({ planned, transactions }) => planned[id] || Object.values(transactions).some(({ line }) => line === id));
+}
+
+/** True when anything in the budget has an amount. */
+export function hasAmounts({ budget, months }: Books): boolean {
+	return (
+		budget.categories.some(({ carryover }) => carryover?.opening) ||
+		Object.values(months).some(({ planned, transactions }) => Object.values(planned).some(Boolean) || Object.keys(transactions).length > 0)
+	);
+}
+
+/**
+ * True when the budget can change to this currency. Once it has amounts, the new currency needs the
+ * same number of decimals. Otherwise $12.50 would turn into ¥1,250.
+ */
+export function canUseCurrency(books: Books, currency: string): boolean {
+	return decimalsOf(currency) === decimalsOf(books.budget.currency) || !hasAmounts(books);
 }
 
 /** The list with one item changed, or with a new item at the end. */
@@ -135,6 +155,8 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			return { months, budget: { ...budget, [edit.list]: move<{ id: string }>(budget[edit.list], edit.id, edit.before) } };
 		case 'delete':
 			return deleteItem(books, edit.id);
+		case 'currency':
+			return canUseCurrency(books, edit.currency) ? { months, budget: inCurrency(budget, edit.currency) } : books;
 		default: {
 			const unreachable: never = edit;
 			return unreachable;
@@ -148,14 +170,16 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 	if (!edit || more.length) return `Make ${edits.length} changes`;
 	const items = [after.budget, before.budget].flatMap(({ income, groups, categories }) => [...income, ...groups, ...categories]);
 	const nameOf = (id: string) => items.find((item) => item.id === id)?.name ?? 'an item';
+	// The history reads the same whichever device saved.
+	const money = moneyIn(after.budget.currency, 'en-US');
 	switch (edit.kind) {
 		case 'start-month':
 			return `Start ${monthName(edit.month)}`;
 		case 'plan':
-			return `Plan ${formatMoney(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month)}`;
+			return `Plan ${money.format(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month)}`;
 		case 'transaction': {
 			const { payee, amount } = edit.transaction;
-			return `${findTransaction(before, edit.id) ? 'Change' : 'Add'} ${payee} ${formatMoney(amount)}`;
+			return `${findTransaction(before, edit.id) ? 'Change' : 'Add'} ${payee} ${money.format(amount)}`;
 		}
 		case 'delete-transaction':
 			return `Delete ${findTransaction(before, edit.id)?.payee ?? 'a transaction'}`;
@@ -163,6 +187,8 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 			return `Move ${nameOf(edit.id)}`;
 		case 'delete':
 			return `Delete ${nameOf(edit.id)}`;
+		case 'currency':
+			return `Change the currency to ${edit.currency}`;
 		default:
 			return `Change ${nameOf(edit.id)}`;
 	}

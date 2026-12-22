@@ -1,6 +1,8 @@
+import { guessCurrency } from './currency.ts';
 import { BUDGET_FILE, type Books, changedFiles, openBooks } from './files.ts';
 import { GUIDE } from './guide.ts';
 import { type RepoAccess, commitFiles, readHead, readSnapshot } from './github.ts';
+import { COUNTRY } from './locale.ts';
 import { Problem } from './problem.ts';
 import { sampleBooks } from './sample.ts';
 import { starterBooks } from './starter.ts';
@@ -48,7 +50,7 @@ export function githubHome(access: RepoAccess): BudgetHome {
 			if (json[BUDGET_FILE] !== undefined) return { books: openBooks(json), head, lacks };
 			if (!paths.every((path) => HARMLESS_FILES.test(path)))
 				throw new Problem('wrong-repo', `${access.repo} already holds other files, and none of them is a budget. Make a new private repo just for your budget.`);
-			const books = starterBooks();
+			const books = starterBooks(guessCurrency(COUNTRY));
 			const files = { ...changedFiles(null, books), ...guideFiles(lacks) };
 			return { books, head: await commitFiles(access, head, files, 'Start the budget'), lacks: [] };
 		},
@@ -66,7 +68,7 @@ export const sampleHome: BudgetHome = {
 	async open(known) {
 		if (known) return known;
 		const files = await loadSample();
-		return { books: files ? openBooks(files) : sampleBooks(), head: null, lacks: [] };
+		return { books: files ? openBooks(files) : sampleBooks(undefined, guessCurrency(COUNTRY)), head: null, lacks: [] };
 	},
 	async save(opened, books) {
 		refuseUnreadable(books);

@@ -1,26 +1,62 @@
+import { type CSSProperties, useSyncExternalStore } from 'react';
 import type { Item } from './ItemDialog.tsx';
 import { MoneyField } from './MoneyField.tsx';
 import type { Movable } from './MoveBar.tsx';
 import type { Edit } from './edits.ts';
 import type { MonthView } from './math.ts';
-import { formatMoney } from './words.ts';
+import type { Money } from './money.ts';
 
 interface Props {
 	view: MonthView;
+	money: Money;
 	/** The item being moved, if any. */
 	selected: Movable | null;
 	onEdit: (edit: Edit) => void;
 	onOpen: (item: Item) => void;
 }
 
-/** The month's plan: what comes in, and the job each dollar has. */
-export function PlanView({ view, selected, onEdit, onOpen }: Props) {
+const NARROW = /[\s.,'’٫٬\u200E\u200F\u061C]/;
+const LETTER = /\p{L}/u;
+
+/** About how wide the longest amount is, in rem. Currencies differ too much for one column width. */
+const widthOf = (amounts: string[]) =>
+	Math.max(...amounts.map((text) => [...text].reduce((width, character) => width + (NARROW.test(character) ? 0.3 : LETTER.test(character) ? 0.7 : 0.62), 0)));
+
+/**
+ * Matches screens where a name as long as "Paychecks" doesn't fit beside two amounts this wide.
+ * The sizes are the ones in styles.css, first for the smallest phones and then for the rest.
+ */
+function tooNarrow(planned: number, result: number): string {
+	const smallest = Math.max(6.25, planned + 1) + Math.max(5.5, result * 0.875 + 0.8) + 7.3;
+	const others = Math.max(6.75, planned + 1.4) + Math.max(6.5, result + 1.1) + 8.2;
+	return `(max-width: ${smallest}rem), (min-width: 22.01rem) and (max-width: ${others}rem)`;
+}
+
+function useMedia(query: string): boolean {
+	return useSyncExternalStore(
+		(onChange) => {
+			const media = matchMedia(query);
+			media.addEventListener('change', onChange);
+			return () => media.removeEventListener('change', onChange);
+		},
+		() => matchMedia(query).matches,
+	);
+}
+
+/** The month's plan: what comes in, and the job each part of it has. */
+export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 	const plan = (line: string) => (amount: number) => onEdit({ kind: 'plan', month: view.month, line, amount });
 
 	const current = (kind: Movable['kind'], id: string) => (selected?.kind === kind && selected.id === id ? true : undefined);
 
+	const categories = view.groups.flatMap((group) => group.categories);
+	const planned = widthOf([0, ...[...view.income, ...categories].map((line) => line.planned)].map(money.format));
+	const result = widthOf([...view.income.map((line) => line.received), ...categories.map((line) => line.left), 0].map(money.format));
+	const stacked = useMedia(tooNarrow(planned, result));
+	const columns = { '--planned': `${planned}rem`, '--result': `${result}rem` } as CSSProperties;
+
 	return (
-		<>
+		<div className="plan" style={columns} data-stacked={stacked || undefined}>
 			<table>
 				<thead>
 					<tr>
@@ -39,9 +75,9 @@ export function PlanView({ view, selected, onEdit, onOpen }: Props) {
 								</button>
 							</th>
 							<td>
-								<MoneyField label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
+								<MoneyField money={money} label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
 							</td>
-							<td>{formatMoney(line.received)}</td>
+							<td>{money.format(line.received)}</td>
 						</tr>
 					))}
 				</tbody>
@@ -78,9 +114,9 @@ export function PlanView({ view, selected, onEdit, onOpen }: Props) {
 										</button>
 									</th>
 									<td>
-										<MoneyField label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
+										<MoneyField money={money} label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
 									</td>
-									<td className={line.left < 0 ? 'over' : undefined}>{formatMoney(line.left)}</td>
+									<td className={line.left < 0 ? 'over' : undefined}>{money.format(line.left)}</td>
 								</tr>
 							))}
 						</tbody>
@@ -95,6 +131,6 @@ export function PlanView({ view, selected, onEdit, onOpen }: Props) {
 			<button type="button" className="add" onClick={() => onOpen({ kind: 'group', id: null })}>
 				Add group
 			</button>
-		</>
+		</div>
 	);
 }

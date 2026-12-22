@@ -126,6 +126,28 @@ describe('transactions', () => {
 	});
 });
 
+describe('currency', () => {
+	const change = (currency: string): Edit => ({ kind: 'currency', currency });
+	const empty: Books = { budget: { ...sample.budget, categories: [{ id: 'rent', name: 'Rent', group: 'housing' }] }, months: { '2026-12': { planned: {}, transactions: {} } } };
+
+	test('changes the name of the money and leaves the amounts alone', () => {
+		const euros = after(change('EUR'));
+		expect(euros).toEqual({ ...sample, budget: { ...sample.budget, currency: 'EUR' } });
+		expect(applyEdit(euros, change('USD'))).toEqual(sample);
+		expect(describeEdits(sample, euros, [change('EUR')])).toBe('Change the currency to EUR');
+		expect(describeEdits(euros, euros, [{ kind: 'plan', month: '2026-12', line: 'groceries', amount: 65050 }])).toBe('Plan €650.50 for Groceries in December 2026');
+	});
+
+	test('can change to one with other decimals only while the budget has no amounts', () => {
+		expect(applyEdit(empty, change('JPY')).budget.currency).toBe('JPY');
+		expect(after(change('JPY'))).toEqual(sample);
+		const planned = applyEdit(empty, { kind: 'plan', month: '2026-12', line: 'rent', amount: 100 });
+		expect(applyEdit(planned, change('KWD'))).toEqual(planned);
+		const saved = applyEdit(empty, { kind: 'category', id: 'rent', change: { carryover: { from: '2026-12', opening: 100 } } });
+		expect(applyEdit(saved, change('KWD'))).toEqual(saved);
+	});
+});
+
 describe('moving', () => {
 	const order = (books: Books) => ({ groups: books.budget.groups.map(({ id }) => id), categories: books.budget.categories.map(({ id }) => id) });
 	const move = (list: 'groups' | 'categories', id: string, before: string | null): Edit => ({ kind: 'move', list, id, before });

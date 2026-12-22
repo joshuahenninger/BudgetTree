@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Books, Budget, Cents, MonthFile, Transaction } from '../src/files.ts';
+import type { Amount, Books, Budget, MonthFile, Transaction } from '../src/files.ts';
 import { type MonthView, startMonth, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
@@ -13,9 +13,9 @@ const budget: Budget = {
 	],
 };
 
-type Entry = [type: Transaction['type'], amount: Cents, line: string];
+type Entry = [type: Transaction['type'], amount: Amount, line: string];
 
-function month(name: string, planned: Record<string, Cents>, ...entries: Entry[]): Record<string, MonthFile> {
+function month(name: string, planned: Record<string, Amount>, ...entries: Entry[]): Record<string, MonthFile> {
 	const transactions = entries.map(([type, amount, line], index): [string, Transaction] => [
 		`${name}-${index}`,
 		{ type, amount, line, date: `${name}-05`, payee: 'Shop', by: 'Phone', edited: `${name}-05T12:00:00.000Z` },

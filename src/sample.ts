@@ -1,9 +1,10 @@
-import type { Books, Cents, Day, Month, Transaction } from './files.ts';
+import { DEFAULT_CURRENCY } from './currency.ts';
+import { type Amount, type Books, type Day, type Month, type Transaction, inCurrency } from './files.ts';
 import { addMonths, thisMonth } from './words.ts';
 
-type Entry = [day: number, type: Transaction['type'], amount: Cents, line: string, payee: string, by: string];
+type Entry = [day: number, type: Transaction['type'], amount: Amount, line: string, payee: string, by: string];
 
-const PLANNED: Record<string, Cents> = {
+const PLANNED: Record<string, Amount> = {
 	paychecks: 340000,
 	tithe: 52000,
 	rent: 165000,
@@ -52,28 +53,31 @@ function transactions(month: Month, entries: Entry[]): Record<string, Transactio
 }
 
 /** The made-up budget that a visitor sees before they connect their own: this month and the one before. */
-export function sampleBooks(month: Month = thisMonth()): Books {
+export function sampleBooks(month: Month = thisMonth(), currency = DEFAULT_CURRENCY): Books {
 	const before = addMonths(month, -1);
 	return {
-		budget: {
-			version: 1,
-			income: [{ id: 'paychecks', name: 'Paychecks' }],
-			groups: [
-				{ id: 'giving', name: 'Giving' },
-				{ id: 'housing', name: 'Housing' },
-				{ id: 'food', name: 'Food' },
-				{ id: 'saving', name: 'Saving up' },
-			],
-			categories: [
-				{ id: 'tithe', name: 'Tithe', group: 'giving' },
-				{ id: 'rent', name: 'Rent', group: 'housing' },
-				{ id: 'utilities', name: 'Utilities', group: 'housing' },
-				{ id: 'groceries', name: 'Groceries', group: 'food' },
-				{ id: 'eating-out', name: 'Eating out', group: 'food' },
-				{ id: 'christmas', name: 'Christmas', group: 'saving', carryover: { from: before, opening: 80000 } },
-				{ id: 'car-repairs', name: 'Car repairs', group: 'saving', carryover: { from: before, opening: 30000 } },
-			],
-		},
+		budget: inCurrency(
+			{
+				version: 1,
+				income: [{ id: 'paychecks', name: 'Paychecks' }],
+				groups: [
+					{ id: 'giving', name: 'Giving' },
+					{ id: 'housing', name: 'Housing' },
+					{ id: 'food', name: 'Food' },
+					{ id: 'saving', name: 'Saving up' },
+				],
+				categories: [
+					{ id: 'tithe', name: 'Tithe', group: 'giving' },
+					{ id: 'rent', name: 'Rent', group: 'housing' },
+					{ id: 'utilities', name: 'Utilities', group: 'housing' },
+					{ id: 'groceries', name: 'Groceries', group: 'food' },
+					{ id: 'eating-out', name: 'Eating out', group: 'food' },
+					{ id: 'christmas', name: 'Christmas', group: 'saving', carryover: { from: before, opening: 80000 } },
+					{ id: 'car-repairs', name: 'Car repairs', group: 'saving', carryover: { from: before, opening: 30000 } },
+				],
+			},
+			currency,
+		),
 		months: {
 			[before]: { planned: PLANNED, transactions: transactions(before, LAST_MONTH) },
 			[month]: { planned: PLANNED, transactions: transactions(month, THIS_MONTH) },

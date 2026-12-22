@@ -5,13 +5,15 @@ import { type Movable, MoveBar } from './MoveBar.tsx';
 import { PlanView } from './PlanView.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
-import { type Edit, applyEdit, editTime } from './edits.ts';
+import { currencyName } from './currency.ts';
+import { type Edit, applyEdit, editTime, hasAmounts } from './edits.ts';
 import { type Books, type Month, type Transaction, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, planSource, viewMonth } from './math.ts';
+import { moneyIn } from './money.ts';
 import { readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
-import { addMonths, formatMoney, monthName, thisMonth } from './words.ts';
+import { addMonths, monthName, thisMonth } from './words.ts';
 
 interface Props {
 	/** Null while this device shows the sample. */
@@ -33,17 +35,18 @@ const UNDO_MS = 12_000;
 
 function advice({ leftToBudget, income }: MonthView): string {
 	if (leftToBudget < 0) return 'Over your income.';
-	if (leftToBudget > 0) return 'Give these dollars a job.';
-	return income.some(({ planned }) => planned) ? 'Every dollar has a job.' : 'Start with the income you expect.';
+	if (leftToBudget > 0) return 'Give this money a job.';
+	return income.some(({ planned }) => planned) ? 'All your money has a job.' : 'Start with the income you expect.';
 }
 
 /** Says where the transaction's category or income source stands now, such as "Groceries: $146 left". */
 function standing(books: Books, { date, line }: Transaction, shown: Month): string {
 	const month = monthOfDay(date);
+	const money = moneyIn(books.budget.currency);
 	const { income, groups } = viewMonth(books, month);
 	const source = income.find(({ id }) => id === line);
 	const category = groups.flatMap(({ categories }) => categories).find(({ id }) => id === line);
-	const text = source ? `${source.name}: ${formatMoney(source.received)} received` : category ? `${category.name}: ${formatMoney(category.left)} left` : 'Saved';
+	const text = source ? `${source.name}: ${money.format(source.received)} received` : category ? `${category.name}: ${money.format(category.left)} left` : 'Saved';
 	return month === shown ? text : `${text} in ${monthName(month)}`;
 }
 
@@ -54,6 +57,8 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const [moving, setMoving] = useState<Movable | null>(null);
+	// It stays for the whole visit, so the page doesn't jump when the first amount goes in.
+	const [isNew] = useState(() => !hasAmounts(books));
 	const list = readTransactionsHash(useHash());
 
 	useEffect(() => {
@@ -62,6 +67,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 		return () => clearTimeout(timer);
 	}, [notice]);
 
+	const money = moneyIn(books.budget.currency);
 	const view = viewMonth(books, month);
 	const source = planSource(books, month);
 	const waitingToStart = !view.started && source !== null;
@@ -81,7 +87,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	function deleteTransaction(id: string, transaction: Transaction) {
 		edit({ kind: 'delete-transaction', id });
 		setNotice({
-			text: `Deleted ${transaction.payee} ${formatMoney(transaction.amount)}`,
+			text: `Deleted ${transaction.payee} ${money.format(transaction.amount)}`,
 			undo() {
 				edit({ kind: 'transaction', id, transaction: { ...transaction, edited: editTime(transaction) } });
 				setNotice({ text: `${transaction.payee} is back` });
@@ -145,10 +151,16 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 							Left to budget
 							<small>{advice(view)}</small>
 						</p>
-						<strong>{formatMoney(view.leftToBudget)}</strong>
+						<strong>{money.format(view.leftToBudget)}</strong>
 					</div>
 				)}
 			</section>
+
+			{connection && isNew && !list && (
+				<p className="quiet currency">
+					Amounts are in {currencyName(books.budget.currency)}. <a href="#settings">Change</a>
+				</p>
+			)}
 
 			{list ? (
 				<TransactionsView books={books} month={month} line={list.line} onOpen={(id) => setDialog({ kind: 'transaction', id })} />
@@ -162,7 +174,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					</button>
 				</section>
 			) : (
-				<PlanView view={view} selected={selected} onEdit={edit} onOpen={(item) => (selected && item.id !== null ? setMoving({ kind: item.kind, id: item.id }) : openItem(item))} />
+				<PlanView view={view} money={money} selected={selected} onEdit={edit} onOpen={(item) => (selected && item.id !== null ? setMoving({ kind: item.kind, id: item.id }) : openItem(item))} />
 			)}
 
 			{!list && archived.length > 0 && (

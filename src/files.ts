@@ -1,5 +1,6 @@
 // What a budget's files hold, and how they are read and written.
 import * as v from 'valibot';
+import { CURRENCIES, DEFAULT_CURRENCY } from './currency.ts';
 import { Problem } from './problem.ts';
 
 export const BUDGET_FILE = 'budget.json';
@@ -9,7 +10,8 @@ export const monthOf = (path: string): Month | undefined => path.match(/^months\
 
 export const Id = v.pipe(v.string(), v.minLength(1, 'This is empty'));
 export const Text = v.pipe(v.string(), v.trim(), v.minLength(1, 'This is empty'));
-export const Cents = v.pipe(v.number(), v.safeInteger('Money is a whole number of cents, such as 1250 for $12.50'));
+export const Amount = v.pipe(v.number(), v.safeInteger("Money is a whole number of the currency's smallest unit, such as 1250 for $12.50"));
+export const Currency = v.picklist(CURRENCIES, "BudgetTree doesn't know this currency. A currency looks like EUR");
 export const Month = v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A month looks like 2026-12'));
 const Day = v.pipe(
 	v.string(),
@@ -27,10 +29,11 @@ export const fields = <const E extends v.ObjectEntries>(entries: E) =>
 		return issue.received === 'undefined' ? `The field ${issue.expected} is missing` : 'This should be a group of fields in { }';
 	});
 
-export const Carryover = fields({ from: Month, opening: Cents });
+export const Carryover = fields({ from: Month, opening: Amount });
 
 const BudgetSchema = fields({
 	version: v.literal(1),
+	currency: v.exactOptional(Currency),
 	income: v.array(fields({ id: Id, name: Text, archived: Archived })),
 	groups: v.array(fields({ id: Id, name: Text })),
 	categories: v.array(
@@ -47,7 +50,7 @@ const BudgetSchema = fields({
 export const Transaction = fields({
 	type: v.picklist(['spent', 'received']),
 	date: Day,
-	amount: v.pipe(Cents, v.minValue(1, 'An amount is more than zero. The type says which way the money went')),
+	amount: v.pipe(Amount, v.minValue(1, 'An amount is more than zero. The type says which way the money went')),
 	line: Id,
 	payee: Text,
 	note: v.exactOptional(Text),
@@ -56,12 +59,12 @@ export const Transaction = fields({
 });
 
 const MonthSchema = fields({
-	planned: v.record(Id, v.pipe(Cents, v.minValue(0, "A planned amount can't be less than zero"))),
+	planned: v.record(Id, v.pipe(Amount, v.minValue(0, "A planned amount can't be less than zero"))),
 	transactions: v.record(Id, Transaction),
 });
 
-/** A whole number of cents. */
-export type Cents = number;
+/** A whole number of the currency's smallest unit, which is cents for dollars and yen for yen. */
+export type Amount = number;
 /** Such as "2026-12". Months sort and compare as text. */
 export type Month = string;
 /** Such as "2026-12-22". */
@@ -70,6 +73,11 @@ export type Budget = v.InferOutput<typeof BudgetSchema>;
 export type Category = Budget['categories'][number];
 export type MonthFile = v.InferOutput<typeof MonthSchema>;
 export type Transaction = v.InferOutput<typeof Transaction>;
+
+/** The budget with its currency set. A budget in the default currency doesn't name it. */
+export function inCurrency({ version, currency: _, ...rest }: Budget, currency: string): Budget {
+	return { version, ...(currency === DEFAULT_CURRENCY ? {} : { currency }), ...rest };
+}
 
 export const monthOfDay = (day: Day): Month => day.slice(0, 7);
 

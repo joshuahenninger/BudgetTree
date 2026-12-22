@@ -23,7 +23,8 @@ describe('mistakes', () => {
 	});
 
 	test.each<[string, (data: any) => void, string]>([
-		['dollars instead of cents', ({ december }) => (december.planned.rent = 1650.5), 'months/2026-12.json at planned.rent: Money is a whole number of cents, such as 1250 for $12.50'],
+		['dollars instead of cents', ({ december }) => (december.planned.rent = 1650.5), 'months/2026-12.json at planned.rent: Money is a whole number of the currency\'s smallest unit, such as 1250 for $12.50'],
+		['a currency that does not exist', ({ budget }) => (budget.currency = 'euro'), "budget.json at currency: BudgetTree doesn't know this currency. A currency looks like EUR"],
 		['a negative amount', ({ december }) => (december.transactions['2026-12-1'].amount = -500), 'months/2026-12.json at transactions.2026-12-1.amount: An amount is more than zero. The type says which way the money went'],
 		['a date that does not exist', ({ december }) => (december.transactions['2026-12-1'].date = '2026-02-30'), 'months/2026-12.json at transactions.2026-12-1.date: A date looks like 2026-12-22'],
 		['a date from another month', ({ december }) => (december.transactions['2026-12-1'].date = '2026-11-30'), "months/2026-12.json at transactions.2026-12-1.date: 2026-11-30 belongs in another month's file"],

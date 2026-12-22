@@ -24,8 +24,8 @@ const noSignal = new Set<BrowserContext>();
 /** Waits before each save reaches GitHub, when set. */
 let holdSave: Promise<void> | null = null;
 
-async function openDevice(): Promise<Page> {
-	const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+async function openDevice(locale = 'en-US', repo = github): Promise<Page> {
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale });
 	context.setDefaultTimeout(15_000);
 	await context.route('https://api.github.com/**', async (route) => {
 		calls++;
@@ -34,12 +34,20 @@ async function openDevice(): Promise<Page> {
 		if (request.method() === 'PATCH') await holdSave;
 		if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
 		const body = request.postData();
-		const response = await github.fetch(request.url(), { method: request.method(), ...(body ? { body } : {}) });
+		const response = await repo.fetch(request.url(), { method: request.method(), ...(body ? { body } : {}) });
 		return route.fulfill({ status: response.status, headers: cors, body: await response.text() });
 	});
 	const page = await openTab(context);
 	await page.getByText('This is a sample budget.').waitFor();
 	return page;
+}
+
+async function connect(page: Page, repo = github) {
+	await page.getByRole('link', { name: 'Start your own budget' }).click();
+	await page.getByLabel("Your repo's address").fill(`https://github.com/${repo.repo}`);
+	await page.getByLabel('Your key').fill('github_pat_test');
+	await page.getByRole('button', { name: 'Connect' }).click();
+	await page.getByText('Start with the income you expect.').waitFor();
 }
 
 async function openTab(context: BrowserContext): Promise<Page> {
@@ -103,7 +111,7 @@ try {
 	const steady = await heightOf(phone, '.top');
 	await plan(phone, 'Paychecks', '3,600');
 	await leftToBudget(phone, '$200.00');
-	await phone.getByText('Give these dollars a job.').waitFor();
+	await phone.getByText('Give this money a job.').waitFor();
 	await plan(phone, 'Groceries', '650.50');
 	await leftToBudget(phone, '$149.50');
 	await phone.getByRole('region', { name: 'Food' }).getByRole('button', { name: 'Add category' }).click();
@@ -116,7 +124,7 @@ try {
 	assert.equal(await heightOf(phone, '.top'), steady, 'the page stays put while someone types');
 	await plan(phone, 'Coffee', '149.5');
 	await leftToBudget(phone, '$0.00');
-	await phone.getByText('Every dollar has a job.').waitFor();
+	await phone.getByText('All your money has a job.').waitFor();
 	console.log('ok: a visitor plans next month and reaches $0');
 
 	await plan(phone, 'Coffee', '12x');
@@ -162,7 +170,7 @@ try {
 	});
 	assert.equal(inView, true, 'the moved item is not behind a bar');
 	await phone.getByRole('button', { name: 'Done' }).click();
-	const groupNames = () => phone.locator('main > section[aria-label]').evaluateAll((sections) => sections.slice(1).map((section) => section.getAttribute('aria-label')));
+	const groupNames = () => phone.locator('.plan > section').evaluateAll((sections) => sections.map((section) => section.getAttribute('aria-label')));
 	assert.deepEqual(await groupNames(), ['Housing', 'Giving', 'Food', 'Saving up']);
 	console.log('ok: categories and groups move up and down, and the buttons stay put');
 
@@ -217,7 +225,7 @@ try {
 	await phone.getByRole('dialog').waitFor({ state: 'detached' });
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
 	await phone.getByLabel('Amount').press('Enter');
-	await phone.getByText('Enter an amount, such as 12.50.').waitFor();
+	await phone.getByText('Enter an amount, such as $12.50').waitFor();
 	await phone.getByLabel('Amount').fill('20');
 	await phone.getByLabel('Amount').press('Enter');
 	assert.equal(await phone.evaluate(() => document.activeElement?.getAttribute('name')), 'payee', 'Enter goes on to the payee');
@@ -239,13 +247,7 @@ try {
 	console.log('ok: Back returns to the sample');
 
 	const laptop = await openDevice();
-	for (const page of [phone, laptop]) {
-		await page.getByRole('link', { name: 'Start your own budget' }).click();
-		await page.getByLabel("Your repo's address").fill(`https://github.com/${github.repo}`);
-		await page.getByLabel('Your key').fill('github_pat_test');
-		await page.getByRole('button', { name: 'Connect' }).click();
-		await page.getByText('Start with the income you expect.').waitFor();
-	}
+	for (const page of [phone, laptop]) await connect(page);
 	await plan(laptop, 'Paychecks', '1000');
 	await laptop.getByText('Saved to GitHub').waitFor();
 	await plan(phone, 'Groceries', '400');
@@ -372,6 +374,28 @@ try {
 	await reopened.getByText('This is a sample budget.').waitFor();
 	assert.deepEqual(await reopened.evaluate(() => Object.keys(localStorage)), []);
 	console.log('ok: disconnecting brings back the sample and leaves nothing behind');
+
+	const zurich = new FakeGitHub();
+	const swiss = await openDevice('de-CH', zurich);
+	const shown = async (name: string) => (await row(swiss, name).locator('td').last().innerText()).replace(/\s/g, ' ');
+	assert.equal(await shown('Groceries'), 'CHF 188.00');
+	await connect(swiss, zurich);
+	await swiss.getByText('Amounts are in Swiss Franc (CHF).').waitFor();
+	await swiss.getByRole('link', { name: 'Change' }).click();
+	const currency = swiss.getByLabel("This budget's currency");
+	await currency.waitFor();
+	assert.equal(await currency.locator('option[value=JPY]').count(), 1);
+	await currency.selectOption('EUR');
+	await swiss.getByRole('link', { name: 'Back to your budget' }).click();
+	await swiss.getByText('Amounts are in Euro (EUR).').waitFor();
+	await plan(swiss, 'Paychecks', '1250,5');
+	assert.match(await swiss.getByLabel('Planned for Paychecks').inputValue(), /^EUR\s1['’]250\.50$/);
+	await swiss.getByText('Saved to GitHub').waitFor();
+	assert.match(zurich.files['budget.json'] ?? '', /"currency": "EUR"/);
+	assert.equal(Object.values(zurich.files).some((file) => /": 125050\b/.test(file)), true);
+	await swiss.getByRole('link', { name: 'Settings' }).click();
+	assert.deepEqual([await currency.inputValue(), await currency.locator('option[value=CHF]').count(), await currency.locator('option[value=JPY]').count()], ['EUR', 1, 0]);
+	console.log("ok: a budget starts in the country's currency, and can change to one that fits its amounts");
 
 	assert.deepEqual(crashes, []);
 } finally {

@@ -50,6 +50,10 @@ ol {
 	text-align: center;
 }
 
+.currency {
+	margin: 1rem 0 0;
+}
+
 .quiet {
 	color: var(--quiet);
 	font-size: 0.9rem;
@@ -316,11 +320,11 @@ thead th:first-child {
 }
 
 th:nth-child(2) {
-	width: 6.75rem;
+	width: max(6.75rem, var(--planned) + 1.4rem);
 }
 
 th:nth-child(3) {
-	width: 6.5rem;
+	width: max(6.5rem, var(--result) + 1.1rem);
 }
 
 thead th + th,
@@ -417,11 +421,11 @@ input.money {
 	}
 
 	th:nth-child(2) {
-		width: 6.25rem;
+		width: max(6.25rem, var(--planned) + 1rem);
 	}
 
 	th:nth-child(3) {
-		width: 5.5rem;
+		width: max(5.5rem, var(--result) * 0.875 + 0.8rem);
 	}
 
 	tbody th button {
@@ -436,6 +440,53 @@ input.money {
 	input.money {
 		padding: 0 0.4rem;
 	}
+}
+
+/* Long amounts, such as Rp 12.500.000,00, go under the name when the screen has no room beside it. */
+[data-stacked] :is(table, thead) {
+	display: block;
+}
+
+[data-stacked] tr {
+	display: grid;
+	grid-template-columns: max(50%, var(--planned) + 1.6rem) 1fr;
+}
+
+[data-stacked] th:first-child {
+	grid-column: 1 / -1;
+}
+
+[data-stacked] th:nth-child(n + 2) {
+	width: auto;
+}
+
+[data-stacked] tbody {
+	display: block;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+}
+
+[data-stacked] tbody tr + tr {
+	border-top: 1px solid var(--line);
+}
+
+[data-stacked] tbody tr > * {
+	background: none;
+	border: 0;
+}
+
+[data-stacked] tbody th button {
+	min-height: 2.5rem;
+}
+
+[data-stacked] tbody td {
+	align-content: center;
+	padding-bottom: 0.6rem;
+}
+
+[data-stacked] tbody td:nth-child(2) {
+	padding-left: 0.6rem;
 }
 
 button.add {

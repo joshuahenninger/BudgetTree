@@ -3,8 +3,9 @@ import { Sheet } from './Sheet.tsx';
 import { applyEdit, editTime, findTransaction, newId } from './edits.ts';
 import { type Books, type Transaction, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
+import { moneyIn } from './money.ts';
 import { suggestPayees } from './payees.ts';
-import { formatMoney, parseMoney, today } from './words.ts';
+import { today } from './words.ts';
 
 interface Props {
 	books: Books;
@@ -20,9 +21,10 @@ interface Props {
 const MOST_CHIPS = 5;
 
 export function TransactionDialog({ books, id, device, onSave, onDelete, onClose }: Props) {
+	const money = moneyIn(books.budget.currency);
 	const existing = id === null ? undefined : findTransaction(books, id);
 	const [type, setType] = useState<Transaction['type']>(existing?.type ?? 'spent');
-	const [amount, setAmount] = useState(existing ? formatMoney(existing.amount) : '');
+	const [amount, setAmount] = useState(existing ? money.format(existing.amount) : '');
 	const [payee, setPayee] = useState(existing?.payee ?? '');
 	// Null until someone picks a category. Until then, the payee decides it.
 	const [picked, setPicked] = useState(existing?.line ?? null);
@@ -41,10 +43,10 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 	const same = suggestions.find(({ name }) => name.toLowerCase() === payee.trim().toLowerCase());
 	const wanted = picked ?? same?.line;
 	const line = [...income, ...groups.flatMap(({ categories }) => categories)].find((each) => each.id === wanted)?.id ?? '';
-	const cents = parseMoney(amount);
+	const typed = money.parse(amount);
 
 	function firstGap() {
-		if (!cents) return { field: 'amount', message: 'Enter an amount, such as 12.50.' };
+		if (!typed) return { field: 'amount', message: `Enter an amount, such as ${money.format(1250)}` };
 		if (!payee.trim()) return { field: 'payee', message: type === 'spent' ? 'Enter who you paid.' : 'Enter who paid you.' };
 		if (!line) return { field: 'line', message: 'Choose a category.' };
 		return date ? null : { field: 'date', message: 'Choose a date.' };
@@ -58,7 +60,7 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 		onSave(id ?? newId(), {
 			type,
 			date,
-			amount: cents ?? 0,
+			amount: typed ?? 0,
 			line,
 			payee: payee.trim(),
 			...(note.trim() ? { note: note.trim() } : {}),
@@ -78,8 +80,8 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 						name="amount"
 						className="amount"
 						value={amount}
-						placeholder="$0.00"
-						aria-invalid={invalid('amount') || cents === null}
+						placeholder={money.format(0)}
+						aria-invalid={invalid('amount') || typed === null}
 						inputMode="decimal"
 						autoComplete="off"
 						enterKeyHint="next"
@@ -148,7 +150,7 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 							<optgroup key={group.id} label={group.name}>
 								{group.categories.map((each) => (
 									<option key={each.id} value={each.id}>
-										{each.name} ({formatMoney(each.left)} left)
+										{each.name} ({money.format(each.left)} left)
 									</option>
 								))}
 							</optgroup>

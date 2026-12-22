@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { checkFiles } from './check.ts';
 import { BUDGET_FILE, describeIssue, readBooks } from './files.ts';
 import { viewMonth } from './math.ts';
-import { formatMoney, monthName, thisMonth } from './words.ts';
+import { moneyIn } from './money.ts';
+import { monthName, thisMonth } from './words.ts';
 
 const HELP = `Run these in your budget folder, or name the folder last.
 
@@ -29,12 +30,13 @@ function summary(files: Record<string, string>, month: string): string {
 	const result = readBooks(files);
 	if ('issues' in result) throw new Error(`These files have mistakes:\n${result.issues.map(describeIssue).join('\n')}`);
 	const { started, leftToBudget, income, groups } = viewMonth(result.books, month);
+	const { format } = moneyIn(result.books.budget.currency, 'en-US');
 	const parts = [
-		`${monthName(month)}\nLeft to budget: ${formatMoney(leftToBudget)}`,
+		`${monthName(month)}\nLeft to budget: ${format(leftToBudget)}`,
 		table(
 			'INCOME',
 			['Planned', 'Received'],
-			income.map(({ name, planned, received }) => [name, formatMoney(planned), formatMoney(received)]),
+			income.map(({ name, planned, received }) => [name, format(planned), format(received)]),
 		),
 		...groups.map((group) =>
 			table(
@@ -42,10 +44,10 @@ function summary(files: Record<string, string>, month: string): string {
 				['Carried in', 'Planned', 'Spent', 'Left'],
 				group.categories.map(({ name, carriedIn, planned, spent, left }) => [
 					name,
-					carriedIn === null ? '' : formatMoney(carriedIn),
-					formatMoney(planned),
-					formatMoney(spent),
-					formatMoney(left),
+					carriedIn === null ? '' : format(carriedIn),
+					format(planned),
+					format(spent),
+					format(left),
 				]),
 			),
 		),

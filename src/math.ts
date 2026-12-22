@@ -1,40 +1,40 @@
 // The budget math. Pure: the app, the commands, and the tests all get their numbers here.
-import type { Books, Category, Cents, Month, MonthFile } from './files.ts';
+import type { Amount, Books, Category, Month, MonthFile } from './files.ts';
 
 export interface IncomeView {
 	id: string;
 	name: string;
 	archived: boolean;
-	planned: Cents;
-	received: Cents;
+	planned: Amount;
+	received: Amount;
 }
 
 export interface CategoryView {
 	id: string;
 	name: string;
 	archived: boolean;
-	planned: Cents;
+	planned: Amount;
 	/** What was spent, less any refunds. */
-	spent: Cents;
+	spent: Amount;
 	/** The balance from last month, or null when the category starts each month fresh. */
-	carriedIn: Cents | null;
-	left: Cents;
+	carriedIn: Amount | null;
+	left: Amount;
 }
 
 export interface MonthView {
 	month: Month;
 	/** False when the month has no file yet. */
 	started: boolean;
-	leftToBudget: Cents;
+	leftToBudget: Amount;
 	income: IncomeView[];
 	groups: { id: string; name: string; categories: CategoryView[] }[];
 }
 
-const total = (amounts: Cents[]) => amounts.reduce((sum, amount) => sum + amount, 0);
+const total = (amounts: Amount[]) => amounts.reduce((sum, amount) => sum + amount, 0);
 
 /** Money out less money in, by line. */
-function netSpending(file: MonthFile): Map<string, Cents> {
-	const net = new Map<string, Cents>();
+function netSpending(file: MonthFile): Map<string, Amount> {
+	const net = new Map<string, Amount>();
 	for (const { line, type, amount } of Object.values(file.transactions)) net.set(line, (net.get(line) ?? 0) + (type === 'spent' ? amount : -amount));
 	return net;
 }
@@ -48,7 +48,7 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	const plannedFor = (id: string) => current?.planned[id] ?? 0;
 	const spentOn = (id: string) => current?.net.get(id) ?? 0;
 
-	function carriedInto({ id, carryover }: Category): Cents | null {
+	function carriedInto({ id, carryover }: Category): Amount | null {
 		if (!carryover || month < carryover.from) return null;
 		const earlier = ledger.filter((entry) => entry.month >= carryover.from && entry.month < month);
 		return carryover.opening + total(earlier.map((entry) => (entry.planned[id] ?? 0) - (entry.net.get(id) ?? 0)));

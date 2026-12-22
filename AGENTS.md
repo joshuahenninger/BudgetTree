@@ -37,7 +37,7 @@ budget.json             income sources, groups, and categories
 months/2026-12.json     that month's planned amounts and transactions
 ```
 
-Money is a whole number of cents, so `$12.50` is `1250`. Dates look like `2026-12-22`. An id is any text that nothing else uses. The app makes ids of eight lowercase letters and digits. Never change an id, because other files point to it.
+Money is a whole number of the currency's smallest unit. That is cents for dollars, so `$12.50` is `1250`. Yen have no decimals, so `¥1,250` is `1250`. Kuwaiti dinars have three, so `1.250` is `1250`. Dates look like `2026-12-22`. An id is any text that nothing else uses. The app makes ids of eight lowercase letters and digits. Never change an id, because other files point to it.
 
 `budget.json`:
 
@@ -53,6 +53,7 @@ Money is a whole number of cents, so `$12.50` is `1250`. Dates look like `2026-1
 }
 ```
 
+- `"currency": "EUR"` after `version` names the budget's currency. Without it, the budget is in US dollars. Never change it unless the person asks, because the amounts don't convert.
 - `carryover` keeps a category's balance from month to month. `from` is the first month that counts, and `opening` is what was already saved before it. Without `carryover`, each month starts at zero.
 - The app shows income sources, groups, and the categories in a group in the order they have in this file.
 - `"archived": true` hides an income source or category from new months. Archive one that any month uses. Don't delete it.
@@ -107,6 +108,7 @@ npm run test:browser  # drives the built app in Chrome
 
 `SPEC.md` says what the app does and why. The code in `src/` splits like this:
 
+- `currency.ts` has the currencies and how many decimals each one has. `money.ts` reads and writes amounts. Use them instead of assuming dollars, cents, or a period before the decimals.
 - `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. These are pure. Put new rules there and test them there.
 - `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
 - The `.tsx` files are the screens.

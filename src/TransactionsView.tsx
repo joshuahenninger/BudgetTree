@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { Books, Day, Month, Transaction } from './files.ts';
+import { moneyIn } from './money.ts';
 import { transactionsHash } from './route.ts';
-import { dayName, formatMoney, monthName } from './words.ts';
+import { dayName, monthName } from './words.ts';
 
 interface Props {
 	books: Books;
@@ -24,15 +25,15 @@ function byDay(entries: [string, Transaction][]): Map<Day, [string, Transaction]
 
 export function TransactionsView({ books, month, line, onOpen }: Props) {
 	const [search, setSearch] = useState('');
+	const money = moneyIn(books.budget.currency);
 	const names = new Map([...books.budget.income, ...books.budget.categories].map(({ id, name }) => [id, name]));
 	const nameOf = (id: string) => names.get(id) ?? 'No category';
 
 	const all = Object.entries(books.months[month]?.transactions ?? {}).filter(([, each]) => line === undefined || each.line === line);
 	const wanted = search.trim().toLowerCase();
-	const found = all.filter(([, { payee, note, line: id, by, amount }]) => {
-		const money = formatMoney(amount);
-		return [payee, note, nameOf(id), by, money, money.replaceAll(',', '')].join('\n').toLowerCase().includes(wanted);
-	});
+	const found = all.filter(([, { payee, note, line: id, by, amount }]) =>
+		[payee, note, nameOf(id), by, money.searchable(amount)].join('\n').toLowerCase().includes(wanted),
+	);
 
 	return (
 		<section className="transactions" aria-label="Transactions">
@@ -64,7 +65,7 @@ export function TransactionsView({ books, month, line, onOpen }: Props) {
 										</small>
 										{note && <small>{note}</small>}
 									</span>
-									<span className={type}>{type === 'received' ? `+${formatMoney(amount)}` : formatMoney(amount)}</span>
+									<span className={type}>{type === 'received' ? `+${money.format(amount)}` : money.format(amount)}</span>
 								</button>
 							</li>
 						))}
