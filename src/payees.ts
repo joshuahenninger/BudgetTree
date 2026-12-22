@@ -1,4 +1,5 @@
-import type { Books, Day, Transaction } from './files.ts';
+import type { Amount, Books, Day, Transaction } from './files.ts';
+import type { IncomeView } from './math.ts';
 
 export interface Payee {
 	name: string;
@@ -46,4 +47,21 @@ export function suggestPayees(books: Books, type: Transaction['type'], typed: st
 	const matches = [...same, ...others].filter(({ name }) => name.toLowerCase().includes(wanted));
 	const starts = ({ name }: Payee) => Number(name.toLowerCase().startsWith(wanted));
 	return matches.sort((a, b) => starts(b) - starts(a)).map(({ name, line }) => ({ name, line }));
+}
+
+/**
+ * The income source that a payee's money most likely belongs to, or null when none is waiting for it.
+ *
+ * It has nothing received yet, and it expects the amount closest to this one. The payee has paid into
+ * it before. If there is none, it can be one that nobody has paid into, when it expects a similar
+ * amount. That is how a new budget goes on to the second paycheck.
+ */
+export function likelyIncome({ months }: Books, payee: string, amount: Amount, income: IncomeView[]): string | null {
+	const received = Object.values(months).flatMap(({ transactions }) => Object.values(transactions).filter(({ type }) => type === 'received'));
+	const paidInto = (from: Transaction[]) => new Set(from.map(({ line }) => line));
+	const used = paidInto(received);
+	const own = paidInto(received.filter((each) => each.payee.toLowerCase() === payee.trim().toLowerCase()));
+	const waiting = income.filter((source) => !source.received).sort((a, b) => Math.abs(a.planned - amount) - Math.abs(b.planned - amount));
+	const next = waiting.find(({ id }) => own.has(id)) ?? waiting.find(({ id, planned }) => !used.has(id) && planned >= amount / 2);
+	return next?.id ?? null;
 }

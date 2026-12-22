@@ -117,6 +117,7 @@ export const en = {
 		seeTransactions: 'See its transactions',
 		moveUpOrDown: 'Move up or down',
 		name: 'Name',
+		incomeHelp: 'Add one for each paycheck you expect. It counts as planned until you enter what came in.',
 		group: 'Group',
 		savedBefore: (month: string) => `Already saved before ${month}`,
 		moveBack: (month: string) => `Move back to your budget in ${month}`,
@@ -137,6 +138,8 @@ export const en = {
 		category: 'Category',
 		chooseCategory: 'Choose a category',
 		categoryLeft: (name: string, amount: string) => `${name} (${amount} left)`,
+		incomeExpected: (name: string, amount: string) => `${name} (expecting ${amount})`,
+		incomeReceived: (name: string, amount: string) => `${name} (${amount} received)`,
 		date: 'Date',
 		note: 'Note (optional)',
 		needsAmount: (example: string) => `Enter an amount, such as ${example}`,
@@ -264,7 +267,7 @@ export const en = {
 
 	/** What a new budget starts with. */
 	starter: {
-		income: 'Paychecks',
+		income: ['Paycheck 1', 'Paycheck 2'],
 		groups: [
 			{ name: 'Giving', categories: ['Church', 'Charity'] },
 			{ name: 'Housing', categories: ['Rent or mortgage', 'Utilities', 'Phone and internet'] },
@@ -277,7 +280,8 @@ export const en = {
 
 	/** The made-up budget that visitors try. */
 	sample: {
-		paychecks: 'Paychecks',
+		paycheck1: 'Paycheck 1',
+		paycheck2: 'Paycheck 2',
 		giving: 'Giving',
 		housing: 'Housing',
 		food: 'Food',

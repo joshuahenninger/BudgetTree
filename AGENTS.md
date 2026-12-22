@@ -44,7 +44,7 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 ```json
 {
   "version": 1,
-  "income": [{ "id": "k3v9x2ab", "name": "Paychecks" }],
+  "income": [{ "id": "k3v9x2ab", "name": "Paycheck 1" }, { "id": "q6s2m8dw", "name": "Paycheck 2" }],
   "groups": [{ "id": "p8d1m4qz", "name": "Food" }],
   "categories": [
     { "id": "w7t2c5rn", "name": "Groceries", "group": "p8d1m4qz" },
@@ -54,8 +54,9 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 ```
 
 - `"currency": "EUR"` after `version` names the budget's currency. Without it, the budget is in US dollars. Never change it unless the person asks, because the amounts don't convert.
-- Every category carries its balance to the next month, whether it is above or below zero. So does money left to budget. Income counts as planned, except that extra counts right away, and a month that is over counts what came in. If a month has no income entered, its plan stands. A change to an old month changes every month after it.
+- Every category carries its balance to the next month, whether it is above or below zero. So does money left to budget. An income source counts as planned until something is received on it, and then the received amount counts. When a month is over, a source with nothing received counts as zero, unless the month has no income entered at all. A change to an old month changes every month after it.
 - `carryover` is only for money saved before the budget started. `opening` is the category's whole balance at the start of the month in `from`, and nothing before that month counts. Leave `carryover` out when there is none.
+- Each income source is one paycheck the person expects. Enter a paycheck on the one it belongs to. Put two on the same source only if the person asks.
 - The app shows income sources, groups, and the categories in a group in the order they have in this file.
 - `"archived": true` hides an income source or category from new months. Archive one that any month uses. Don't delete it.
 
@@ -63,7 +64,7 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 
 ```json
 {
-  "planned": { "k3v9x2ab": 340000, "w7t2c5rn": 60000 },
+  "planned": { "k3v9x2ab": 170000, "q6s2m8dw": 170000, "w7t2c5rn": 60000 },
   "transactions": {
     "b2n8f5ux": {
       "type": "spent",

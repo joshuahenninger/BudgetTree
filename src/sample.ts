@@ -8,7 +8,8 @@ const words = text.sample;
 type Entry = [day: number, type: Transaction['type'], amount: Amount, line: string, payee: string, by: string];
 
 const PLANNED: Record<string, Amount> = {
-	paychecks: 340000,
+	'paycheck-1': 170000,
+	'paycheck-2': 170000,
 	tithe: 52000,
 	rent: 165000,
 	utilities: 23000,
@@ -19,20 +20,20 @@ const PLANNED: Record<string, Amount> = {
 };
 
 const LAST_MONTH: Entry[] = [
-	[1, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[1, 'received', 170000, 'paycheck-1', words.employer, words.laptop],
 	[1, 'spent', 165000, 'rent', words.landlord, words.laptop],
 	[2, 'spent', 26000, 'tithe', words.church, words.laptop],
 	[4, 'spent', 21840, 'groceries', words.market, words.samsPhone],
 	[9, 'spent', 23000, 'utilities', words.power, words.laptop],
 	[13, 'spent', 4260, 'eating-out', words.tacos, words.alexsPhone],
-	[15, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[15, 'received', 170000, 'paycheck-2', words.employer, words.laptop],
 	[16, 'spent', 26000, 'tithe', words.church, words.laptop],
 	[18, 'spent', 35760, 'groceries', words.market, words.alexsPhone],
 	[24, 'spent', 10740, 'eating-out', words.pizza, words.samsPhone],
 ];
 
 const THIS_MONTH: Entry[] = [
-	[1, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[1, 'received', 170000, 'paycheck-1', words.employer, words.laptop],
 	[1, 'spent', 165000, 'rent', words.landlord, words.laptop],
 	[2, 'spent', 26000, 'tithe', words.church, words.laptop],
 	[3, 'spent', 26750, 'groceries', words.market, words.samsPhone],
@@ -42,7 +43,7 @@ const THIS_MONTH: Entry[] = [
 	[11, 'received', 1275, 'groceries', words.market, words.alexsPhone],
 	[12, 'spent', 9400, 'eating-out', words.pizza, words.samsPhone],
 	[14, 'spent', 6900, 'eating-out', words.tacos, words.alexsPhone],
-	[15, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[15, 'received', 170000, 'paycheck-2', words.employer, words.laptop],
 	[16, 'spent', 26000, 'tithe', words.church, words.laptop],
 ];
 
@@ -62,7 +63,10 @@ export function sampleBooks(month: Month = thisMonth(), currency = DEFAULT_CURRE
 		budget: inCurrency(
 			{
 				version: 1,
-				income: [{ id: 'paychecks', name: words.paychecks }],
+				income: [
+					{ id: 'paycheck-1', name: words.paycheck1 },
+					{ id: 'paycheck-2', name: words.paycheck2 },
+				],
 				groups: [
 					{ id: 'giving', name: words.giving },
 					{ id: 'housing', name: words.housing },

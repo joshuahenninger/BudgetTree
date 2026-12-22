@@ -7,7 +7,7 @@ export interface IncomeView {
 	archived: boolean;
 	planned: Amount;
 	received: Amount;
-	/** What it adds to the budget this month, which is the plan until something else is known. */
+	/** What it adds to the budget this month: what came in, or the plan until something does. */
 	counted: Amount;
 }
 
@@ -48,7 +48,7 @@ function netSpending(file: MonthFile): Map<string, Amount> {
 
 /**
  * Works out every number for one month.
- * @param now The month it is today. A month before it counts the income that came in instead of the plan.
+ * @param now The month it is today. In a month before it, income that never came doesn't count.
  */
 export function viewMonth({ budget, months }: Books, month: Month, now: Month): MonthView {
 	const ledger = Object.entries(months)
@@ -67,12 +67,11 @@ export function viewMonth({ budget, months }: Books, month: Month, now: Month): 
 	}
 
 	function countedFor(id: string, { month: each, planned, net }: (typeof ledger)[number]): Amount {
-		const plan = planned[id] ?? 0;
-		const received = 0 - (net.get(id) ?? 0);
-		// Until a month is over, less than the plan can mean that a paycheck is still on its way.
+		const received = net.get(id);
+		if (received !== undefined) return 0 - received;
 		// A month with no income entered keeps its plan, for people who only enter what they spend.
-		const settled = each < now && budget.income.some((source) => net.has(source.id));
-		return settled ? received : Math.max(plan, received);
+		const neverCame = each < now && budget.income.some((source) => net.has(source.id));
+		return neverCame ? 0 : (planned[id] ?? 0);
 	}
 
 	const withoutJob = (entry: (typeof ledger)[number]) =>

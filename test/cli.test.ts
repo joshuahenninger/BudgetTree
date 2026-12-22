@@ -32,8 +32,9 @@ test('summary prints a month', () => {
 December 2026
 Left to budget: $0.00
 
-INCOME       Planned   Received
-Paychecks  $3,400.00  $3,400.00
+INCOME        Planned   Received
+Paycheck 1  $1,700.00  $1,700.00
+Paycheck 2  $1,700.00  $1,700.00
 
 GIVING  Carried in  Planned    Spent   Left
 Tithe        $0.00  $520.00  $520.00  $0.00
@@ -81,12 +82,13 @@ test('summary says when left to budget includes money from last month', () => {
 test('summary shows what an income source counts for when it differs from the plan', () => {
 	const file = join(folder, 'months/2026-12.json');
 	const december = JSON.parse(readFileSync(file, 'utf8'));
-	writeFileSync(file, JSON.stringify({ ...december, planned: { ...december.planned, paychecks: 330000 } }));
+	writeFileSync(file, JSON.stringify({ ...december, planned: { ...december.planned, 'paycheck-1': 160000 } }));
 	const { said } = run('summary', '2026-12');
 	expect(said).toContain('Left to budget: $0.00\n');
 	expect(said).toContain(`
-INCOME       Planned   Received    Counted
-Paychecks  $3,300.00  $3,400.00  $3,400.00`);
+INCOME        Planned   Received    Counted
+Paycheck 1  $1,600.00  $1,700.00  $1,700.00
+Paycheck 2  $1,700.00  $1,700.00  $1,700.00`);
 });
 
 test('validate passes a good budget and fails a bad one', () => {

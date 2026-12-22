@@ -62,7 +62,7 @@ describe('deleting', () => {
 	});
 
 	test('keeps a category that has been used, and a group that has categories', () => {
-		expect(after({ kind: 'delete', id: 'groceries' }, { kind: 'delete', id: 'food' }, { kind: 'delete', id: 'paychecks' })).toEqual(sample);
+		expect(after({ kind: 'delete', id: 'groceries' }, { kind: 'delete', id: 'food' }, { kind: 'delete', id: 'paycheck-1' })).toEqual(sample);
 	});
 });
 

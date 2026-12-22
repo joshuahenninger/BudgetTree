@@ -27,7 +27,8 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 - **Moving money back** is optional. To use what a category carried in for something else, move some or all of it back to your budget. That raises **Left to budget** this month, and you give the money another job.
 - **Money you saved before you started** goes on the category as an opening amount.
 - **Starting a month** copies the planned amounts from the month before. You then adjust them.
-- **Income** counts as planned until the app knows better. If more comes in than you planned, the extra goes to **Left to budget** right away. If less comes in, the difference comes out when the month ends, because until then another paycheck may be on its way. To count it sooner, lower the planned amount. The app shows the difference under the income source, such as `$20.00 extra`.
+- **Each income line is one paycheck you expect.** You plan every paycheck up front, such as Paycheck 1 and Paycheck 2. Each counts as planned until you enter what came in, and then the real amount counts right away. The app shows the difference under it, such as `$20.00 extra` or `$50.00 short`.
+- **Income that never came** stops counting when the month ends.
 - **A month with no income entered** keeps its plan, so you can enter only what you spend.
 
 BudgetTree does not track account balances. It cannot tell you that planned income has not arrived yet, beyond showing planned and received side by side.
@@ -42,7 +43,8 @@ This is the home screen. It shows one month.
   <  December 2026  >                    Left to budget  $0.00
 
   INCOME                          Planned     Received
-  Paychecks                     $3,400.00    $3,400.00
+  Paycheck 1                    $1,700.00    $1,700.00
+  Paycheck 2                    $1,700.00    $1,700.00
 
   GIVING                          Planned         Left
   Tithe                           $520.00        $0.00
@@ -73,7 +75,7 @@ This is the screen that has to be excellent. It opens as a sheet from the bottom
 3. Choose the category. The app fills in the one you last used for that payee.
 4. Save. The date is today unless you change it.
 
-A switch changes **Spent** to **Received**, for income and refunds.
+A switch changes **Spent** to **Received**, for income and refunds. For a payee that has paid you before, the app picks the income line that hasn't come in yet and expects about that much. The list shows what each one expects.
 
 ### Transactions
 

@@ -98,6 +98,7 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 				<label>
 					{text.item.name}
 					<input name="name" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} autoComplete="off" pattern=".*\S.*" required />
+					{item.kind === 'income' && <small>{text.item.incomeHelp}</small>}
 				</label>
 
 				{item.kind === 'category' && (

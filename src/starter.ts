@@ -9,7 +9,7 @@ export function starterBooks(currency: string): Books {
 		budget: inCurrency(
 			{
 				version: 1,
-				income: [{ id: newId(), name: text.starter.income }],
+				income: text.starter.income.map((name) => ({ id: newId(), name })),
 				groups: groups.map(({ id, name }) => ({ id, name })),
 				categories: groups.flatMap((group) => group.categories.map((name) => ({ id: newId(), name, group: group.id }))),
 			},

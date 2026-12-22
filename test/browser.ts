@@ -111,7 +111,7 @@ try {
 	assert.match(await row(phone, 'Groceries').innerText(), /\$188\.00 carried in\s+\$788\.00$/);
 	assert.match(await row(phone, 'Eating out').innerText(), /-\$13\.00 carried in\s+\$137\.00$/);
 	const steady = await heightOf(phone, '.top');
-	await plan(phone, 'Paychecks', '3,600');
+	await plan(phone, 'Paycheck 1', '1,900');
 	await leftToBudget(phone, '$200.00');
 	await phone.getByText('Give this money a job.').waitFor();
 	await plan(phone, 'Groceries', '650.50');
@@ -198,7 +198,7 @@ try {
 	assert.deepEqual(await groupNames(), ['Housing', 'Giving', 'Food', 'Saving up']);
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await row(phone, 'Coffee').getByText('archived').waitFor();
-	await plan(phone, 'Paychecks', '3650');
+	await plan(phone, 'Paycheck 1', '1950');
 	await leftToBudget(phone, '$50.00');
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await phone.getByRole('button', { name: /^Start / }).click();
@@ -262,9 +262,9 @@ try {
 	await phone.getByText('Choose a category.').waitFor();
 	await phone.getByText('Received', { exact: true }).last().click();
 	await phone.getByRole('button', { name: 'Save' }).click();
-	await phone.getByText('Paychecks: $3,420.00 received').waitFor();
+	await phone.getByText('Paycheck 2: $1,720.00 received').waitFor();
 	await leftToBudget(phone, '$20.00');
-	assert.match(await row(phone, 'Paychecks').innerText(), /\$20\.00 extra\s+\$3,420\.00$/);
+	assert.match(await row(phone, 'Paycheck 2').innerText(), /\$20\.00 extra\s+\$1,720\.00$/);
 	console.log("ok: money can't be spent from an income source, and extra income is left to budget");
 
 	await phone.getByRole('link', { name: 'Privacy' }).click();
@@ -278,7 +278,7 @@ try {
 
 	const laptop = await openDevice();
 	for (const page of [phone, laptop]) await connect(page);
-	await plan(laptop, 'Paychecks', '1000');
+	await plan(laptop, 'Paycheck 1', '1000');
 	await laptop.getByText('Saved to GitHub').waitFor();
 	await plan(phone, 'Groceries', '400');
 	await plan(phone, 'Gas', '100');
@@ -287,6 +287,27 @@ try {
 	await laptop.reload();
 	await leftToBudget(laptop, '$500.00');
 	console.log('ok: two connected devices plan the same month and keep both changes');
+
+	const receive = async (amount: string, expected: string, pick = false) => {
+		await phone.getByRole('button', { name: 'Add transaction' }).click();
+		await phone.getByLabel('Amount').fill(amount);
+		await phone.getByText('Received', { exact: true }).last().click();
+		await phone.getByLabel('Payee', { exact: true }).fill('Northside Dental');
+		const category = phone.getByLabel('Category');
+		if (pick) await category.selectOption({ label: expected });
+		assert.equal(await category.locator('option:checked').innerText(), expected);
+		await phone.getByRole('button', { name: 'Save' }).click();
+	};
+	await plan(phone, 'Paycheck 2', '1000');
+	await leftToBudget(phone, '$1,500.00');
+	await receive('950', 'Paycheck 1 (expecting $1,000.00)', true);
+	await leftToBudget(phone, '$1,450.00');
+	assert.match(await row(phone, 'Paycheck 1').innerText(), /\$50\.00 short\s+\$950\.00$/);
+	await receive('1020', 'Paycheck 2 (expecting $1,000.00)');
+	await leftToBudget(phone, '$1,470.00');
+	await phone.getByText('Saved to GitHub').waitFor();
+	await phone.getByText('Saved to GitHub').waitFor();
+	console.log('ok: a paycheck goes to the next one expected, and counts at its real amount right away');
 
 	const savedCommits = github.commitCount;
 	for (const [page, payee] of [[phone, 'Bakery'], [laptop, 'Farm Stand']] as const) {
@@ -300,7 +321,7 @@ try {
 	await laptop.reload();
 	await laptop.getByRole('link', { name: 'Transactions' }).click();
 	await transaction(laptop, 1).waitFor();
-	assert.deepEqual((await laptop.locator('.transactions li').allInnerTexts()).map((text) => text.split('\n')[0]).sort(), ['Bakery', 'Farm Stand']);
+	assert.deepEqual((await laptop.locator('.transactions li').allInnerTexts()).map((text) => text.split('\n')[0]).filter((payee) => payee !== 'Northside Dental').sort(), ['Bakery', 'Farm Stand']);
 	console.log('ok: two devices add a transaction at the same moment and keep both');
 
 	const saved = (text: string) => Object.values(github.files).some((file) => file.includes(text));
@@ -418,8 +439,8 @@ try {
 	await currency.selectOption('EUR');
 	await swiss.getByRole('link', { name: 'Back to your budget' }).click();
 	await swiss.getByText('Amounts are in Euro (EUR).').waitFor();
-	await plan(swiss, 'Paychecks', '1250,5');
-	assert.match(await swiss.getByLabel('Planned for Paychecks').inputValue(), /^EUR\s1['’]250\.50$/);
+	await plan(swiss, 'Paycheck 1', '1250,5');
+	assert.match(await swiss.getByLabel('Planned for Paycheck 1').inputValue(), /^EUR\s1['’]250\.50$/);
 	await swiss.getByText('Saved to GitHub').waitFor();
 	assert.match(zurich.files['budget.json'] ?? '', /"currency": "EUR"/);
 	assert.equal(Object.values(zurich.files).some((file) => /": 125050\b/.test(file)), true);
@@ -441,8 +462,8 @@ try {
 	await spanish.getByRole('button', { name: 'Conectar' }).click();
 	await spanish.getByText('Empieza con los ingresos que esperas.').waitFor();
 	await spanish.getByText('Moneda: Peso mexicano (MXN).').waitFor();
-	await spanish.getByLabel('Planeado para Sueldo').fill('1000');
-	await spanish.getByLabel('Planeado para Sueldo').press('Enter');
+	await spanish.getByLabel('Planeado para Sueldo 1').fill('1000');
+	await spanish.getByLabel('Planeado para Sueldo 1').press('Enter');
 	await spanish.getByText('Guardado en GitHub').waitFor();
 	assert.match(oaxaca.files['budget.json'] ?? '', /"name": "Fondo de emergencia"/);
 	await spanish.getByRole('link', { name: 'Configuración' }).click();

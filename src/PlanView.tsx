@@ -24,7 +24,7 @@ const widthOf = (amounts: string[]) =>
 	Math.max(...amounts.map((text) => [...text].reduce((width, character) => width + (NARROW.test(character) ? 0.3 : LETTER.test(character) ? 0.7 : 0.62), 0)));
 
 /**
- * Matches screens where a name as long as "Paychecks" doesn't fit beside two amounts this wide.
+ * Matches screens where a name as long as "Groceries" doesn't fit beside two amounts this wide.
  * The sizes are the ones in styles.css, first for the smallest phones and then for the rest.
  */
 function tooNarrow(planned: number, result: number): string {

@@ -29,7 +29,10 @@ const leftIn = (books: Books, name: string, id: string) => categoriesOf(viewMont
 test('the sample month matches the example in the spec', () => {
 	const view = viewMonth(sampleBooks('2026-12'), '2026-12', '2026-12');
 	expect(view.leftToBudget).toBe(0);
-	expect(view.income).toEqual([{ id: 'paychecks', name: 'Paychecks', archived: false, planned: 340000, received: 340000, counted: 340000 }]);
+	expect(view.income).toEqual([
+		{ id: 'paycheck-1', name: 'Paycheck 1', archived: false, planned: 170000, received: 170000, counted: 170000 },
+		{ id: 'paycheck-2', name: 'Paycheck 2', archived: false, planned: 170000, received: 170000, counted: 170000 },
+	]);
 	expect(categoriesOf(view).map(({ name, planned, left }) => [name, planned, left])).toEqual([
 		['Tithe', 52000, 0],
 		['Rent', 165000, 0],
@@ -67,18 +70,14 @@ describe('income that differs from the plan', () => {
 	const planned = { pay: 100000, side: 20000, food: 120000 };
 	const left = (now: string, ...entries: Entry[]) => viewMonth({ budget: two, months: month('2026-12', planned, ...entries) }, '2026-12', now).leftToBudget;
 
-	test('extra counts as soon as it is entered', () => {
-		expect(left('2026-12', ['received', 60000, 'pay'], ['received', 55000, 'pay'])).toBe(15000);
-		expect(left('2027-01', ['received', 115000, 'pay'], ['received', 20000, 'side'])).toBe(15000);
+	test('extra and short both count as soon as they are entered', () => {
+		expect(left('2026-12', ['received', 115000, 'pay'])).toBe(15000);
+		expect(left('2026-12', ['received', 90000, 'pay'])).toBe(-10000);
+		expect(left('2026-12', ['received', 90000, 'pay'], ['received', 25000, 'side'])).toBe(-5000);
 	});
 
-	test('less than the plan counts only when the month is over', () => {
-		const short: Entry[] = [['received', 90000, 'pay'], ['received', 20000, 'side']];
-		expect(left('2026-12', ...short)).toBe(0);
-		expect(left('2027-01', ...short)).toBe(-10000);
-	});
-
-	test('income that never came is not counted after the month', () => {
+	test('income that has not come counts as planned until the month is over', () => {
+		expect(left('2026-12', ['received', 100000, 'pay'])).toBe(0);
 		expect(left('2027-01', ['received', 100000, 'pay'])).toBe(-20000);
 	});
 
@@ -86,10 +85,10 @@ describe('income that differs from the plan', () => {
 		expect(left('2027-01', ['spent', 5000, 'food'], ['received', 1000, 'food'])).toBe(0);
 	});
 
-	test('the difference carries to the next month, but not before the month is over', () => {
-		const months = { ...month('2026-12', planned, ['received', 90000, 'pay'], ['received', 20000, 'side']), ...month('2027-01', planned) };
-		expect(viewMonth({ budget: two, months }, '2027-01', '2026-12')).toMatchObject({ carriedIn: 0, leftToBudget: 0 });
-		expect(viewMonth({ budget: two, months }, '2027-01', '2027-01')).toMatchObject({ carriedIn: -10000, leftToBudget: -10000 });
+	test('the difference carries to the next month', () => {
+		const months = { ...month('2026-12', planned, ['received', 90000, 'pay']), ...month('2027-01', planned) };
+		expect(viewMonth({ budget: two, months }, '2027-01', '2026-12')).toMatchObject({ carriedIn: -10000, leftToBudget: -10000 });
+		expect(viewMonth({ budget: two, months }, '2027-01', '2027-01')).toMatchObject({ carriedIn: -30000, leftToBudget: -30000 });
 	});
 });
 

@@ -2,9 +2,9 @@ import { type FormEvent, useRef, useState } from 'react';
 import { Sheet } from './Sheet.tsx';
 import { applyEdit, editTime, findTransaction, newId } from './edits.ts';
 import { type Books, type Transaction, monthOfDay } from './files.ts';
-import { viewMonth } from './math.ts';
+import { type IncomeView, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
-import { suggestPayees } from './payees.ts';
+import { likelyIncome, suggestPayees } from './payees.ts';
 import { text } from './text.ts';
 import { thisMonth, today } from './words.ts';
 
@@ -42,9 +42,14 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 
 	const suggestions = suggestPayees(books, type, payee, today());
 	const same = suggestions.find(({ name }) => name.toLowerCase() === payee.trim().toLowerCase());
-	const wanted = picked ?? same?.line;
-	const line = [...income, ...groups.flatMap(({ categories }) => categories)].find((each) => each.id === wanted)?.id ?? '';
 	const typed = money.parse(amount);
+	const paysIncome = books.budget.income.some((source) => source.id === same?.line);
+	const wanted = picked ?? (paysIncome ? likelyIncome(books, payee, typed ?? 0, income) : null) ?? same?.line;
+	const nameOf = ({ name, planned, received }: IncomeView) => {
+		if (received) return text.transaction.incomeReceived(name, money.format(received));
+		return planned ? text.transaction.incomeExpected(name, money.format(planned)) : name;
+	};
+	const line = [...income, ...groups.flatMap(({ categories }) => categories)].find((each) => each.id === wanted)?.id ?? '';
 
 	function firstGap() {
 		if (!typed) return { field: 'amount', message: text.transaction.needsAmount(money.format(1250)) };
@@ -142,7 +147,7 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 							<optgroup label={text.income}>
 								{income.map((each) => (
 									<option key={each.id} value={each.id}>
-										{each.name}
+										{nameOf(each)}
 									</option>
 								))}
 							</optgroup>

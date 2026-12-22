@@ -116,6 +116,7 @@ export const es: Text = {
 		seeTransactions: 'Ver transacciones',
 		moveUpOrDown: 'Subir o bajar',
 		name: 'Nombre',
+		incomeHelp: 'Agrega uno por cada pago que esperas. Cuenta como planeado hasta que registras lo que llegó.',
 		group: 'Grupo',
 		savedBefore: (month) => `Ya ahorrado antes de ${month}`,
 		moveBack: (month) => `Devolver a tu presupuesto en ${month}`,
@@ -136,6 +137,8 @@ export const es: Text = {
 		category: 'Categoría',
 		chooseCategory: 'Elige una categoría',
 		categoryLeft: (name, amount) => `${name} (queda ${amount})`,
+		incomeExpected: (name, amount) => `${name} (se espera ${amount})`,
+		incomeReceived: (name, amount) => `${name} (${amount} recibido)`,
 		date: 'Fecha',
 		note: 'Nota (opcional)',
 		needsAmount: (example) => `Escribe un monto, como ${example}`,
@@ -261,7 +264,7 @@ export const es: Text = {
 	},
 
 	starter: {
-		income: 'Sueldo',
+		income: ['Sueldo 1', 'Sueldo 2'],
 		groups: [
 			{ name: 'Donaciones', categories: ['Iglesia', 'Obras benéficas'] },
 			{ name: 'Vivienda', categories: ['Alquiler o hipoteca', 'Servicios', 'Teléfono e internet'] },
@@ -273,7 +276,8 @@ export const es: Text = {
 	},
 
 	sample: {
-		paychecks: 'Sueldo',
+		paycheck1: 'Sueldo 1',
+		paycheck2: 'Sueldo 2',
 		giving: 'Donaciones',
 		housing: 'Vivienda',
 		food: 'Comida',
