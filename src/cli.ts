@@ -1,0 +1,80 @@
+// Commands for reading a budget folder without the app. They never change a file.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { checkFiles } from './check.ts';
+import { BUDGET_FILE, describeIssue, readBooks } from './files.ts';
+import { viewMonth } from './math.ts';
+import { formatMoney, monthName, thisMonth } from './words.ts';
+
+const HELP = `Run these in your budget folder, or name the folder last.
+
+  summary [month] [folder]   prints a month's numbers, such as: summary 2026-12
+  validate [folder]          checks every file for mistakes`;
+
+const count = (number: number, noun: string) => `${number} ${noun}${number === 1 ? '' : 's'}`;
+
+function readFolder(folder: string): Record<string, string> {
+	const months = join(folder, 'months');
+	const paths = [BUDGET_FILE, ...(existsSync(months) ? readdirSync(months).map((name) => `months/${name}`) : [])];
+	return Object.fromEntries(paths.map((path) => [path, readFileSync(join(folder, path), 'utf8')]));
+}
+
+function table(title: string, headings: string[], rows: [string, ...string[]][]): string {
+	const lines = [[title, ...headings], ...rows];
+	const widths = [title, ...headings].map((_, column) => Math.max(...lines.map((line) => line[column]!.length)));
+	return lines.map((line) => line.map((cell, column) => (column ? cell.padStart(widths[column]! + 2) : cell.padEnd(widths[0]!))).join('')).join('\n');
+}
+
+function summary(files: Record<string, string>, month: string): string {
+	const result = readBooks(files);
+	if ('issues' in result) throw new Error(`These files have mistakes:\n${result.issues.map(describeIssue).join('\n')}`);
+	const { started, leftToBudget, income, groups } = viewMonth(result.books, month);
+	const parts = [
+		`${monthName(month)}\nLeft to budget: ${formatMoney(leftToBudget)}`,
+		table(
+			'INCOME',
+			['Planned', 'Received'],
+			income.map(({ name, planned, received }) => [name, formatMoney(planned), formatMoney(received)]),
+		),
+		...groups.map((group) =>
+			table(
+				group.name.toUpperCase(),
+				['Carried in', 'Planned', 'Spent', 'Left'],
+				group.categories.map(({ name, carriedIn, planned, spent, left }) => [
+					name,
+					carriedIn === null ? '' : formatMoney(carriedIn),
+					formatMoney(planned),
+					formatMoney(spent),
+					formatMoney(left),
+				]),
+			),
+		),
+	];
+	if (!started) parts.splice(1, 0, "This month hasn't been started, so nothing is planned yet.");
+	const mistakes = checkFiles(files).length;
+	if (mistakes) parts.push(`Warning: these numbers may be wrong. validate finds ${count(mistakes, 'mistake')} in the files.`);
+	return parts.join('\n\n');
+}
+
+function run([command, ...rest]: string[]): number {
+	if (command === 'summary') {
+		const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(rest[0] ?? '') ? rest.shift()! : thisMonth();
+		console.log(summary(readFolder(rest[0] ?? '.'), month));
+		return 0;
+	}
+	if (command === 'validate') {
+		const files = readFolder(rest[0] ?? '.');
+		const issues = checkFiles(files);
+		console.log(issues.length ? issues.map(describeIssue).join('\n') : `No mistakes in ${count(Object.keys(files).length, 'file')}.`);
+		return issues.length ? 1 : 0;
+	}
+	console.log(HELP);
+	return command === undefined || command === 'help' ? 0 : 1;
+}
+
+try {
+	process.exitCode = run(process.argv.slice(2));
+} catch (error) {
+	console.error(error instanceof Error && 'code' in error && error.code === 'ENOENT' ? `There is no ${BUDGET_FILE} here. Run this in your budget folder.` : String(error instanceof Error ? error.message : error));
+	process.exitCode = 1;
+}

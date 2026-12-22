@@ -1,0 +1,74 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { formatFile } from '../src/files.ts';
+import { sampleBooks } from '../src/sample.ts';
+
+let folder: string;
+
+beforeEach(() => {
+	folder = mkdtempSync(join(tmpdir(), 'budgettree-'));
+	mkdirSync(join(folder, 'months'));
+	const { budget, months } = sampleBooks('2026-12');
+	writeFileSync(join(folder, 'budget.json'), formatFile(budget));
+	for (const [month, file] of Object.entries(months)) writeFileSync(join(folder, 'months', `${month}.json`), formatFile(file));
+});
+
+afterEach(() => rmSync(folder, { recursive: true }));
+
+function run(...args: string[]): { code: number; said: string } {
+	try {
+		return { code: 0, said: execFileSync(process.execPath, ['src/cli.ts', ...args, folder], { encoding: 'utf8', stdio: 'pipe' }).trim() };
+	} catch (error) {
+		const { status, stdout, stderr } = error as { status: number; stdout: string; stderr: string };
+		return { code: status, said: `${stdout}${stderr}`.trim() };
+	}
+}
+
+test('summary prints a month', () => {
+	expect(run('summary', '2026-12')).toEqual({
+		code: 0,
+		said: `
+December 2026
+Left to budget: $0.00
+
+INCOME       Planned   Received
+Paychecks  $3,400.00  $3,400.00
+
+GIVING  Carried in  Planned    Spent   Left
+Tithe               $520.00  $520.00  $0.00
+
+HOUSING    Carried in    Planned      Spent     Left
+Rent                   $1,650.00  $1,650.00    $0.00
+Utilities                $230.00    $118.00  $112.00
+
+FOOD        Carried in  Planned    Spent     Left
+Groceries               $600.00  $412.00  $188.00
+Eating out              $150.00  $163.00  -$13.00
+
+SAVING UP    Carried in  Planned    Spent     Left
+Christmas       $900.00  $100.00  $640.00  $360.00
+Car repairs     $450.00  $150.00    $0.00  $600.00
+`.trim(),
+	});
+});
+
+test('summary says when a month has not started, and still shows what carries over', () => {
+	const { said } = run('summary', '2027-01');
+	expect(said).toMatch(/^January 2027\nLeft to budget: \$0\.00\n\nThis month hasn't been started/);
+	expect(said).toMatch(/Car repairs +\$600\.00 +\$0\.00 +\$0\.00 +\$600\.00/);
+});
+
+test('validate passes a good budget and fails a bad one', () => {
+	expect(run('validate')).toEqual({ code: 0, said: 'No mistakes in 3 files.' });
+	writeFileSync(join(folder, 'months', '2026-12.json'), '{ "planned": { "boat": 100 }, "transactions": {} }');
+	expect(run('validate')).toEqual({ code: 1, said: 'months/2026-12.json at planned.boat: No income source or category has the id "boat"' });
+	expect(run('summary', '2026-12').said).toMatch(/Warning: these numbers may be wrong\. validate finds 1 mistake in the files\.$/);
+});
+
+test('a folder without a budget gets a plain answer', () => {
+	rmSync(join(folder, 'budget.json'));
+	expect(run('validate')).toEqual({ code: 1, said: 'There is no budget.json here. Run this in your budget folder.' });
+});

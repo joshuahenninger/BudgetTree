@@ -148,7 +148,8 @@ The files follow these rules:
 
 - Money is stored as whole cents, so totals never pick up rounding errors.
 - The files hold only what someone entered. The app works out totals and carryover balances each time, so they cannot disagree with the transactions.
-- An income source or category with history can be archived but not deleted.
+- An income source or category with history can be archived but not deleted. It still shows in the months where it holds money.
+- A field that BudgetTree does not know is a mistake. The app refuses the file, because saving it would erase the field.
 - Money spent always belongs to a category. Money received belongs to an income source, or to a category when it is a refund.
 - `version` lets a later release upgrade old files when it opens them.
 
@@ -172,7 +173,7 @@ The budget is plain files, so an agent such as Claude Code or Codex can clone th
 
 - `AGENTS.md` in the app repo documents the file formats and the rules. The main rule is that an agent changes only what you asked it to change.
 - The app writes a short `AGENTS.md` and `CLAUDE.md` into your data repo. An agent that opens the folder finds the rules without a pasted prompt.
-- Two commands keep agents from doing the math themselves. `summary` prints a month's numbers with the same code the app uses. `validate` checks every file for mistakes.
+- Two commands keep agents from doing the math themselves. `summary` prints a month's numbers with the same code the app uses. `validate` checks every file for mistakes. Both are in one file, `budgettree.mjs`, which the site serves. It needs only Node.
 
 Until bank connections exist, you can hand an agent a card statement and ask it to add the transactions you are missing.
 

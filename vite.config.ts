@@ -13,8 +13,11 @@ const POLICY = [
 	"form-action 'none'",
 ].join('; ');
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
 	base: './',
+	// The commands ship as one file with the site, so running them needs only Node.
+	ssr: { noExternal: true },
+	build: isSsrBuild ? { copyPublicDir: false, rolldownOptions: { output: { entryFileNames: 'budgettree.mjs' } } } : {},
 	plugins: [
 		react(),
 		{
@@ -23,4 +26,4 @@ export default defineConfig({
 			transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: POLICY }, injectTo: 'head-prepend' }],
 		},
 	],
-});
+}));

@@ -10,7 +10,7 @@
 	"scripts": {
 		"prepare": "node tools/use-hooks.mjs",
 		"dev": "vite",
-		"build": "tsc && vite build",
+		"build": "tsc && vite build && vite build --ssr src/cli.ts --outDir dist --emptyOutDir false --logLevel warn",
 		"preview": "vite preview",
 		"test": "node tools/privacy-check.mjs && tsc && vitest run",
 		"test:browser": "node test/browser.ts",
