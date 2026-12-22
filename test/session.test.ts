@@ -1,0 +1,146 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { renameCategory } from '../src/budget.ts';
+import { checkAccess } from '../src/github.ts';
+import { githubHome, sampleHome } from '../src/session.ts';
+import { forgetConnection, loadConnection, saveConnection } from '../src/storage.ts';
+import { FakeGitHub } from './fakeGitHub.ts';
+
+const BUDGET = JSON.stringify({
+	version: 1,
+	income: [{ id: 'pay', name: 'Paychecks' }],
+	groups: [{ id: 'food', name: 'Food' }],
+	categories: [
+		{ id: 'groc', name: 'Groceries', group: 'food' },
+		{ id: 'out', name: 'Eating out', group: 'food' },
+	],
+});
+
+function use(github: FakeGitHub) {
+	vi.stubGlobal('fetch', github.fetch);
+	return { repo: github.repo, key: 'github_pat_test' };
+}
+
+const names = (opened: { budget: { categories: { name: string }[] } }) => opened.budget.categories.map((category) => category.name);
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('connecting', () => {
+	test('a brand-new repo gets a starter budget that the next device reads', async () => {
+		const github = new FakeGitHub();
+		const access = await checkAccess(use(github));
+		const first = await githubHome(access).open();
+		const second = await githubHome(access).open();
+		expect(names(first)).toContain('Groceries');
+		expect(second).toEqual(first);
+		expect(Object.keys(github.files)).toEqual(['budget.json']);
+	});
+
+	test('a repo with only a readme gets a budget and keeps the readme', async () => {
+		const github = new FakeGitHub({ files: { 'README.md': '# My budget' } });
+		await githubHome(await checkAccess(use(github))).open();
+		expect(Object.keys(github.files).sort()).toEqual(['README.md', 'budget.json']);
+		expect(github.files['README.md']).toBe('# My budget');
+	});
+
+	test('a repo that holds something else is refused and left alone', async () => {
+		const github = new FakeGitHub({ files: { 'README.md': '', 'src/app.js': 'run()' } });
+		const access = await checkAccess(use(github));
+		await expect(githubHome(access).open()).rejects.toMatchObject({ kind: 'wrong-repo' });
+		expect(Object.keys(github.files).sort()).toEqual(['README.md', 'src/app.js']);
+	});
+
+	test('a public repo is refused', async () => {
+		const github = new FakeGitHub({ isPrivate: false });
+		await expect(checkAccess(use(github))).rejects.toMatchObject({ kind: 'public-repo' });
+	});
+
+	test('a key that can only read is refused before anything is entered', async () => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET }, keyCan: 'read' });
+		await expect(checkAccess(use(github))).rejects.toMatchObject({ kind: 'read-only' });
+	});
+
+	test('a key that can only read is refused for an empty repo too', async () => {
+		const access = await checkAccess(use(new FakeGitHub({ keyCan: 'read' })));
+		await expect(githubHome(access).open()).rejects.toMatchObject({ kind: 'read-only' });
+	});
+
+	test('a key for some other repo is refused', async () => {
+		await expect(checkAccess(use(new FakeGitHub({ keyCan: 'nothing' })))).rejects.toMatchObject({ kind: 'no-access' });
+	});
+});
+
+describe('saving', () => {
+	test('a change is on GitHub and nothing else in the budget moves', async () => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET, 'README.md': 'hi' } });
+		const access = await checkAccess(use(github));
+		const opened = await githubHome(access).open();
+		await githubHome(access).save(opened.head, renameCategory(opened.budget, 'groc', 'Food at home 🥕'), 'Rename');
+		expect(names(await githubHome(access).open())).toEqual(['Food at home 🥕', 'Eating out']);
+		expect(github.files['README.md']).toBe('hi');
+	});
+
+	test("a save never overwrites another device's change", async () => {
+		const access = await checkAccess(use(new FakeGitHub({ files: { 'budget.json': BUDGET } })));
+		const phone = await githubHome(access).open();
+		const laptop = await githubHome(access).open();
+		await githubHome(access).save(laptop.head, renameCategory(laptop.budget, 'out', 'Restaurants'), 'Rename');
+		await expect(githubHome(access).save(phone.head, renameCategory(phone.budget, 'groc', 'Food'), 'Rename')).rejects.toMatchObject({ kind: 'changed-elsewhere' });
+		expect(names(await githubHome(access).open())).toEqual(['Groceries', 'Restaurants']);
+	});
+});
+
+describe('failures', () => {
+	test.each([
+		['an expired key', () => new Response('{}', { status: 401 }), 'bad-key'],
+		['no signal', () => { throw new TypeError('Failed to fetch'); }, 'offline'],
+		['too many calls', () => new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0' } }), 'busy'],
+		['trouble at GitHub', () => new Response('oops', { status: 502 }), 'unexpected'],
+	])('%s is reported as what it is', async (_, outage, kind) => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
+		const access = await checkAccess(use(github));
+		github.outage = outage;
+		await expect(githubHome(access).open()).rejects.toMatchObject({ kind });
+	});
+
+	test.each([
+		['broken JSON', '{ "version": 1,', /isn't valid JSON/],
+		['a category without a name', BUDGET.replace('"name":"Groceries",', ''), /categories\.0\.name/],
+		['a file from a newer version', BUDGET.replace('"version":1', '"version":2'), /version/],
+	])('%s stops the budget from opening', async (_, text, message) => {
+		const access = await checkAccess(use(new FakeGitHub({ files: { 'budget.json': text } })));
+		await expect(githubHome(access).open()).rejects.toThrow(message);
+	});
+});
+
+describe('the sample', () => {
+	function browserStorage() {
+		const kept = new Map<string, string>();
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => kept.get(key) ?? null,
+			setItem: (key: string, value: string) => void kept.set(key, value),
+			removeItem: (key: string) => void kept.delete(key),
+		});
+	}
+
+	test('changes are kept in the browser and never sent anywhere', async () => {
+		browserStorage();
+		const fetch = vi.fn();
+		vi.stubGlobal('fetch', fetch);
+		const opened = await sampleHome.open();
+		expect(names(opened)).toContain('Groceries');
+		await sampleHome.save(opened.head, renameCategory(opened.budget, 'groceries', 'Food at home'), 'Rename');
+		expect(names(await sampleHome.open())).toContain('Food at home');
+		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	test('connecting replaces it, and disconnecting brings back a fresh one', async () => {
+		browserStorage();
+		const fresh = await sampleHome.open();
+		await sampleHome.save(null, renameCategory(fresh.budget, 'groceries', 'Food at home'), 'Rename');
+		await saveConnection({ repo: 'sam/budgettree-data', branch: 'main', key: 'github_pat_test', device: 'Phone' });
+		expect(await loadConnection()).toMatchObject({ repo: 'sam/budgettree-data', device: 'Phone' });
+		await forgetConnection();
+		expect(await loadConnection()).toBeNull();
+		expect(await sampleHome.open()).toEqual(fresh);
+	});
+});

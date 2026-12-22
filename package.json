@@ -1,0 +1,34 @@
+{
+	"name": "budgettree",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.18"
+	},
+	"scripts": {
+		"prepare": "node tools/use-hooks.mjs",
+		"dev": "vite",
+		"build": "tsc && vite build",
+		"preview": "vite preview",
+		"test": "node tools/privacy-check.mjs && tsc && vitest run",
+		"test:browser": "node test/browser.ts",
+		"test:live": "node test/live.ts"
+	},
+	"dependencies": {
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"valibot": "^1.6.0"
+	},
+	"devDependencies": {
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.4.0",
+		"playwright-core": "^1.66.1",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.5",
+		"vitest": "^5.1.2"
+	}
+}

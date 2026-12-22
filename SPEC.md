@@ -13,6 +13,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 | Connecting | A GitHub key (fine-grained access token) limited to that one repo, pasted once per device |
 | Budgeting method | A monthly plan. Categories start fresh each month, except the ones you mark to carry over |
 | Sharing | One household budget on several devices. Each transaction shows which device entered it |
+| First visit | A sample budget opens right away and stays until the device connects to a repo |
 | AI agents | An agent can read and edit the budget files by following a published guide |
 | Stack | A website built with React, TypeScript, and Vite. Capacitor can package it as a phone app later |
 
@@ -76,12 +77,17 @@ A switch changes **Spent** to **Received**, for income and refunds.
 
 This is the month's list, newest first, with a search box. Tap one to edit or delete it. Deleting offers **Undo**.
 
+### Sample budget
+
+A new visitor lands in a sample budget, with no setup screen first. A note at the top says that it is a sample and that changes stay in this browser. The note links to **Connect**.
+
+The sample stays until this device connects to a repo. Nothing from the sample carries over. Disconnecting brings back a fresh sample.
+
 ### Connect
 
-This is the first screen a new visitor sees. It offers two choices:
+Numbered steps link to GitHub's new-repo page and new-key page with the fields already filled in. GitHub does not let a link preselect the repo for a key, so that step tells you what to choose.
 
-- **Try the demo.** It opens a sample budget that stays in the browser and needs no account.
-- **Connect your budget.** Numbered steps link to GitHub's new-repo page and new-key page with the fields already filled in. GitHub does not let a link preselect the repo for a key, so that step shows a screenshot.
+A new repo starts with common categories and no amounts.
 
 The app refuses to connect to a public repo.
 
@@ -210,10 +216,10 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 
 Each step ends with something to check before the next one starts.
 
-1. **Live page and connection.** The app is on GitHub Pages. From a phone, it connects to a test repo with a limited key, saves a value, and reads it back.
+1. **Live page and connection.** The app is on GitHub Pages and opens in the sample budget. From a phone, it connects to a test repo with a limited key, saves a value, and reads it back.
 2. **Budget math and files.** Tests cover left to budget, carryover across months, refunds, and starting a month. `summary` and `validate` work.
-3. **Budget screen.** You can plan a full month in the demo and reach $0.
-4. **Transactions.** You can add, edit, delete, and find them in the demo.
+3. **Budget screen.** You can plan a full month in the sample and reach $0.
+4. **Transactions.** You can add, edit, delete, and find them in the sample.
 5. **Syncing.** Two devices edit the same month at once and both keep every transaction. A test makes an edit during a backup and proves that it survives.
 6. **Finishing.** This covers the agent guide, the privacy page, offline use, and adding the app to a phone's home screen. On an iPhone, check whether the home screen app needs its own key.
 
