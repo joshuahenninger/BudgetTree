@@ -5,6 +5,7 @@ import { checkAccess } from '../src/github.ts';
 import { githubHome, sampleHome } from '../src/session.ts';
 import { forgetConnection, loadConnection, saveConnection } from '../src/storage.ts';
 import { FakeGitHub } from './fakeGitHub.ts';
+import { stubStorage } from './fakeStorage.ts';
 
 const BUDGET = JSON.stringify({
 	version: 1,
@@ -99,6 +100,27 @@ test("a save that this app couldn't open again is refused, and GitHub keeps the 
 	expect(github.files['budget.json']).toBe(BUDGET);
 });
 
+describe('opening again', () => {
+	test('asks GitHub one question when nothing changed', async () => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
+		const access = await checkAccess(use(github));
+		const opened = await githubHome(access).open();
+		const fetch = vi.fn(github.fetch);
+		vi.stubGlobal('fetch', fetch);
+		expect(await githubHome(access).open(opened)).toBe(opened);
+		expect(fetch.mock.calls.map(([url]) => url)).toEqual([`https://api.github.com/repos/${github.repo}/git/ref/heads/main`]);
+	});
+
+	test('a repo that lost its budget is reported, and no starter budget is put in it', async () => {
+		const access = await checkAccess(use(new FakeGitHub({ files: { 'budget.json': BUDGET } })));
+		const opened = await githubHome(access).open();
+		const emptied = new FakeGitHub();
+		use(emptied);
+		await expect(githubHome(access).open(opened)).rejects.toMatchObject({ kind: 'no-access' });
+		expect(emptied.files).toEqual({});
+	});
+});
+
 describe('failures', () => {
 	test.each([
 		['an expired key', () => new Response('{}', { status: 401 }), 'bad-key'],
@@ -123,17 +145,8 @@ describe('failures', () => {
 });
 
 describe('the sample', () => {
-	function browserStorage() {
-		const kept = new Map<string, string>();
-		vi.stubGlobal('localStorage', {
-			getItem: (key: string) => kept.get(key) ?? null,
-			setItem: (key: string, value: string) => void kept.set(key, value),
-			removeItem: (key: string) => void kept.delete(key),
-		});
-	}
-
 	test('changes are kept in the browser and never sent anywhere', async () => {
-		browserStorage();
+		stubStorage();
 		const fetch = vi.fn();
 		vi.stubGlobal('fetch', fetch);
 		const opened = await sampleHome.open();
@@ -144,7 +157,7 @@ describe('the sample', () => {
 	});
 
 	test('connecting replaces it, and disconnecting brings back a fresh one', async () => {
-		browserStorage();
+		stubStorage();
 		const fresh = await sampleHome.open();
 		await sampleHome.save(fresh, rename(fresh.books, 'groceries', 'Food at home'), 'Rename');
 		await saveConnection({ repo: 'sam/budgettree-data', branch: 'main', key: 'github_pat_test', device: 'Phone' });

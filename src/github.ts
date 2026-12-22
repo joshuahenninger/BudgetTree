@@ -12,8 +12,6 @@ export interface RepoAccess {
 }
 
 export interface Snapshot {
-	/** The commit this was read at, or null when the repo has no commits. */
-	head: string | null;
 	/** Every file in the repo. */
 	paths: string[];
 	/** The text of each JSON file, by path. */
@@ -66,7 +64,8 @@ async function call<S extends v.GenericSchema>(access: RepoAccess, method: Metho
 	return v.parse(schema, await response.json());
 }
 
-async function readHead(access: RepoAccess): Promise<string | null> {
+/** The newest commit, or null when the repo has no commits. */
+export async function readHead(access: RepoAccess): Promise<string | null> {
 	const response = await send(access, 'GET', `/git/ref/heads/${access.branch}`);
 	// GitHub answers 409 for a repo with no commits, and 404 for a branch that doesn't exist yet.
 	if (response.status === 404 || response.status === 409) return null;
@@ -96,10 +95,8 @@ export async function checkAccess({ repo, key }: Pick<RepoAccess, 'repo' | 'key'
 	return access;
 }
 
-/** Reads the repo as it is on GitHub now. */
-export async function readSnapshot(access: RepoAccess): Promise<Snapshot> {
-	const head = await readHead(access);
-	if (!head) return { head, paths: [], json: {} };
+/** Reads the repo as it was at a commit. */
+export async function readSnapshot(access: RepoAccess, head: string): Promise<Snapshot> {
 	const { tree } = await call(access, 'GET', `/git/trees/${head}?recursive=1`, Tree);
 	const files = tree.filter((entry) => entry.type === 'blob');
 	const json = await Promise.all(
@@ -111,7 +108,7 @@ export async function readSnapshot(access: RepoAccess): Promise<Snapshot> {
 				return [file.path, await response.text()] as const;
 			}),
 	);
-	return { head, paths: files.map((file) => file.path), json: Object.fromEntries(json) };
+	return { paths: files.map((file) => file.path), json: Object.fromEntries(json) };
 }
 
 /**
