@@ -1,6 +1,6 @@
 // Drives the built app in Chrome against the in-memory GitHub. Run `npm run build` first.
 import assert from 'node:assert/strict';
-import { type Page, chromium } from 'playwright-core';
+import { type BrowserContext, type Page, chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { FakeGitHub } from './fakeGitHub.ts';
 
@@ -14,21 +14,32 @@ let calls = 0;
 const crashes: string[] = [];
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
+const noSignal = new Set<BrowserContext>();
+/** Waits before each save reaches GitHub, when set. */
+let holdSave: Promise<void> | null = null;
+
 async function openDevice(): Promise<Page> {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-	context.setDefaultTimeout(10_000);
-	const page = await context.newPage();
-	page.on('pageerror', (error) => crashes.push(error.message));
-	await page.route('https://api.github.com/**', async (route) => {
+	context.setDefaultTimeout(15_000);
+	await context.route('https://api.github.com/**', async (route) => {
 		calls++;
+		if (noSignal.has(context)) return route.abort('internetdisconnected');
 		const request = route.request();
+		if (request.method() === 'PATCH') await holdSave;
 		if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
 		const body = request.postData();
 		const response = await github.fetch(request.url(), { method: request.method(), ...(body ? { body } : {}) });
 		return route.fulfill({ status: response.status, headers: cors, body: await response.text() });
 	});
-	await page.goto(app!);
+	const page = await openTab(context);
 	await page.getByText('This is a sample budget.').waitFor();
+	return page;
+}
+
+async function openTab(context: BrowserContext): Promise<Page> {
+	const page = await context.newPage();
+	page.on('pageerror', (error) => crashes.push(error.message));
+	await page.goto(app!);
 	return page;
 }
 
@@ -51,9 +62,17 @@ async function addTransaction(page: Page, amount: string, payee: string) {
 	await page.getByRole('button', { name: 'Save' }).click();
 }
 
+async function buy(page: Page, amount: string, payee: string) {
+	await page.getByRole('button', { name: 'Add transaction' }).click();
+	await page.getByLabel('Amount').fill(amount);
+	await page.getByLabel('Payee', { exact: true }).fill(payee);
+	await page.getByLabel('Category').selectOption({ index: 1 });
+	await page.getByRole('button', { name: 'Save' }).click();
+}
+
 async function waitUntil(done: () => boolean) {
 	for (let tries = 0; !done(); tries++) {
-		assert.ok(tries < 100, 'gave up waiting');
+		assert.ok(tries < 300, 'gave up waiting');
 		await new Promise((resolve) => setTimeout(resolve, 50));
 	}
 }
@@ -210,6 +229,69 @@ try {
 	await transaction(laptop, 1).waitFor();
 	assert.deepEqual((await laptop.locator('.transactions li').allInnerTexts()).map((text) => text.split('\n')[0]).sort(), ['Bakery', 'Farm Stand']);
 	console.log('ok: two devices add a transaction at the same moment and keep both');
+
+	const saved = (text: string) => Object.values(github.files).some((file) => file.includes(text));
+	let release = () => {};
+	holdSave = new Promise((resolve) => (release = resolve));
+	await buy(laptop, '1', 'Before');
+	await laptop.getByText('Saving…').waitFor();
+	await buy(laptop, '2', 'During');
+	release();
+	holdSave = null;
+	await laptop.getByText('Saved to GitHub').waitFor();
+	assert.deepEqual([saved('Before'), saved('During')], [true, true]);
+	console.log('ok: a purchase added during a backup is backed up too');
+
+	await buy(laptop, '7', 'Put Away');
+	const putAway = Date.now();
+	await laptop.evaluate(() => {
+		Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+		document.dispatchEvent(new Event('visibilitychange'));
+	});
+	await waitUntil(() => saved('Put Away'));
+	assert.ok(Date.now() - putAway < 3_000, 'putting the phone away backs up without the five-second wait');
+	console.log('ok: putting the page away backs it up at once');
+
+	noSignal.add(phone.context());
+	await buy(phone, '3', 'Basement Shop');
+	await phone.getByText('Offline. Saved on this device').waitFor();
+	await phone.close();
+	const reopened = await openTab(phone.context());
+	await reopened.getByRole('link', { name: 'Transactions' }).click();
+	await reopened.getByRole('button', { name: 'Basement Shop' }).waitFor();
+	assert.equal(saved('Basement Shop'), false);
+	noSignal.delete(phone.context());
+	await reopened.evaluate(() => dispatchEvent(new Event('online')));
+	await reopened.getByText('Saved to GitHub').waitFor();
+	assert.equal(saved('Basement Shop'), true);
+	await reopened.getByRole('button', { name: 'During' }).waitFor();
+	console.log('ok: a purchase added with no signal survives closing the page and is backed up later');
+
+	const otherTab = await openTab(phone.context());
+	await otherTab.getByRole('link', { name: 'Transactions' }).click();
+	await buy(reopened, '4', 'First Tab');
+	await buy(otherTab, '5', 'Second Tab');
+	for (const tab of [reopened, otherTab]) for (const payee of ['First Tab', 'Second Tab']) await tab.getByRole('button', { name: payee }).waitFor();
+	await waitUntil(() => saved('First Tab') && saved('Second Tab'));
+	await otherTab.close();
+	console.log('ok: two tabs show and keep the purchases from both');
+
+	github.outage = () => new Response('{}', { status: 401 });
+	await buy(reopened, '6', 'Expired Key');
+	await reopened.getByText('safe on this device').waitFor();
+	await reopened.getByRole('link', { name: 'Use a new key' }).click();
+	github.outage = null;
+	await reopened.getByLabel('Your key').fill('github_pat_new');
+	await reopened.getByRole('button', { name: 'Connect' }).click();
+	await reopened.getByText('Saved to GitHub').waitFor();
+	assert.equal(saved('Expired Key'), true);
+	console.log('ok: a new key keeps the changes that were waiting for it');
+
+	reopened.on('dialog', (dialog) => void dialog.accept());
+	await reopened.getByRole('button', { name: 'Disconnect' }).click();
+	await reopened.getByText('This is a sample budget.').waitFor();
+	assert.deepEqual(await reopened.evaluate(() => Object.keys(localStorage)), []);
+	console.log('ok: disconnecting brings back the sample and leaves nothing behind');
 
 	assert.deepEqual(crashes, []);
 } finally {

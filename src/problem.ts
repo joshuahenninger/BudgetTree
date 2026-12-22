@@ -21,6 +21,9 @@ export class Problem extends Error {
 	}
 }
 
+/** True when a new key would fix it. */
+export const needsNewKey = ({ kind }: Problem) => kind === 'bad-key' || kind === 'no-access' || kind === 'read-only';
+
 export function asProblem(error: unknown): Problem {
 	if (error instanceof Problem) return error;
 	return new Problem('unexpected', `Something went wrong: ${error instanceof Error ? error.message : String(error)}`);

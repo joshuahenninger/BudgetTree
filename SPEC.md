@@ -17,7 +17,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 | AI agents | An agent can read and edit the budget files by following a published guide |
 | Stack | A website built with React, TypeScript, and Vite. Capacitor can package it as a phone app later |
 
-[Partfolio](https://github.com/jasonhendee/partfolio) already uses this model for parts lists, and it works. BudgetTree follows its approach to connecting, storage, the demo, and agents. Partfolio has an MIT license, so we can copy its sync code if we keep its copyright notice.
+[Partfolio](https://github.com/jasonhendee/partfolio) already uses this model for parts lists, and it works. BudgetTree follows its approach to connecting, storage, the demo, and agents. Any code copied from it keeps its MIT copyright notice.
 
 ## How a month works
 
@@ -156,16 +156,18 @@ The files follow these rules:
 ## Saving and syncing
 
 1. Every change saves in the browser first. The app never waits on the network.
-2. The app backs up to GitHub five seconds after your last change. All changed files go in one commit.
+2. The app backs up to GitHub five seconds after your last change, or at once when you put the page away. All changed files go in one commit.
 3. The app checks GitHub for changes when you open it or return to it.
-4. If two devices changed the same file, the app merges them field by field. Two new transactions both survive. If both devices changed the same field, the newer edit wins. GitHub's history keeps the other one.
-5. If a backup fails, the app says so and keeps the change until it can send it.
+4. The app keeps each change as a small step, such as "plan $650 for Groceries in December". If another device saved first, the app takes the newer budget and repeats your waiting steps on it. Two new transactions both survive. If both devices changed the same planned amount or category, the last backup wins. If both changed the same transaction, the later change wins. GitHub's history keeps the other one.
+5. If a backup fails, the app says so and keeps the change on the device. It tries again every minute, when the signal returns, and when you come back to the page.
 
-Three cases need particular care:
+Five cases need particular care:
 
 - **Edits during a backup.** An edit made while a backup is running must survive. The app records exactly what it sent and keeps anything newer for the next backup.
 - **Timing.** People enter a purchase and put the phone away, so the app waits only five seconds before it backs up.
-- **Moving a transaction to another month.** If one device moves it while another edits it, a merge can leave a copy in both months. The app keeps the copy with the latest `edited` time.
+- **Moving a transaction to another month.** If one device moves it while another edits it, a copy could end up in both months. The app keeps only the copy with the latest `edited` time.
+- **Two tabs.** Tabs share the browser's storage. Each waiting step is stored by itself, so one tab never erases another's, and only one tab backs up at a time.
+- **An expired key.** A new key replaces the old one without touching the changes that wait on the device.
 
 ## AI agents
 
@@ -205,7 +207,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 
 ## Technical choices
 
-- **React, TypeScript, and Vite.** React leaves two ways to make a phone app. Capacitor can package the same screens, or React Native can replace the screens and keep the budget math and syncing. Partfolio also uses React, so we can reuse its connection screen as well as its sync code.
+- **React, TypeScript, and Vite.** React leaves two ways to make a phone app. Capacitor can package the same screens, or React Native can replace the screens and keep the budget math and syncing.
 - **Plain CSS, with no component library.** There are five screens. The app supports light and dark mode.
 - **Budget math in its own module.** It has no screen or network code, so the app, the agent commands, and the tests all use it.
 - **Browser local storage for the device's copy.** A year at 100 transactions a month should take about 300 KB (an estimate), and browsers allow about 5 MB. One small module does all the reading and writing, so a phone app can switch to the phone's secure storage without other changes.

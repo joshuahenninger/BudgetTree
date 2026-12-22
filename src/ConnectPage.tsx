@@ -1,17 +1,20 @@
 import { type FormEvent, useState } from 'react';
 import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
-import { type OpenBudget, githubHome } from './session.ts';
+import { githubHome } from './session.ts';
 import { NEW_REPO_LINK, guessDeviceName, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
+import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
 
 interface Props {
-	onConnected: (connection: Connection, opened: OpenBudget) => void;
+	/** The connection that needs a new key, or null to connect this device for the first time. */
+	connection: Connection | null;
+	onConnected: () => void;
 }
 
-export function ConnectPage({ onConnected }: Props) {
-	const [address, setAddress] = useState('');
-	const [device, setDevice] = useState(() => guessDeviceName(navigator));
+export function ConnectPage({ connection, onConnected }: Props) {
+	const [address, setAddress] = useState(connection ? `github.com/${connection.repo}` : '');
+	const [device, setDevice] = useState(() => connection?.device ?? guessDeviceName(navigator));
 	const [key, setKey] = useState('');
 	const [error, setError] = useState<string | null>(null);
 	const [connecting, setConnecting] = useState(false);
@@ -26,10 +29,9 @@ export function ConnectPage({ onConnected }: Props) {
 		setConnecting(true);
 		try {
 			const access = await checkAccess({ repo, key: key.trim() });
-			const opened = await githubHome(access).open();
-			const connection = { ...access, device: device.trim() };
-			await saveConnection(connection);
-			onConnected(connection, opened);
+			if (!connection) await browserShelf(access.repo).keepBudget(await githubHome(access).open());
+			await saveConnection({ ...access, device: device.trim() });
+			onConnected();
 		} catch (caught) {
 			setError(asProblem(caught).message);
 			setConnecting(false);
@@ -38,7 +40,7 @@ export function ConnectPage({ onConnected }: Props) {
 
 	return (
 		<main className="page">
-			<a href="#">Back to the sample</a>
+			<a href="#">{connection ? 'Back to your budget' : 'Back to the sample'}</a>
 			<header className="intro">
 				<img src="./icon.svg" alt="" width="56" height="56" />
 				<h1>BudgetTree</h1>
@@ -46,35 +48,43 @@ export function ConnectPage({ onConnected }: Props) {
 			</header>
 
 			<form onSubmit={connect}>
-				<p>
-					Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with can
-					see it. It starts with common categories and no amounts, and nothing from the sample carries over.
-				</p>
+				{connection ? (
+					<p>
+						Give this device a new key for <strong>{connection.repo}</strong>. Your budget stays as it is, and so do changes that aren't on GitHub yet.
+					</p>
+				) : (
+					<p>
+						Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with
+						can see it. It starts with common categories and no amounts, and nothing from the sample carries over.
+					</p>
+				)}
 
 				<ol className="steps">
-					<li>
-						<h2>Make a place for your budget</h2>
-						<p>
-							<a href={NEW_REPO_LINK} target="_blank" rel="noreferrer">
-								Make a private repo on GitHub
-							</a>
-							. Keep it <strong>Private</strong> and select <strong>Create repository</strong>. If your budget already has a repo, paste that repo's address instead.
-						</p>
-						<label>
-							Your repo's address
-							<input
-								name="address"
-								value={address}
-								onChange={(event) => setAddress(event.currentTarget.value)}
-								placeholder="github.com/yourname/budgettree-data"
-								autoCapitalize="off"
-								autoCorrect="off"
-								spellCheck={false}
-								inputMode="url"
-								required
-							/>
-						</label>
-					</li>
+					{!connection && (
+						<li>
+							<h2>Make a place for your budget</h2>
+							<p>
+								<a href={NEW_REPO_LINK} target="_blank" rel="noreferrer">
+									Make a private repo on GitHub
+								</a>
+								. Keep it <strong>Private</strong> and select <strong>Create repository</strong>. If your budget already has a repo, paste that repo's address instead.
+							</p>
+							<label>
+								Your repo's address
+								<input
+									name="address"
+									value={address}
+									onChange={(event) => setAddress(event.currentTarget.value)}
+									placeholder="github.com/yourname/budgettree-data"
+									autoCapitalize="off"
+									autoCorrect="off"
+									spellCheck={false}
+									inputMode="url"
+									required
+								/>
+							</label>
+						</li>
+					)}
 
 					<li>
 						<h2>Name this device</h2>

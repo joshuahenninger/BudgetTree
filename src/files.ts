@@ -7,10 +7,10 @@ export const monthFile = (month: Month) => `months/${month}.json`;
 /** The month a file is for, or undefined when the path isn't a month file's. */
 export const monthOf = (path: string): Month | undefined => path.match(/^months\/(\d{4}-(?:0[1-9]|1[0-2]))\.json$/)?.[1];
 
-const Id = v.pipe(v.string(), v.minLength(1, 'This is empty'));
-const Text = v.pipe(v.string(), v.trim(), v.minLength(1, 'This is empty'));
-const Cents = v.pipe(v.number(), v.safeInteger('Money is a whole number of cents, such as 1250 for $12.50'));
-const Month = v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A month looks like 2026-12'));
+export const Id = v.pipe(v.string(), v.minLength(1, 'This is empty'));
+export const Text = v.pipe(v.string(), v.trim(), v.minLength(1, 'This is empty'));
+export const Cents = v.pipe(v.number(), v.safeInteger('Money is a whole number of cents, such as 1250 for $12.50'));
+export const Month = v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'A month looks like 2026-12'));
 const Day = v.pipe(
 	v.string(),
 	v.check((day) => {
@@ -21,11 +21,13 @@ const Day = v.pipe(
 const Archived = v.exactOptional(v.literal(true));
 
 /** An object that refuses a field it doesn't know. Dropping one silently would erase it at the next save. */
-const fields = <const E extends v.ObjectEntries>(entries: E) =>
+export const fields = <const E extends v.ObjectEntries>(entries: E) =>
 	v.strictObject(entries, (issue) => {
 		if (issue.expected === 'never') return `BudgetTree doesn't have a field called ${issue.received}`;
 		return issue.received === 'undefined' ? `The field ${issue.expected} is missing` : 'This should be a group of fields in { }';
 	});
+
+export const Carryover = fields({ from: Month, opening: Cents });
 
 const BudgetSchema = fields({
 	version: v.literal(1),
@@ -37,12 +39,12 @@ const BudgetSchema = fields({
 			name: Text,
 			group: Id,
 			archived: Archived,
-			carryover: v.exactOptional(fields({ from: Month, opening: Cents })),
+			carryover: v.exactOptional(Carryover),
 		}),
 	),
 });
 
-const TransactionSchema = fields({
+export const Transaction = fields({
 	type: v.picklist(['spent', 'received']),
 	date: Day,
 	amount: v.pipe(Cents, v.minValue(1, 'An amount is more than zero. The type says which way the money went')),
@@ -55,7 +57,7 @@ const TransactionSchema = fields({
 
 const MonthSchema = fields({
 	planned: v.record(Id, v.pipe(Cents, v.minValue(0, "A planned amount can't be less than zero"))),
-	transactions: v.record(Id, TransactionSchema),
+	transactions: v.record(Id, Transaction),
 });
 
 /** A whole number of cents. */
@@ -67,7 +69,7 @@ export type Day = string;
 export type Budget = v.InferOutput<typeof BudgetSchema>;
 export type Category = Budget['categories'][number];
 export type MonthFile = v.InferOutput<typeof MonthSchema>;
-export type Transaction = v.InferOutput<typeof TransactionSchema>;
+export type Transaction = v.InferOutput<typeof Transaction>;
 
 export const monthOfDay = (day: Day): Month => day.slice(0, 7);
 

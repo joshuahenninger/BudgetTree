@@ -5,18 +5,17 @@ import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
 import { type Edit, applyEdit, editTime } from './edits.ts';
 import { type Books, type Month, type Transaction, monthOfDay } from './files.ts';
-import { BudgetKeeper } from './keeper.ts';
+import type { BudgetKeeper, KeeperState } from './keeper.ts';
 import { type MonthView, planSource, viewMonth } from './math.ts';
+import { needsNewKey } from './problem.ts';
 import { readTransactionsHash, transactionsHash, useHash } from './route.ts';
-import type { BudgetHome, OpenBudget } from './session.ts';
 import type { Connection } from './storage.ts';
 import { addMonths, formatShort, monthName, thisMonth } from './words.ts';
 
 interface Props {
-	home: BudgetHome;
 	/** Null while this device shows the sample. */
 	connection: Connection | null;
-	opened: OpenBudget;
+	keeper: BudgetKeeper;
 	leave: { label: string; run: () => void };
 }
 
@@ -28,9 +27,31 @@ interface Notice {
 
 type Dialog = { kind: 'item'; item: Item } | { kind: 'transaction'; id: string | null };
 
-const STATUS = { saved: 'Saved to GitHub', saving: 'Saving…', failed: 'Not saved' } as const;
 const NOTICE_MS = 5_000;
 const UNDO_MS = 12_000;
+
+function statusText({ waiting, sync }: KeeperState): string {
+	if (sync.kind === 'failed' && sync.problem.kind === 'offline') return waiting ? 'Offline. Saved on this device' : 'Offline';
+	if (!waiting) return sync.kind === 'failed' ? "Can't check GitHub" : 'Saved to GitHub';
+	return sync.kind === 'running' ? 'Saving…' : 'Saved on this device';
+}
+
+/** Keeps the budget backed up while the page is open, when it is put away, and when it is opened again. */
+function useBackups(keeper: BudgetKeeper) {
+	useEffect(() => {
+		const stop = keeper.start();
+		const onVisibility = () => {
+			if (!document.hidden || keeper.getState().waiting) void keeper.sync();
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		addEventListener('online', keeper.sync);
+		return () => {
+			stop();
+			document.removeEventListener('visibilitychange', onVisibility);
+			removeEventListener('online', keeper.sync);
+		};
+	}, [keeper]);
+}
 
 function advice({ leftToBudget, income }: MonthView): string {
 	if (leftToBudget < 0) return 'Over your income.';
@@ -48,13 +69,14 @@ function standing(books: Books, { date, line }: Transaction, shown: Month): stri
 	return month === shown ? text : `${text} in ${monthName(month)}`;
 }
 
-export function BudgetPage({ home, connection, opened, leave }: Props) {
-	const [keeper] = useState(() => new BudgetKeeper(home, opened));
-	const { books, saving } = useSyncExternalStore(keeper.subscribe, keeper.getState);
+export function BudgetPage({ connection, keeper, leave }: Props) {
+	const state = useSyncExternalStore(keeper.subscribe, keeper.getState);
+	const { books, sync, waiting } = state;
 	const [month, setMonth] = useState<Month>(() => thisMonth());
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const list = readTransactionsHash(useHash());
+	useBackups(keeper);
 
 	useEffect(() => {
 		if (!notice) return;
@@ -66,7 +88,7 @@ export function BudgetPage({ home, connection, opened, leave }: Props) {
 	const source = planSource(books, month);
 	const waitingToStart = !view.started && source !== null;
 	const known = [thisMonth(), ...Object.keys(books.months)].sort();
-	const edit = (change: Edit) => void keeper.edit(change);
+	const { edit } = keeper;
 	const close = () => setDialog(null);
 	const openItem = (item: Item) => setDialog({ kind: 'item', item });
 
@@ -101,7 +123,7 @@ export function BudgetPage({ home, connection, opened, leave }: Props) {
 				<h1>BudgetTree</h1>
 				{connection && (
 					<p className="quiet" role="status">
-						{STATUS[saving.kind]}
+						{statusText(state)}
 					</p>
 				)}
 			</header>
@@ -117,12 +139,22 @@ export function BudgetPage({ home, connection, opened, leave }: Props) {
 				</aside>
 			)}
 
-			{saving.kind === 'failed' && (
+			{sync.kind === 'failed' && sync.problem.kind !== 'offline' && (
 				<div className="error" role="alert">
-					<p>Your last changes aren't saved yet. {saving.problem.message} Keep this page open until they are.</p>
-					<button type="button" onClick={keeper.save}>
-						Try again
-					</button>
+					<p>
+						{waiting > 0 && 'Your latest changes are safe on this device, but they are not on GitHub yet. '}
+						{sync.problem.message}
+					</p>
+					<div className="actions">
+						<button type="button" onClick={keeper.sync}>
+							Try again
+						</button>
+						{connection && needsNewKey(sync.problem) && (
+							<a className="button" href="#connect">
+								Use a new key
+							</a>
+						)}
+					</div>
 				</div>
 			)}
 

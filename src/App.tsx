@@ -1,18 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BudgetPage } from './BudgetPage.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
-import { type Problem, asProblem } from './problem.ts';
+import { BudgetKeeper } from './keeper.ts';
+import { type Problem, asProblem, needsNewKey } from './problem.ts';
 import { useHash } from './route.ts';
-import { type OpenBudget, githubHome, sampleHome } from './session.ts';
-import { type Connection, forgetConnection, forgetSample, loadConnection } from './storage.ts';
+import { githubHome, sampleHome } from './session.ts';
+import { browserShelf, memoryShelf } from './shelf.ts';
+import { type Connection, forgetConnection, forgetSample, loadConnection, onConnectionChange } from './storage.ts';
 
 /** A null connection means this device shows the sample. */
 type Screen =
 	| { kind: 'opening' }
-	| { kind: 'budget'; connection: Connection | null; opened: OpenBudget }
+	| { kind: 'budget'; connection: Connection | null; keeper: BudgetKeeper }
 	| { kind: 'blocked'; connection: Connection | null; problem: Problem };
 
-const homeOf = (connection: Connection | null) => (connection ? githubHome(connection) : sampleHome);
+/** People enter a purchase and put the phone away, so a backup can't wait long. */
+const BACKUP_DELAY_MS = 5_000;
+
+const openKeeper = (connection: Connection | null) =>
+	connection ? BudgetKeeper.open(githubHome(connection), browserShelf(connection.repo), BACKUP_DELAY_MS) : BudgetKeeper.open(sampleHome, memoryShelf(), 0);
 
 export function App() {
 	const [screen, setScreen] = useState<Screen>({ kind: 'opening' });
@@ -22,7 +28,7 @@ export function App() {
 		setScreen({ kind: 'opening' });
 		const connection = await loadConnection();
 		try {
-			setScreen({ kind: 'budget', connection, opened: await homeOf(connection).open() });
+			setScreen({ kind: 'budget', connection, keeper: await openKeeper(connection) });
 		} catch (error) {
 			setScreen({ kind: 'blocked', connection, problem: asProblem(error) });
 		}
@@ -30,6 +36,7 @@ export function App() {
 
 	useEffect(() => {
 		void open();
+		return onConnectionChange(() => location.reload());
 	}, [open]);
 
 	useEffect(() => {
@@ -37,9 +44,12 @@ export function App() {
 	}, [hash]);
 
 	async function disconnect() {
-		if (!confirm('Disconnect this device? Your budget stays on GitHub. You will need a new key to connect again.')) return;
+		const waiting = screen.kind === 'budget' ? screen.keeper.getState().waiting : 0;
+		const loss = waiting ? `${waiting === 1 ? 'One change is' : `${waiting} changes are`} not on GitHub yet, and disconnecting deletes ${waiting === 1 ? 'it' : 'them'}.` : 'Your budget stays on GitHub.';
+		if (!confirm(`Disconnect this device? ${loss} You will need a new key to connect again.`)) return;
 		await forgetConnection();
-		await open();
+		// A fresh page has no backup still running that could store the budget here again.
+		location.reload();
 	}
 
 	async function resetSample() {
@@ -47,9 +57,9 @@ export function App() {
 		await open();
 	}
 
-	function connected(connection: Connection, opened: OpenBudget) {
+	function connected() {
 		location.hash = '';
-		setScreen({ kind: 'budget', connection, opened });
+		void open();
 	}
 
 	if (screen.kind === 'opening')
@@ -60,7 +70,7 @@ export function App() {
 		);
 
 	const { connection } = screen;
-	if (!connection && hash === '#connect') return <ConnectPage onConnected={connected} />;
+	if (hash === '#connect') return <ConnectPage connection={connection} onConnected={connected} />;
 
 	const leave = connection ? { label: 'Disconnect', run: disconnect } : { label: 'Reset the sample', run: resetSample };
 
@@ -73,6 +83,11 @@ export function App() {
 					<button type="button" className="primary" onClick={open}>
 						Try again
 					</button>
+					{connection && needsNewKey(screen.problem) && (
+						<a className="button" href="#connect">
+							Use a new key
+						</a>
+					)}
 					<button type="button" onClick={leave.run}>
 						{leave.label}
 					</button>
@@ -80,5 +95,5 @@ export function App() {
 			</main>
 		);
 
-	return <BudgetPage key={connection?.repo ?? 'sample'} home={homeOf(connection)} connection={connection} opened={screen.opened} leave={leave} />;
+	return <BudgetPage key={connection?.repo ?? 'sample'} connection={connection} keeper={screen.keeper} leave={leave} />;
 }

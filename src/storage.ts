@@ -2,6 +2,8 @@ import * as v from 'valibot';
 
 const CONNECTION = 'budgettree:connection';
 const SAMPLE = 'budgettree:sample';
+/** Where each repo's shelf starts. */
+export const SHELF = 'budgettree:shelf:';
 
 const ConnectionSchema = v.object({
 	repo: v.string(),
@@ -23,6 +25,13 @@ export type Connection = v.InferOutput<typeof ConnectionSchema>;
     Reason: Keep the storage swappable without touching callers.
 */
 
+/** Every stored key that starts with this, in order. */
+export function keysUnder(start: string): string[] {
+	return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index) ?? '')
+		.filter((key) => key.startsWith(start))
+		.sort();
+}
+
 /** The saved connection, or null while this device shows the sample. */
 export async function loadConnection(): Promise<Connection | null> {
 	const text = localStorage.getItem(CONNECTION);
@@ -37,8 +46,17 @@ export async function saveConnection(connection: Connection): Promise<void> {
 	localStorage.removeItem(SAMPLE);
 }
 
+/** Forgets the connection and everything this device keeps of the budget, changes that aren't on GitHub included. */
 export async function forgetConnection(): Promise<void> {
 	localStorage.removeItem(CONNECTION);
+	for (const key of keysUnder(SHELF)) localStorage.removeItem(key);
+}
+
+/** Calls the listener when another tab connects or disconnects this device. */
+export function onConnectionChange(listener: () => void): () => void {
+	const heard = ({ key }: StorageEvent) => key === CONNECTION && listener();
+	addEventListener('storage', heard);
+	return () => removeEventListener('storage', heard);
 }
 
 const FilesSchema = v.record(v.string(), v.string());

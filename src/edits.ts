@@ -1,23 +1,29 @@
 // Every change a person can make to a budget. An edit is data and names only what changed, so it can
 // be applied again on top of a newer copy of the budget.
-import { type Books, type Budget, type Category, type Cents, type Month, type Transaction, monthOfDay } from './files.ts';
+import * as v from 'valibot';
+import { type Books, type Budget, Carryover, type Category, Cents, Id, Month, Text, Transaction, fields, monthOfDay } from './files.ts';
 import { startMonth } from './math.ts';
 import { formatMoney, monthName } from './words.ts';
 
-export type Edit =
-	| { kind: 'start-month'; month: Month }
-	| { kind: 'plan'; month: Month; line: string; amount: Cents }
+const name = v.exactOptional(Text);
+const archived = v.exactOptional(v.boolean());
+
+export const Edit = v.variant('kind', [
+	fields({ kind: v.literal('start-month'), month: Month }),
+	fields({ kind: v.literal('plan'), month: Month, line: Id, amount: Cents }),
 	/** Adds the income source when the id is new. */
-	| { kind: 'income'; id: string; change: { name?: string; archived?: boolean } }
+	fields({ kind: v.literal('income'), id: Id, change: fields({ name, archived }) }),
 	/** Adds the group when the id is new. */
-	| { kind: 'group'; id: string; change: { name?: string } }
+	fields({ kind: v.literal('group'), id: Id, change: fields({ name }) }),
 	/** Adds the category when the id is new. A null carryover turns it off. */
-	| { kind: 'category'; id: string; change: { name?: string; group?: string; archived?: boolean; carryover?: Category['carryover'] | null } }
+	fields({ kind: v.literal('category'), id: Id, change: fields({ name, group: v.exactOptional(Id), archived, carryover: v.exactOptional(v.nullable(Carryover)) }) }),
 	/** Adds the transaction, or replaces the one with this id unless that one was edited later. */
-	| { kind: 'transaction'; id: string; transaction: Transaction }
-	| { kind: 'delete-transaction'; id: string }
+	fields({ kind: v.literal('transaction'), id: Id, transaction: Transaction }),
+	fields({ kind: v.literal('delete-transaction'), id: Id }),
 	/** Deletes a line or group. One that turns out to be in use is kept. */
-	| { kind: 'delete'; id: string };
+	fields({ kind: v.literal('delete'), id: Id }),
+]);
+export type Edit = v.InferOutput<typeof Edit>;
 
 export function newId(): string {
 	return Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => (byte % 36).toString(36)).join('');
