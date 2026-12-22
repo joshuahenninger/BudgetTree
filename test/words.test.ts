@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addMonths, formatShort, parseMoney } from '../src/words.ts';
+import { addMonths, formatMoney, parseMoney } from '../src/words.ts';
 
 test.each([
 	['250', 25000],
@@ -16,8 +16,8 @@ test.each([
 	expect(parseMoney(text)).toBe(cents);
 });
 
-test('whole dollars show without cents', () => {
-	expect([340000, 125050, 5, -1300, 0].map(formatShort)).toEqual(['$3,400', '$1,250.50', '$0.05', '-$13', '$0']);
+test('money always shows its cents', () => {
+	expect([340000, 125050, 5, -1300, 0].map(formatMoney)).toEqual(['$3,400.00', '$1,250.50', '$0.05', '-$13.00', '$0.00']);
 });
 
 test('months count across a year end', () => {

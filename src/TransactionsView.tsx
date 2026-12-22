@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Books, Day, Month, Transaction } from './files.ts';
 import { transactionsHash } from './route.ts';
-import { dayName, formatMoney, formatShort, monthName } from './words.ts';
+import { dayName, formatMoney, monthName } from './words.ts';
 
 interface Props {
 	books: Books;
@@ -64,7 +64,7 @@ export function TransactionsView({ books, month, line, onOpen }: Props) {
 										</small>
 										{note && <small>{note}</small>}
 									</span>
-									<span className={type}>{type === 'received' ? `+${formatShort(amount)}` : formatShort(amount)}</span>
+									<span className={type}>{type === 'received' ? `+${formatMoney(amount)}` : formatMoney(amount)}</span>
 								</button>
 							</li>
 						))}

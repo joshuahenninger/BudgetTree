@@ -3,7 +3,7 @@ import { MoneyField } from './MoneyField.tsx';
 import type { Movable } from './MoveBar.tsx';
 import type { Edit } from './edits.ts';
 import type { MonthView } from './math.ts';
-import { formatShort } from './words.ts';
+import { formatMoney } from './words.ts';
 
 interface Props {
 	view: MonthView;
@@ -41,7 +41,7 @@ export function PlanView({ view, selected, onEdit, onOpen }: Props) {
 							<td>
 								<MoneyField label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
 							</td>
-							<td>{formatShort(line.received)}</td>
+							<td>{formatMoney(line.received)}</td>
 						</tr>
 					))}
 				</tbody>
@@ -80,7 +80,7 @@ export function PlanView({ view, selected, onEdit, onOpen }: Props) {
 									<td>
 										<MoneyField label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
 									</td>
-									<td className={line.left < 0 ? 'over' : undefined}>{formatShort(line.left)}</td>
+									<td className={line.left < 0 ? 'over' : undefined}>{formatMoney(line.left)}</td>
 								</tr>
 							))}
 						</tbody>

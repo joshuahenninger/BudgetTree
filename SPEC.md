@@ -37,30 +37,30 @@ BudgetTree does not track account balances. It cannot tell you that planned inco
 This is the home screen. It shows one month.
 
 ```
-  <  December 2026  >                        Left to budget  $0
+  <  December 2026  >                    Left to budget  $0.00
 
   INCOME                          Planned     Received
-  Paychecks                        $3,400       $3,400
+  Paychecks                     $3,400.00    $3,400.00
 
   GIVING                          Planned         Left
-  Tithe                              $520           $0
+  Tithe                           $520.00        $0.00
 
   HOUSING
-  Rent                             $1,650           $0
-  Utilities                          $230         $112
+  Rent                          $1,650.00        $0.00
+  Utilities                       $230.00      $112.00
 
   FOOD
-  Groceries                          $600         $188
-  Eating out                         $150         -$13
+  Groceries                       $600.00      $188.00
+  Eating out                      $150.00      -$13.00
 
   SAVING UP
-  Christmas          carries over    $100         $360
-  Car repairs        carries over    $150         $600
+  Christmas       carries over    $100.00      $360.00
+  Car repairs     carries over    $150.00      $600.00
 
       Budget            ( + Add )          Transactions
 ```
 
-Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
+Money always shows its cents. Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
 
 ### Add a transaction
 

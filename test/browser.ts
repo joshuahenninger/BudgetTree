@@ -89,20 +89,20 @@ const focused = (page: Page) => page.evaluate(() => document.activeElement?.tagN
 
 try {
 	const phone = await openDevice();
-	await leftToBudget(phone, '$0');
-	assert.match(await row(phone, 'Groceries').innerText(), /\$188$/);
-	assert.match(await row(phone, 'Eating out').innerText(), /-\$13$/);
-	assert.match(await row(phone, 'Christmas').innerText(), /carries over[\s\S]*\$360$/);
+	await leftToBudget(phone, '$0.00');
+	assert.match(await row(phone, 'Groceries').innerText(), /\$188\.00$/);
+	assert.match(await row(phone, 'Eating out').innerText(), /-\$13\.00$/);
+	assert.match(await row(phone, 'Christmas').innerText(), /carries over[\s\S]*\$360\.00$/);
 	assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scrolling');
 	console.log('ok: the sample shows a month that adds up');
 
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await phone.getByRole('button', { name: /^Start / }).click();
-	await leftToBudget(phone, '$0');
-	assert.match(await row(phone, 'Christmas').innerText(), /\$460$/);
+	await leftToBudget(phone, '$0.00');
+	assert.match(await row(phone, 'Christmas').innerText(), /\$460\.00$/);
 	const steady = await heightOf(phone, '.top');
 	await plan(phone, 'Paychecks', '3,600');
-	await leftToBudget(phone, '$200');
+	await leftToBudget(phone, '$200.00');
 	await phone.getByText('Give these dollars a job.').waitFor();
 	await plan(phone, 'Groceries', '650.50');
 	await leftToBudget(phone, '$149.50');
@@ -115,7 +115,7 @@ try {
 	await phone.getByText('Over your income.').waitFor();
 	assert.equal(await heightOf(phone, '.top'), steady, 'the page stays put while someone types');
 	await plan(phone, 'Coffee', '149.5');
-	await leftToBudget(phone, '$0');
+	await leftToBudget(phone, '$0.00');
 	await phone.getByText('Every dollar has a job.').waitFor();
 	console.log('ok: a visitor plans next month and reaches $0');
 
@@ -189,13 +189,13 @@ try {
 	await phone.getByLabel('Amount').fill('50');
 	await phone.getByLabel('Note (optional)').fill('Birthday cake');
 	await phone.getByRole('button', { name: 'Save' }).click();
-	await phone.getByText('Groceries: $138 left').waitFor();
+	await phone.getByText('Groceries: $138.00 left').waitFor();
 	await transaction(phone, 0).click();
 	await phone.getByRole('button', { name: 'Delete' }).click();
-	await phone.getByText('Deleted Corner Market $50').waitFor();
+	await phone.getByText('Deleted Corner Market $50.00').waitFor();
 	assert.doesNotMatch(await phone.locator('.transactions').innerText(), /Birthday cake/);
 	await phone.getByRole('button', { name: 'Undo' }).click();
-	assert.match(await transaction(phone, 0).innerText(), /Birthday cake[\s\S]*\$50$/);
+	assert.match(await transaction(phone, 0).innerText(), /Birthday cake[\s\S]*\$50\.00$/);
 	console.log('ok: a transaction can be changed, deleted, and brought back');
 
 	const search = phone.getByLabel('Search this month');
@@ -209,7 +209,7 @@ try {
 	await phone.getByRole('button', { name: 'See its transactions' }).click();
 	assert.equal(await phone.locator('.transactions li').count(), 4);
 	await phone.goBack();
-	await leftToBudget(phone, '$0');
+	await leftToBudget(phone, '$0.00');
 	console.log('ok: search and a category both narrow the list, and Back returns to the budget');
 
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
@@ -226,7 +226,7 @@ try {
 	await phone.getByText('Choose a category.').waitFor();
 	await phone.getByText('Received', { exact: true }).last().click();
 	await phone.getByRole('button', { name: 'Save' }).click();
-	await phone.getByText('Paychecks: $3,420 received').waitFor();
+	await phone.getByText('Paychecks: $3,420.00 received').waitFor();
 	console.log("ok: money can't be spent from an income source, and can be received into one");
 
 	await phone.getByRole('link', { name: 'Privacy' }).click();
@@ -250,10 +250,10 @@ try {
 	await laptop.getByText('Saved to GitHub').waitFor();
 	await plan(phone, 'Groceries', '400');
 	await plan(phone, 'Gas', '100');
-	await leftToBudget(phone, '$500');
+	await leftToBudget(phone, '$500.00');
 	await phone.getByText('Saved to GitHub').waitFor();
 	await laptop.reload();
-	await leftToBudget(laptop, '$500');
+	await leftToBudget(laptop, '$500.00');
 	console.log('ok: two connected devices plan the same month and keep both changes');
 
 	const savedCommits = github.commitCount;
@@ -261,7 +261,7 @@ try {
 		await page.getByRole('button', { name: 'Add transaction' }).click();
 		await page.getByLabel('Amount').fill('10');
 		await page.getByLabel('Payee', { exact: true }).fill(payee);
-		await page.getByLabel('Category').selectOption({ label: 'Groceries ($400 left)' });
+		await page.getByLabel('Category').selectOption({ label: 'Groceries ($400.00 left)' });
 	}
 	await Promise.all([phone, laptop].map((page) => page.getByRole('button', { name: 'Save' }).click()));
 	await waitUntil(() => github.commitCount === savedCommits + 2);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Cents } from './files.ts';
-import { formatShort, parseMoney } from './words.ts';
+import { formatMoney, parseMoney } from './words.ts';
 
 interface Props {
 	label: string;
@@ -32,7 +32,7 @@ export function MoneyField({ label, value, onSave }: Props) {
 			inputMode="decimal"
 			autoComplete="off"
 			enterKeyHint="next"
-			value={text ?? formatShort(value)}
+			value={text ?? formatMoney(value)}
 			onFocus={(event) => event.currentTarget.select()}
 			onChange={(event) => setText(event.currentTarget.value)}
 			onBlur={finish}

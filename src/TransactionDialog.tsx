@@ -4,7 +4,7 @@ import { applyEdit, editTime, findTransaction, newId } from './edits.ts';
 import { type Books, type Transaction, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
 import { suggestPayees } from './payees.ts';
-import { formatMoney, formatShort, parseMoney, today } from './words.ts';
+import { formatMoney, parseMoney, today } from './words.ts';
 
 interface Props {
 	books: Books;
@@ -148,7 +148,7 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 							<optgroup key={group.id} label={group.name}>
 								{group.categories.map((each) => (
 									<option key={each.id} value={each.id}>
-										{each.name} ({formatShort(each.left)} left)
+										{each.name} ({formatMoney(each.left)} left)
 									</option>
 								))}
 							</optgroup>

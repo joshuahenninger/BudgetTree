@@ -250,10 +250,10 @@ input {
 
 .left-to-budget {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
+	align-items: center;
 	justify-content: space-between;
-	gap: 0 1rem;
+	gap: 1rem;
+	line-height: 1.3;
 	margin-top: 0.5rem;
 	padding: 0.6rem 1rem;
 	background: var(--card);
@@ -262,8 +262,8 @@ input {
 }
 
 .left-to-budget strong {
-	margin-left: 0.4rem;
 	font-size: 1.4rem;
+	font-variant-numeric: tabular-nums;
 }
 
 .left-to-budget[data-state='zero'] {
@@ -277,7 +277,7 @@ input {
 	border-color: transparent;
 }
 
-.left-to-budget[data-state='over'] .quiet {
+.left-to-budget[data-state='over'] small {
 	color: inherit;
 }
 
@@ -320,7 +320,7 @@ th:nth-child(2) {
 }
 
 th:nth-child(3) {
-	width: 6rem;
+	width: 6.5rem;
 }
 
 thead th + th,
@@ -408,6 +408,34 @@ input.money {
 .over {
 	color: var(--bad);
 	font-weight: 600;
+}
+
+/* On the smallest phones, names get the room so they don't break in the middle of a word. */
+@media (max-width: 22rem) {
+	tbody {
+		font-size: 0.875rem;
+	}
+
+	th:nth-child(2) {
+		width: 6.25rem;
+	}
+
+	th:nth-child(3) {
+		width: 5.5rem;
+	}
+
+	tbody th button {
+		padding-left: 0.7rem;
+	}
+
+	thead th + th,
+	tbody td:last-child {
+		padding-right: 0.7rem;
+	}
+
+	input.money {
+		padding: 0 0.4rem;
+	}
 }
 
 button.add {

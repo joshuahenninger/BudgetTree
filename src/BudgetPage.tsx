@@ -11,7 +11,7 @@ import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, planSource, viewMonth } from './math.ts';
 import { readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
-import { addMonths, formatShort, monthName, thisMonth } from './words.ts';
+import { addMonths, formatMoney, monthName, thisMonth } from './words.ts';
 
 interface Props {
 	/** Null while this device shows the sample. */
@@ -43,7 +43,7 @@ function standing(books: Books, { date, line }: Transaction, shown: Month): stri
 	const { income, groups } = viewMonth(books, month);
 	const source = income.find(({ id }) => id === line);
 	const category = groups.flatMap(({ categories }) => categories).find(({ id }) => id === line);
-	const text = source ? `${source.name}: ${formatShort(source.received)} received` : category ? `${category.name}: ${formatShort(category.left)} left` : 'Saved';
+	const text = source ? `${source.name}: ${formatMoney(source.received)} received` : category ? `${category.name}: ${formatMoney(category.left)} left` : 'Saved';
 	return month === shown ? text : `${text} in ${monthName(month)}`;
 }
 
@@ -81,7 +81,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	function deleteTransaction(id: string, transaction: Transaction) {
 		edit({ kind: 'delete-transaction', id });
 		setNotice({
-			text: `Deleted ${transaction.payee} ${formatShort(transaction.amount)}`,
+			text: `Deleted ${transaction.payee} ${formatMoney(transaction.amount)}`,
 			undo() {
 				edit({ kind: 'transaction', id, transaction: { ...transaction, edited: editTime(transaction) } });
 				setNotice({ text: `${transaction.payee} is back` });
@@ -142,9 +142,10 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				{!list && !waitingToStart && (
 					<div className="left-to-budget" data-state={view.leftToBudget < 0 ? 'over' : view.leftToBudget > 0 ? 'under' : 'zero'}>
 						<p>
-							Left to budget <strong>{formatShort(view.leftToBudget)}</strong>
+							Left to budget
+							<small>{advice(view)}</small>
 						</p>
-						<p className="quiet">{advice(view)}</p>
+						<strong>{formatMoney(view.leftToBudget)}</strong>
 					</div>
 				)}
 			</section>

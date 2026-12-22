@@ -3,7 +3,7 @@ import type { Movable } from './MoveBar.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
-import { formatShort, monthName, parseMoney } from './words.ts';
+import { formatMoney, monthName, parseMoney } from './words.ts';
 
 /** What the dialog is for. A null id adds a new one. */
 export type Item = { kind: 'income'; id: string | null } | { kind: 'group'; id: string | null } | { kind: 'category'; id: string | null; group: string };
@@ -31,7 +31,7 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 	const [name, setName] = useState(existing?.name ?? '');
 	const [group, setGroup] = useState(category?.group ?? (item.kind === 'category' ? item.group : ''));
 	const [carries, setCarries] = useState(category?.carryover !== undefined);
-	const [opening, setOpening] = useState(formatShort(category?.carryover?.opening ?? 0));
+	const [opening, setOpening] = useState(formatMoney(category?.carryover?.opening ?? 0));
 	const openingAmount = parseMoney(opening);
 	const carryFrom = category?.carryover?.from ?? month;
 
