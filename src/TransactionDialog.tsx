@@ -5,6 +5,7 @@ import { type Books, type Transaction, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { suggestPayees } from './payees.ts';
+import { text } from './text.ts';
 import { today } from './words.ts';
 
 interface Props {
@@ -46,10 +47,10 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 	const typed = money.parse(amount);
 
 	function firstGap() {
-		if (!typed) return { field: 'amount', message: `Enter an amount, such as ${money.format(1250)}` };
-		if (!payee.trim()) return { field: 'payee', message: type === 'spent' ? 'Enter who you paid.' : 'Enter who paid you.' };
-		if (!line) return { field: 'line', message: 'Choose a category.' };
-		return date ? null : { field: 'date', message: 'Choose a date.' };
+		if (!typed) return { field: 'amount', message: text.transaction.needsAmount(money.format(1250)) };
+		if (!payee.trim()) return { field: 'payee', message: type === 'spent' ? text.transaction.needsPayee : text.transaction.needsPayer };
+		if (!line) return { field: 'line', message: text.transaction.needsCategory };
+		return date ? null : { field: 'date', message: text.transaction.needsDate };
 	}
 
 	function submit(event: FormEvent) {
@@ -72,10 +73,10 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 	const invalid = (field: string) => problem?.field === field;
 
 	return (
-		<Sheet title={existing ? existing.payee : 'New transaction'} typing={!existing} onClose={onClose}>
+		<Sheet title={existing ? existing.payee : text.transaction.new} typing={!existing} onClose={onClose}>
 			<form ref={form} className="entry" onSubmit={submit} onChange={() => setProblem(null)} noValidate>
 				<label>
-					Amount
+					{text.transaction.amount}
 					<input
 						name="amount"
 						className="amount"
@@ -91,18 +92,18 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 				</label>
 
 				<fieldset className="switch">
-					<legend>Which way the money went</legend>
+					<legend>{text.transaction.direction}</legend>
 					{(['spent', 'received'] as const).map((each) => (
 						<label key={each}>
 							<input type="radio" name="type" checked={type === each} onChange={() => setType(each)} />
-							{each === 'spent' ? 'Spent' : 'Received'}
+							{text[each]}
 						</label>
 					))}
 				</fieldset>
 
 				<div className="payee">
 					<label>
-						Payee
+						{text.transaction.payee}
 						<input
 							name="payee"
 							value={payee}
@@ -114,7 +115,7 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 							onChange={(event) => setPayee(event.currentTarget.value)}
 						/>
 					</label>
-					<div className="chips" role="group" aria-label="Payees you have used">
+					<div className="chips" role="group" aria-label={text.transaction.usedPayees}>
 						{suggestions.slice(0, MOST_CHIPS).map(({ name }) => (
 							<button
 								key={name}
@@ -132,13 +133,13 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 				</div>
 
 				<label>
-					Category
+					{text.transaction.category}
 					<select name="line" value={line} aria-invalid={invalid('line')} onChange={(event) => setPicked(event.currentTarget.value)}>
 						<option value="" disabled>
-							Choose a category
+							{text.transaction.chooseCategory}
 						</option>
 						{income.length > 0 && (
-							<optgroup label="Income">
+							<optgroup label={text.income}>
 								{income.map((each) => (
 									<option key={each.id} value={each.id}>
 										{each.name}
@@ -147,10 +148,10 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 							</optgroup>
 						)}
 						{groups.map((group) => (
-							<optgroup key={group.id} label={group.name}>
+							<optgroup key={group.id} label={group.id ? group.name : text.plan.other}>
 								{group.categories.map((each) => (
 									<option key={each.id} value={each.id}>
-										{each.name} ({money.format(each.left)} left)
+										{text.transaction.categoryLeft(each.name, money.format(each.left))}
 									</option>
 								))}
 							</optgroup>
@@ -160,11 +161,11 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 
 				<div className="pair">
 					<label>
-						Date
+						{text.transaction.date}
 						<input type="date" name="date" value={date} aria-invalid={invalid('date')} onChange={(event) => setDate(event.currentTarget.value)} />
 					</label>
 					<label>
-						Note (optional)
+						{text.transaction.note}
 						<input name="note" value={note} maxLength={200} autoComplete="off" onChange={(event) => setNote(event.currentTarget.value)} />
 					</label>
 				</div>
@@ -177,18 +178,18 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 
 				<div className="actions">
 					<button type="submit" className="primary">
-						Save
+						{text.save}
 					</button>
 					<button type="button" onClick={onClose}>
-						Cancel
+						{text.cancel}
 					</button>
 					{id !== null && existing && (
 						<button type="button" className="danger" onClick={() => onDelete(id, existing)}>
-							Delete
+							{text.delete}
 						</button>
 					)}
 				</div>
-				{existing && <p className="quiet">Entered on {existing.by}.</p>}
+				{existing && <p className="quiet">{text.transaction.enteredOn(existing.by)}</p>}
 			</form>
 		</Sheet>
 	);

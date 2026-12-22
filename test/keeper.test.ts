@@ -1,9 +1,9 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Edit } from '../src/edits.ts';
-import { changedFiles, openBooks } from '../src/files.ts';
+import { changedFiles } from '../src/files.ts';
 import { BudgetKeeper } from '../src/keeper.ts';
 import { sampleBooks } from '../src/sample.ts';
-import { githubHome } from '../src/session.ts';
+import { githubHome, openBooks } from '../src/session.ts';
 import { type Shelf, memoryShelf } from '../src/shelf.ts';
 import { FakeGitHub } from './fakeGitHub.ts';
 

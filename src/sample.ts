@@ -1,6 +1,9 @@
 import { DEFAULT_CURRENCY } from './currency.ts';
 import { type Amount, type Books, type Day, type Month, type Transaction, inCurrency } from './files.ts';
+import { text } from './text.ts';
 import { addMonths, thisMonth } from './words.ts';
+
+const words = text.sample;
 
 type Entry = [day: number, type: Transaction['type'], amount: Amount, line: string, payee: string, by: string];
 
@@ -16,31 +19,31 @@ const PLANNED: Record<string, Amount> = {
 };
 
 const LAST_MONTH: Entry[] = [
-	[1, 'received', 170000, 'paychecks', 'Northside Dental', 'Laptop'],
-	[1, 'spent', 165000, 'rent', 'Maple Street Apartments', 'Laptop'],
-	[2, 'spent', 26000, 'tithe', 'Church', 'Laptop'],
-	[4, 'spent', 21840, 'groceries', 'Corner Market', "Sam's phone"],
-	[9, 'spent', 11830, 'utilities', 'City Power', 'Laptop'],
-	[13, 'spent', 4260, 'eating-out', 'Taco Stand', "Alex's phone"],
-	[15, 'received', 170000, 'paychecks', 'Northside Dental', 'Laptop'],
-	[16, 'spent', 26000, 'tithe', 'Church', 'Laptop'],
-	[18, 'spent', 29715, 'groceries', 'Corner Market', "Alex's phone"],
-	[24, 'spent', 7980, 'eating-out', 'Pizza Night', "Sam's phone"],
+	[1, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[1, 'spent', 165000, 'rent', words.landlord, words.laptop],
+	[2, 'spent', 26000, 'tithe', words.church, words.laptop],
+	[4, 'spent', 21840, 'groceries', words.market, words.samsPhone],
+	[9, 'spent', 11830, 'utilities', words.power, words.laptop],
+	[13, 'spent', 4260, 'eating-out', words.tacos, words.alexsPhone],
+	[15, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[16, 'spent', 26000, 'tithe', words.church, words.laptop],
+	[18, 'spent', 29715, 'groceries', words.market, words.alexsPhone],
+	[24, 'spent', 7980, 'eating-out', words.pizza, words.samsPhone],
 ];
 
 const THIS_MONTH: Entry[] = [
-	[1, 'received', 170000, 'paychecks', 'Northside Dental', 'Laptop'],
-	[1, 'spent', 165000, 'rent', 'Maple Street Apartments', 'Laptop'],
-	[2, 'spent', 26000, 'tithe', 'Church', 'Laptop'],
-	[3, 'spent', 24350, 'groceries', 'Corner Market', "Sam's phone"],
-	[5, 'spent', 64000, 'christmas', 'Toy Shop', "Alex's phone"],
-	[8, 'spent', 11800, 'utilities', 'City Power', 'Laptop'],
-	[10, 'spent', 18125, 'groceries', 'Corner Market', "Alex's phone"],
-	[11, 'received', 1275, 'groceries', 'Corner Market', "Alex's phone"],
-	[12, 'spent', 9400, 'eating-out', 'Pizza Night', "Sam's phone"],
-	[14, 'spent', 6900, 'eating-out', 'Taco Stand', "Alex's phone"],
-	[15, 'received', 170000, 'paychecks', 'Northside Dental', 'Laptop'],
-	[16, 'spent', 26000, 'tithe', 'Church', 'Laptop'],
+	[1, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[1, 'spent', 165000, 'rent', words.landlord, words.laptop],
+	[2, 'spent', 26000, 'tithe', words.church, words.laptop],
+	[3, 'spent', 24350, 'groceries', words.market, words.samsPhone],
+	[5, 'spent', 64000, 'christmas', words.toys, words.alexsPhone],
+	[8, 'spent', 11800, 'utilities', words.power, words.laptop],
+	[10, 'spent', 18125, 'groceries', words.market, words.alexsPhone],
+	[11, 'received', 1275, 'groceries', words.market, words.alexsPhone],
+	[12, 'spent', 9400, 'eating-out', words.pizza, words.samsPhone],
+	[14, 'spent', 6900, 'eating-out', words.tacos, words.alexsPhone],
+	[15, 'received', 170000, 'paychecks', words.employer, words.laptop],
+	[16, 'spent', 26000, 'tithe', words.church, words.laptop],
 ];
 
 function transactions(month: Month, entries: Entry[]): Record<string, Transaction> {
@@ -59,21 +62,21 @@ export function sampleBooks(month: Month = thisMonth(), currency = DEFAULT_CURRE
 		budget: inCurrency(
 			{
 				version: 1,
-				income: [{ id: 'paychecks', name: 'Paychecks' }],
+				income: [{ id: 'paychecks', name: words.paychecks }],
 				groups: [
-					{ id: 'giving', name: 'Giving' },
-					{ id: 'housing', name: 'Housing' },
-					{ id: 'food', name: 'Food' },
-					{ id: 'saving', name: 'Saving up' },
+					{ id: 'giving', name: words.giving },
+					{ id: 'housing', name: words.housing },
+					{ id: 'food', name: words.food },
+					{ id: 'saving', name: words.savingUp },
 				],
 				categories: [
-					{ id: 'tithe', name: 'Tithe', group: 'giving' },
-					{ id: 'rent', name: 'Rent', group: 'housing' },
-					{ id: 'utilities', name: 'Utilities', group: 'housing' },
-					{ id: 'groceries', name: 'Groceries', group: 'food' },
-					{ id: 'eating-out', name: 'Eating out', group: 'food' },
-					{ id: 'christmas', name: 'Christmas', group: 'saving', carryover: { from: before, opening: 80000 } },
-					{ id: 'car-repairs', name: 'Car repairs', group: 'saving', carryover: { from: before, opening: 30000 } },
+					{ id: 'tithe', name: words.tithe, group: 'giving' },
+					{ id: 'rent', name: words.rent, group: 'housing' },
+					{ id: 'utilities', name: words.utilities, group: 'housing' },
+					{ id: 'groceries', name: words.groceries, group: 'food' },
+					{ id: 'eating-out', name: words.eatingOut, group: 'food' },
+					{ id: 'christmas', name: words.christmas, group: 'saving', carryover: { from: before, opening: 80000 } },
+					{ id: 'car-repairs', name: words.carRepairs, group: 'saving', carryover: { from: before, opening: 30000 } },
 				],
 			},
 			currency,

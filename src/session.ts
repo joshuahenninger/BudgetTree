@@ -1,5 +1,5 @@
 import { guessCurrency } from './currency.ts';
-import { BUDGET_FILE, type Books, changedFiles, openBooks } from './files.ts';
+import { BUDGET_FILE, type Books, changedFiles, describeIssue, readBooks } from './files.ts';
 import { GUIDE } from './guide.ts';
 import { type RepoAccess, commitFiles, readHead, readSnapshot } from './github.ts';
 import { COUNTRY } from './locale.ts';
@@ -7,6 +7,7 @@ import { Problem } from './problem.ts';
 import { sampleBooks } from './sample.ts';
 import { starterBooks } from './starter.ts';
 import { loadSample, saveSample } from './storage.ts';
+import { text } from './text.ts';
 
 export interface OpenBudget {
 	books: Books;
@@ -27,6 +28,13 @@ export interface BudgetHome {
 	save(opened: OpenBudget, books: Books, message: string): Promise<OpenBudget>;
 }
 
+/** @throws {Problem} `bad-file` when a file isn't one this version can read. */
+export function openBooks(files: Record<string, string>): Books {
+	const result = readBooks(files);
+	if ('books' in result) return result.books;
+	throw new Problem('bad-file', text.problems.badFile(describeIssue(result.issues[0])));
+}
+
 /** Stops a save that would leave files this app can't open again. */
 const refuseUnreadable = (books: Books) => void openBooks(changedFiles(null, books));
 
@@ -44,12 +52,12 @@ export function githubHome(access: RepoAccess): BudgetHome {
 			const head = await readHead(access);
 			if (known && head === known.head) return known;
 			// Starting a new budget here would replace the copy this device has.
-			if (known && !head) throw new Problem('no-access', `GitHub no longer shows a budget in ${access.repo}. Check that the repo is still there and that your key includes it.`);
+			if (known && !head) throw new Problem('no-access', text.problems.budgetGone(access.repo));
 			const { paths, json } = head ? await readSnapshot(access, head) : { paths: [], json: {} as Record<string, string> };
 			const lacks = Object.keys(GUIDE).filter((path) => !paths.includes(path));
 			if (json[BUDGET_FILE] !== undefined) return { books: openBooks(json), head, lacks };
 			if (!paths.every((path) => HARMLESS_FILES.test(path)))
-				throw new Problem('wrong-repo', `${access.repo} already holds other files, and none of them is a budget. Make a new private repo just for your budget.`);
+				throw new Problem('wrong-repo', text.problems.otherFiles(access.repo));
 			const books = starterBooks(guessCurrency(COUNTRY));
 			const files = { ...changedFiles(null, books), ...guideFiles(lacks) };
 			return { books, head: await commitFiles(access, head, files, 'Start the budget'), lacks: [] };

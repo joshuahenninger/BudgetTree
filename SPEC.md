@@ -93,7 +93,7 @@ The app refuses to connect to a public repo.
 
 ### Settings
 
-Settings has this device's name, the budget's currency, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+Settings has this device's name and language, the budget's currency, the backup status, the agent instructions, the privacy page, and **Disconnect**.
 
 ### Currencies and countries
 
@@ -102,8 +102,16 @@ Each budget has one currency, and everyone who uses the budget sees the same one
 - Changing the currency changes the symbol and never converts an amount. Once a budget has amounts, **Settings** offers only currencies with the same number of decimals. Otherwise $12.50 would turn into ¥1,250.
 - Each device writes numbers its own way. The same amount is `€1,250.50` on an American phone and `1.250,50 €` on a German one.
 - You can type an amount with a comma or a period before the decimals on any device, because a phone's keypad may offer only one of them.
-- Dates put the day or the month first, as the country does. The app's text is in English.
+- Dates put the day or the month first, as the country does.
 - When amounts are too long to fit beside a name on a phone, they go under it.
+
+### Languages
+
+The app is in English and Spanish. It starts in the first language on the device's list that it knows, or in English. **Settings** changes the language for that device only, and so does the menu under the sample budget. Two people can share one budget in two languages.
+
+- Names that a person typed stay as they typed them. A new budget starts with categories in the language of the device that made it.
+- GitHub's own pages are only in English, so the setup steps give the names of GitHub's buttons in English.
+- The history on GitHub, the agent rules, and the commands are in English.
 
 ### Home screen
 
@@ -221,7 +229,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 - Reports and charts
 - Account balances, debt payoff, and savings goals
 - More than one budget per device
-- Text in languages other than English
+- Languages other than English and Spanish. Each one is a file of text.
 - More than one currency in a budget, and exchange rates
 
 ## Technical choices

@@ -3,8 +3,9 @@ import type { Item } from './ItemDialog.tsx';
 import { MoneyField } from './MoneyField.tsx';
 import type { Movable } from './MoveBar.tsx';
 import type { Edit } from './edits.ts';
-import type { MonthView } from './math.ts';
+import type { CategoryView, MonthView } from './math.ts';
 import type { Money } from './money.ts';
+import { text } from './text.ts';
 
 interface Props {
 	view: MonthView;
@@ -49,6 +50,12 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 
 	const current = (kind: Movable['kind'], id: string) => (selected?.kind === kind && selected.id === id ? true : undefined);
 
+	function tag({ archived, movedBack, carriedIn }: CategoryView): string | null {
+		if (archived) return text.plan.archivedCategory;
+		if (movedBack) return text.plan.movedBack(money.format(movedBack));
+		return carriedIn === null ? null : text.plan.carriesOver;
+	}
+
 	const categories = view.groups.flatMap((group) => group.categories);
 	const planned = widthOf([0, ...[...view.income, ...categories].map((line) => line.planned)].map(money.format));
 	const result = widthOf([...view.income.map((line) => line.received), ...categories.map((line) => line.left), 0].map(money.format));
@@ -60,9 +67,9 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 			<table>
 				<thead>
 					<tr>
-						<th scope="col">Income</th>
-						<th scope="col">Planned</th>
-						<th scope="col">Received</th>
+						<th scope="col">{text.income}</th>
+						<th scope="col">{text.planned}</th>
+						<th scope="col">{text.received}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -71,11 +78,11 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 							<th scope="row">
 								<button type="button" aria-current={current('income', line.id)} onClick={() => onOpen({ kind: 'income', id: line.id })}>
 									{line.name}
-									{line.archived && <small>archived</small>}
+									{line.archived && <small>{text.plan.archivedIncome}</small>}
 								</button>
 							</th>
 							<td>
-								<MoneyField money={money} label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
+								<MoneyField money={money} label={text.plan.plannedFor(line.name)} value={line.planned} onSave={plan(line.id)} />
 							</td>
 							<td>{money.format(line.received)}</td>
 						</tr>
@@ -83,11 +90,11 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 				</tbody>
 			</table>
 			<button type="button" className="add" onClick={() => onOpen({ kind: 'income', id: null })}>
-				Add income
+				{text.plan.addIncome}
 			</button>
 
 			{view.groups.map((group) => (
-				<section key={group.id} aria-label={group.name}>
+				<section key={group.id} aria-label={group.id ? group.name : text.plan.other}>
 					<table>
 						<thead>
 							<tr>
@@ -97,11 +104,11 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 											{group.name}
 										</button>
 									) : (
-										group.name
+										text.plan.other
 									)}
 								</th>
-								<th scope="col">Planned</th>
-								<th scope="col">Left</th>
+								<th scope="col">{text.planned}</th>
+								<th scope="col">{text.left}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -110,11 +117,11 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 									<th scope="row">
 										<button type="button" aria-current={current('category', line.id)} onClick={() => onOpen({ kind: 'category', id: line.id, group: group.id })}>
 											{line.name}
-											{line.archived ? <small>archived</small> : line.movedBack ? <small>{money.format(line.movedBack)} moved back</small> : line.carriedIn !== null && <small>carries over</small>}
+											{tag(line) && <small>{tag(line)}</small>}
 										</button>
 									</th>
 									<td>
-										<MoneyField money={money} label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
+										<MoneyField money={money} label={text.plan.plannedFor(line.name)} value={line.planned} onSave={plan(line.id)} />
 									</td>
 									<td className={line.left < 0 ? 'over' : undefined}>{money.format(line.left)}</td>
 								</tr>
@@ -123,13 +130,13 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 					</table>
 					{group.id && (
 						<button type="button" className="add" onClick={() => onOpen({ kind: 'category', id: null, group: group.id })}>
-							Add category
+							{text.plan.addCategory}
 						</button>
 					)}
 				</section>
 			))}
 			<button type="button" className="add" onClick={() => onOpen({ kind: 'group', id: null })}>
-				Add group
+				{text.plan.addGroup}
 			</button>
 		</div>
 	);

@@ -1,16 +1,20 @@
 import { type FormEvent, useState } from 'react';
+import { Rich } from './Rich.tsx';
 import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
 import { githubHome } from './session.ts';
 import { NEW_REPO_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
 import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
+import { text } from './text.ts';
 
 interface Props {
 	/** The connection that needs a new key, or null to connect this device for the first time. */
 	connection: Connection | null;
 	onConnected: () => void;
 }
+
+const newTab = (href: string) => ({ href, target: '_blank', rel: 'noreferrer' });
 
 export function ConnectPage({ connection, onConnected }: Props) {
 	const [address, setAddress] = useState(connection ? `github.com/${connection.repo}` : '');
@@ -19,10 +23,11 @@ export function ConnectPage({ connection, onConnected }: Props) {
 	const [error, setError] = useState<string | null>(null);
 	const [connecting, setConnecting] = useState(false);
 	const repo = repoFromAddress(address);
+	const words = text.connect;
 
 	async function connect(event: FormEvent) {
 		event.preventDefault();
-		if (!repo) return setError("That doesn't look like a repo's address. It should look like github.com/yourname/budgettree-data");
+		if (!repo) return setError(words.notARepo);
 		const mistake = keyMistake(key.trim());
 		if (mistake) return setError(mistake);
 		setError(null);
@@ -40,49 +45,36 @@ export function ConnectPage({ connection, onConnected }: Props) {
 
 	return (
 		<main className="page">
-			<a href="#">{connection ? 'Back to your budget' : 'Back to the sample'}</a>
+			<a href="#">{connection ? text.backToYourBudget : words.backToSample}</a>
 			<header className="intro">
 				<img src="./icon.svg" alt="" width="56" height="56" />
 				<h1>BudgetTree</h1>
-				<p>Give every dollar a job.</p>
+				<p>{words.tagline}</p>
 			</header>
 
 			<form onSubmit={connect}>
-				{connection ? (
-					<p>
-						Give this device a new key for <strong>{connection.repo}</strong>. Your budget stays as it is, and so do changes that aren't on GitHub yet.
-					</p>
-				) : (
-					<p>
-						Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with
-						can see it. It starts with common categories and no amounts, and nothing from the sample carries over.
-					</p>
-				)}
+				<p>{connection ? <Rich>{words.newKeyFor(connection.repo)}</Rich> : words.intro}</p>
 
 				{isInIphoneBrowser(navigator) && (
 					<p className="tip">
-						<strong>Add BudgetTree to your home screen before you connect.</strong> Tap Share, then <strong>Add to Home Screen</strong>, and connect in the app that appears. Apple
-						keeps that app's key apart from Safari's, and Safari forgets a key after about a week without a visit.
+						<Rich>{words.iphoneFirst}</Rich>
 					</p>
 				)}
 
 				<ol className="steps">
 					{!connection && (
 						<li>
-							<h2>Make a place for your budget</h2>
+							<h2>{words.repoTitle}</h2>
 							<p>
-								<a href={NEW_REPO_LINK} target="_blank" rel="noreferrer">
-									Make a private repo on GitHub
-								</a>
-								. Keep it <strong>Private</strong> and select <strong>Create repository</strong>. If your budget already has a repo, paste that repo's address instead.
+								<Rich links={{ newRepo: newTab(NEW_REPO_LINK) }}>{words.repoSteps}</Rich>
 							</p>
 							<label>
-								Your repo's address
+								{words.repoAddress}
 								<input
 									name="address"
 									value={address}
 									onChange={(event) => setAddress(event.currentTarget.value)}
-									placeholder="github.com/yourname/budgettree-data"
+									placeholder={words.repoExample}
 									autoCapitalize="off"
 									autoCorrect="off"
 									spellCheck={false}
@@ -94,40 +86,33 @@ export function ConnectPage({ connection, onConnected }: Props) {
 					)}
 
 					<li>
-						<h2>Name this device</h2>
-						<p>If you share your budget, the name shows who entered each purchase.</p>
+						<h2>{words.deviceTitle}</h2>
+						<p>{words.deviceHelp}</p>
 						<label>
-							Device name
+							{text.deviceName}
 							<input name="device" value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} required />
 						</label>
 					</li>
 
 					<li>
-						<h2>Make a key for this device</h2>
-						<p>The key opens only your budget's repo, and it stays on this device.</p>
+						<h2>{words.keyTitle}</h2>
+						<p>{words.keyHelp}</p>
 						{repo ? (
 							<p>
-								<a href={newKeyLink(repo, device)} target="_blank" rel="noreferrer">
-									Make a key on GitHub
-								</a>
-								. Most of the page is filled in. You do three things:
+								<Rich links={{ newKey: newTab(newKeyLink(repo, device)) }}>{words.keySteps}</Rich>
 							</p>
 						) : (
-							<p className="quiet">Enter your repo's address in step 1 to get the link.</p>
+							<p className="quiet">{words.keyNeedsRepo}</p>
 						)}
 						<ul>
-							<li>
-								Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong> and pick your budget's repo.
-							</li>
-							<li>
-								Under <strong>Permissions</strong>, check that <strong>Contents</strong> says <strong>Read and write</strong>.
-							</li>
-							<li>
-								Select <strong>Generate token</strong> and copy the key. GitHub shows it only once.
-							</li>
+							{[words.keyStep1, words.keyStep2, words.keyStep3].map((step) => (
+								<li key={step}>
+									<Rich>{step}</Rich>
+								</li>
+							))}
 						</ul>
 						<label>
-							Your key
+							{words.yourKey}
 							<input
 								name="key"
 								type="password"
@@ -147,14 +132,11 @@ export function ConnectPage({ connection, onConnected }: Props) {
 					</p>
 				)}
 				<button type="submit" className="primary wide" disabled={connecting}>
-					{connecting ? 'Connecting…' : 'Connect'}
+					{connecting ? words.connecting : words.connect}
 				</button>
-				<p className="quiet">
-					Make a separate key for each device. To cut a device off, delete its key on GitHub. A spouse doesn't need a GitHub account. Make a second key in yours and paste it on
-					their device.
-				</p>
+				<p className="quiet">{words.moreDevices}</p>
 				<p>
-					<a href="#privacy">Privacy</a>
+					<a href="#privacy">{text.privacy}</a>
 				</p>
 			</form>
 		</main>

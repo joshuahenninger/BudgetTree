@@ -1,7 +1,6 @@
 // What a budget's files hold, and how they are read and written.
 import * as v from 'valibot';
 import { CURRENCIES, DEFAULT_CURRENCY } from './currency.ts';
-import { Problem } from './problem.ts';
 
 export const BUDGET_FILE = 'budget.json';
 export const monthFile = (month: Month) => `months/${month}.json`;
@@ -129,13 +128,6 @@ export function readBooks(files: Record<string, string>): { books: Books } | { i
 	if (first) return { issues: [first, ...rest] };
 	if ('issues' in budget) return { issues: budget.issues };
 	return { books: { budget: budget.data, months } };
-}
-
-/** @throws {Problem} `bad-file` when a file isn't one this version can read. */
-export function openBooks(files: Record<string, string>): Books {
-	const result = readBooks(files);
-	if ('books' in result) return result.books;
-	throw new Problem('bad-file', `There is a problem in ${describeIssue(result.issues[0])}.`);
 }
 
 const format = (data: Budget | MonthFile) => `${JSON.stringify(data, null, 2)}\n`;

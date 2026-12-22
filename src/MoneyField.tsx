@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Amount } from './files.ts';
 import type { Money } from './money.ts';
+import { text as words } from './text.ts';
 
 interface Props {
 	label: string;
@@ -29,7 +30,7 @@ export function MoneyField({ label, money, value, onSave }: Props) {
 			data-amount
 			aria-label={label}
 			aria-invalid={wrong}
-			title={wrong ? `Enter an amount, such as ${money.format(1250)}` : undefined}
+			title={wrong ? words.plan.amountHelp(money.format(1250)) : undefined}
 			inputMode="decimal"
 			autoComplete="off"
 			enterKeyHint="next"

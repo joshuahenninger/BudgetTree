@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Books, Day, Month, Transaction } from './files.ts';
 import { moneyIn } from './money.ts';
 import { transactionsHash } from './route.ts';
+import { text } from './text.ts';
 import { dayName, monthName } from './words.ts';
 
 interface Props {
@@ -27,7 +28,7 @@ export function TransactionsView({ books, month, line, onOpen }: Props) {
 	const [search, setSearch] = useState('');
 	const money = moneyIn(books.budget.currency);
 	const names = new Map([...books.budget.income, ...books.budget.categories].map(({ id, name }) => [id, name]));
-	const nameOf = (id: string) => names.get(id) ?? 'No category';
+	const nameOf = (id: string) => names.get(id) ?? text.list.noCategory;
 
 	const all = Object.entries(books.months[month]?.transactions ?? {}).filter(([, each]) => line === undefined || each.line === line);
 	const wanted = search.trim().toLowerCase();
@@ -36,19 +37,19 @@ export function TransactionsView({ books, month, line, onOpen }: Props) {
 	);
 
 	return (
-		<section className="transactions" aria-label="Transactions">
+		<section className="transactions" aria-label={text.budget.transactions}>
 			{line !== undefined && (
 				<p className="filter">
 					<span>
-						Only <strong>{nameOf(line)}</strong>
+						{text.list.only} <strong>{nameOf(line)}</strong>
 					</span>
-					<a href={transactionsHash()}>Show all</a>
+					<a href={transactionsHash()}>{text.list.showAll}</a>
 				</p>
 			)}
-			<input type="search" aria-label="Search this month" placeholder={`Search ${monthName(month)}`} value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
+			<input type="search" aria-label={text.list.searchLabel} placeholder={text.list.search(monthName(month))} value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
 			{found.length === 0 && (
 				<p className="quiet empty">
-					{all.length ? `Nothing in ${monthName(month)} matches.` : `No ${line === undefined ? '' : `${nameOf(line)} `}transactions in ${monthName(month)} yet.`}
+					{all.length ? text.list.noMatch(monthName(month)) : line === undefined ? text.list.empty(monthName(month)) : text.list.emptyFor(nameOf(line), monthName(month))}
 				</p>
 			)}
 			{[...byDay(found)].map(([day, entries]) => (

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import { Problem } from './problem.ts';
+import { text as words } from './text.ts';
 
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 20_000;
@@ -42,20 +43,20 @@ async function send(access: RepoAccess, method: Method, path: string, body?: unk
 			...(body === undefined ? {} : { body: JSON.stringify(body) }),
 		});
 	} catch {
-		throw new Problem('offline', "Can't reach GitHub. Check your connection, then try again.");
+		throw new Problem('offline', words.problems.offline);
 	}
 }
 
 function refusal(access: RepoAccess, method: Method, response: Response): Problem {
 	const { status, headers } = response;
-	if (status === 401) return new Problem('bad-key', "GitHub didn't accept your key. It may have expired or been deleted.");
+	if (status === 401) return new Problem('bad-key', words.problems.badKey);
 	if (status === 429 || (status === 403 && (headers.has('retry-after') || headers.get('x-ratelimit-remaining') === '0')))
-		return new Problem('busy', 'GitHub is asking us to slow down. Wait a few minutes, then try again.');
+		return new Problem('busy', words.problems.busy);
 	if (status === 403 || status === 404)
 		return method === 'GET'
-			? new Problem('no-access', `Your key can't open ${access.repo}. Check the address, and check that the key includes that repo.`)
-			: new Problem('read-only', `Your key can open ${access.repo} but can't save to it. Set the key's Contents permission to Read and write.`);
-	return new Problem('unexpected', `GitHub answered with an error (${status}). Try again in a minute.`);
+			? new Problem('no-access', words.problems.noAccess(access.repo))
+			: new Problem('read-only', words.problems.readOnly(access.repo));
+	return new Problem('unexpected', words.problems.github(status));
 }
 
 async function call<S extends v.GenericSchema>(access: RepoAccess, method: Method, path: string, schema: S, body?: unknown) {
@@ -86,7 +87,7 @@ function toBase64(text: string) {
 export async function checkAccess({ repo, key }: Pick<RepoAccess, 'repo' | 'key'>): Promise<RepoAccess> {
 	const access = { repo, key, branch: 'main' };
 	const info = await call(access, 'GET', '', RepoInfo);
-	if (!info.private) throw new Problem('public-repo', `${repo} is public, so anyone could read your budget. Make it private on GitHub first.`);
+	if (!info.private) throw new Problem('public-repo', words.problems.publicRepo(repo));
 	access.branch = info.default_branch;
 	// GitHub describes the person's rights to the repo, not the key's. Storing a blob that no commit
 	// uses is the only way to test the key without changing anything. An empty repo refuses blobs, and
@@ -116,7 +117,7 @@ export async function readSnapshot(access: RepoAccess, head: string): Promise<Sn
  * @throws {Problem} `changed-elsewhere` when the repo has moved on from `parent`. Nothing is saved.
  */
 export async function commitFiles(access: RepoAccess, parent: string | null, files: Record<string, string>, message: string): Promise<string> {
-	const changedElsewhere = () => new Problem('changed-elsewhere', 'Your budget changed on another device.');
+	const changedElsewhere = () => new Problem('changed-elsewhere', words.problems.changedElsewhere);
 	let head = parent;
 	const waiting = Object.entries(files);
 

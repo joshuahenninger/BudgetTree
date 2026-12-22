@@ -1,11 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BackupProblem, backupStatus } from './BackupStatus.tsx';
 import { type Item, ItemDialog } from './ItemDialog.tsx';
+import { LanguageSelect } from './LanguageSelect.tsx';
 import { type Movable, MoveBar } from './MoveBar.tsx';
 import { PlanView } from './PlanView.tsx';
+import { Rich } from './Rich.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
-import { currencyName } from './currency.ts';
 import { type Edit, applyEdit, editTime, hasAmounts } from './edits.ts';
 import { type Books, type Month, type Transaction, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
@@ -13,7 +14,8 @@ import { type MonthView, planSource, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
-import { addMonths, monthName, thisMonth } from './words.ts';
+import { text } from './text.ts';
+import { addMonths, currencyName, monthName, thisMonth } from './words.ts';
 
 interface Props {
 	/** Null while this device shows the sample. */
@@ -34,9 +36,9 @@ const NOTICE_MS = 5_000;
 const UNDO_MS = 12_000;
 
 function advice({ leftToBudget, income }: MonthView): string {
-	if (leftToBudget < 0) return 'Over your income.';
-	if (leftToBudget > 0) return 'Give this money a job.';
-	return income.some(({ planned }) => planned) ? 'All your money has a job.' : 'Start with the income you expect.';
+	if (leftToBudget < 0) return text.budget.overIncome;
+	if (leftToBudget > 0) return text.budget.giveItAJob;
+	return income.some(({ planned }) => planned) ? text.budget.allHasAJob : text.budget.startWithIncome;
 }
 
 /** Says where the transaction's category or income source stands now, such as "Groceries: $146 left". */
@@ -46,8 +48,9 @@ function standing(books: Books, { date, line }: Transaction, shown: Month): stri
 	const { income, groups } = viewMonth(books, month);
 	const source = income.find(({ id }) => id === line);
 	const category = groups.flatMap(({ categories }) => categories).find(({ id }) => id === line);
-	const text = source ? `${source.name}: ${money.format(source.received)} received` : category ? `${category.name}: ${money.format(category.left)} left` : 'Saved';
-	return month === shown ? text : `${text} in ${monthName(month)}`;
+	const { received, left, saved, inMonth } = text.notices;
+	const message = source ? received(source.name, money.format(source.received)) : category ? left(category.name, money.format(category.left)) : saved;
+	return month === shown ? message : inMonth(message, monthName(month));
 }
 
 export function BudgetPage({ connection, keeper, onReset }: Props) {
@@ -87,10 +90,10 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	function deleteTransaction(id: string, transaction: Transaction) {
 		edit({ kind: 'delete-transaction', id });
 		setNotice({
-			text: `Deleted ${transaction.payee} ${money.format(transaction.amount)}`,
+			text: text.notices.deleted(transaction.payee, money.format(transaction.amount)),
 			undo() {
 				edit({ kind: 'transaction', id, transaction: { ...transaction, edited: editTime(transaction) } });
-				setNotice({ text: `${transaction.payee} is back` });
+				setNotice({ text: text.notices.isBack(transaction.payee) });
 			},
 		});
 		close();
@@ -111,7 +114,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 						<p className="quiet" role="status">
 							{backupStatus(state)}
 						</p>
-						<a className="gear" href="#settings" aria-label="Settings">
+						<a className="gear" href="#settings" aria-label={text.budget.settings}>
 							<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
 								<path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
 								<circle cx="16" cy="7" r="2.5" />
@@ -125,30 +128,30 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 			{!connection && (
 				<aside className="sample">
 					<p>
-						<strong>This is a sample budget.</strong> Try anything. Your changes stay in this browser.
+						<Rich>{text.budget.sample}</Rich>
 					</p>
 					<a className="button" href="#connect">
-						Start your own budget
+						{text.budget.startYourOwn}
 					</a>
 				</aside>
 			)}
 
 			<BackupProblem state={state} connected={connection !== null} onRetry={keeper.sync} />
 
-			<section className="top" aria-label="Month">
+			<section className="top" aria-label={text.budget.month}>
 				<nav>
-					<button type="button" aria-label="Previous month" disabled={month <= known[0]!} onClick={() => setMonth(addMonths(month, -1))}>
+					<button type="button" aria-label={text.budget.previousMonth} disabled={month <= known[0]!} onClick={() => setMonth(addMonths(month, -1))}>
 						‹
 					</button>
 					<h2>{monthName(month)}</h2>
-					<button type="button" aria-label="Next month" disabled={month > known.at(-1)!} onClick={() => setMonth(addMonths(month, 1))}>
+					<button type="button" aria-label={text.budget.nextMonth} disabled={month > known.at(-1)!} onClick={() => setMonth(addMonths(month, 1))}>
 						›
 					</button>
 				</nav>
 				{!list && !waitingToStart && (
 					<div className="left-to-budget" data-state={view.leftToBudget < 0 ? 'over' : view.leftToBudget > 0 ? 'under' : 'zero'}>
 						<p>
-							Left to budget
+							{text.budget.leftToBudget}
 							<small>{advice(view)}</small>
 						</p>
 						<strong>{money.format(view.leftToBudget)}</strong>
@@ -158,7 +161,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 
 			{connection && isNew && !list && (
 				<p className="quiet currency">
-					Amounts are in {currencyName(books.budget.currency)}. <a href="#settings">Change</a>
+					<Rich links={{ settings: { href: '#settings' } }}>{text.budget.amountsAreIn(currencyName(books.budget.currency))}</Rich>
 				</p>
 			)}
 
@@ -166,11 +169,9 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				<TransactionsView books={books} month={month} line={list.line} onOpen={(id) => setDialog({ kind: 'transaction', id })} />
 			) : waitingToStart ? (
 				<section className="start">
-					<p>
-						{monthName(month)} hasn't started. It begins with a copy of your {monthName(source)} plan, and you change what's different.
-					</p>
+					<p>{text.budget.notStarted(monthName(month), monthName(source))}</p>
 					<button type="button" className="primary" onClick={() => edit({ kind: 'start-month', month })}>
-						Start {monthName(month)}
+						{text.budget.start(monthName(month))}
 					</button>
 				</section>
 			) : (
@@ -179,7 +180,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 
 			{!list && archived.length > 0 && (
 				<details>
-					<summary>Archived ({archived.length})</summary>
+					<summary>{text.budget.archived(archived.length)}</summary>
 					<ul>
 						{archived.map(({ name, item }) => (
 							<li key={item.id}>
@@ -193,12 +194,15 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 			)}
 
 			<footer>
+				<a href="#privacy">{text.privacy}</a>
 				{!connection && (
-					<button type="button" onClick={onReset}>
-						Reset the sample
-					</button>
+					<>
+						<LanguageSelect />
+						<button type="button" onClick={onReset}>
+							{text.budget.resetSample}
+						</button>
+					</>
 				)}
-				<a href="#privacy">Privacy</a>
 			</footer>
 
 			<div className="dock">
@@ -208,7 +212,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 							{notice.text}
 							{notice.undo && (
 								<button type="button" onClick={notice.undo}>
-									Undo
+									{text.budget.undo}
 								</button>
 							)}
 						</p>
@@ -217,15 +221,15 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				{selected ? (
 					<MoveBar view={view} item={selected} onEdit={edit} onDone={() => setMoving(null)} />
 				) : (
-					<nav aria-label="Views">
+					<nav aria-label={text.budget.views}>
 						<a href="#" aria-current={list ? undefined : 'page'}>
-							Budget
+							{text.budget.budget}
 						</a>
-						<button type="button" className="primary" aria-label="Add transaction" onClick={() => setDialog({ kind: 'transaction', id: null })}>
-							+ Add
+						<button type="button" className="primary" aria-label={text.budget.addTransaction} onClick={() => setDialog({ kind: 'transaction', id: null })}>
+							{text.budget.plusAdd}
 						</button>
 						<a href={transactionsHash()} aria-current={list ? 'page' : undefined}>
-							Transactions
+							{text.budget.transactions}
 						</a>
 					</nav>
 				)}
@@ -250,7 +254,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				/>
 			)}
 			{dialog?.kind === 'transaction' && (
-				<TransactionDialog key={dialog.id} books={books} id={dialog.id} device={connection?.device ?? 'This device'} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
+				<TransactionDialog key={dialog.id} books={books} id={dialog.id} device={connection?.device ?? text.budget.thisDevice} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
 			)}
 		</main>
 	);

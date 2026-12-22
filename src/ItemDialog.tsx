@@ -5,6 +5,7 @@ import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
 import { mostToMoveBack, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
+import { text } from './text.ts';
 import { monthName } from './words.ts';
 
 /** What the dialog is for. A null id adds a new one. */
@@ -22,7 +23,7 @@ interface Props {
 	onClose: () => void;
 }
 
-const NOUN = { income: 'income', group: 'group', category: 'category' } as const;
+const NEW = { income: text.item.newIncome, group: text.item.newGroup, category: text.item.newCategory };
 
 export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose }: Props) {
 	const { currency, income, groups, categories } = books.budget;
@@ -76,31 +77,31 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 	const inUse = existing !== undefined && (hasHistory(books, existing.id) || categories.some((each) => each.group === existing.id));
 
 	return (
-		<Sheet title={existing ? existing.name : `New ${NOUN[item.kind]}`} typing={!existing} onClose={onClose}>
+		<Sheet title={existing ? existing.name : NEW[item.kind]} typing={!existing} onClose={onClose}>
 			<form onSubmit={submit}>
 				{existing && (
 					<div className="choices">
 						{item.kind !== 'group' && (
 							<button type="button" onClick={() => onShow(existing.id)}>
-								See its transactions
+								{text.item.seeTransactions}
 							</button>
 						)}
 						{!archived && (
 							<button type="button" onClick={() => onMove({ kind: item.kind, id: existing.id })}>
-								Move up or down
+								{text.item.moveUpOrDown}
 							</button>
 						)}
 					</div>
 				)}
 				<label>
-					Name
+					{text.item.name}
 					<input name="name" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} autoComplete="off" pattern=".*\S.*" required />
 				</label>
 
 				{item.kind === 'category' && (
 					<>
 						<label>
-							Group
+							{text.item.group}
 							<select name="group" value={group} onChange={(event) => setGroup(event.currentTarget.value)}>
 								{groups.map(({ id, name: groupName }) => (
 									<option key={id} value={id}>
@@ -112,13 +113,13 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 						<label className="check">
 							<input type="checkbox" checked={carries} onChange={(event) => setCarries(event.currentTarget.checked)} />
 							<span>
-								Carry the balance to the next month
-								<small>For things you save toward, such as Christmas or car repairs.</small>
+								{text.item.carry}
+								<small>{text.item.carryHelp}</small>
 							</span>
 						</label>
 						{carries && (
 							<label>
-								Already saved before {monthName(carryFrom)}
+								{text.item.savedBefore(monthName(carryFrom))}
 								<input
 									name="opening"
 									value={opening}
@@ -132,7 +133,7 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 						)}
 						{canMoveBack && (
 							<label>
-								Move back to your budget in {monthName(month)}
+								{text.item.moveBack(monthName(month))}
 								<input
 									ref={movedField}
 									name="moved"
@@ -145,7 +146,7 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 									onChange={(event) => setMoved(event.currentTarget.value)}
 								/>
 								<small id="moved-help" className={movedWrong ? 'over' : undefined}>
-									Up to {money.format(most)}. It adds to Left to budget, so you can give it another job.
+									{text.item.moveBackHelp(money.format(most))}
 								</small>
 							</label>
 						)}
@@ -154,24 +155,24 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 
 				<div className="actions">
 					<button type="submit" className="primary">
-						{existing ? 'Save' : 'Add'}
+						{existing ? text.save : text.add}
 					</button>
 					<button type="button" onClick={onClose}>
-						Cancel
+						{text.cancel}
 					</button>
 					{existing && !inUse && (
 						<button type="button" className="danger" onClick={() => finish({ kind: 'delete', id: existing.id })}>
-							Delete
+							{text.delete}
 						</button>
 					)}
 					{existing && inUse && item.kind !== 'group' && (
 						<button type="button" className="danger" onClick={() => finish({ kind: item.kind, id: existing.id, change: { archived: !archived } })}>
-							{archived ? 'Bring back' : 'Archive'}
+							{archived ? text.item.bringBack : text.item.archive}
 						</button>
 					)}
 				</div>
-				{existing && inUse && !archived && item.kind !== 'group' && <p className="quiet">Archiving hides it from new months. Months that used it don't change.</p>}
-				{existing && inUse && item.kind === 'group' && <p className="quiet">To delete this group, move its categories to another one first.</p>}
+				{existing && inUse && !archived && item.kind !== 'group' && <p className="quiet">{text.item.archiveHelp}</p>}
+				{existing && inUse && item.kind === 'group' && <p className="quiet">{text.item.groupInUse}</p>}
 			</form>
 		</Sheet>
 	);

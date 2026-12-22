@@ -586,6 +586,16 @@ footer button {
 	margin-left: auto;
 }
 
+footer select {
+	width: auto;
+}
+
+/* Some languages write months and days in lower case, even in a heading. */
+.top h2::first-letter,
+.transactions h3::first-letter {
+	text-transform: uppercase;
+}
+
 footer {
 	display: flex;
 	flex-wrap: wrap;

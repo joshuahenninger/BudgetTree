@@ -1,11 +1,24 @@
+import { DEFAULT_CURRENCY } from './currency.ts';
 import { type Day, type Month, monthOfDay } from './files.ts';
-import { ENGLISH } from './locale.ts';
+import { LANGUAGE } from './language.ts';
+import { DATES } from './locale.ts';
 
-const DAY_NAME = new Intl.DateTimeFormat(ENGLISH, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const MONTH_NAME = new Intl.DateTimeFormat(ENGLISH, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const DAY_NAME = new Intl.DateTimeFormat(DATES, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const MONTH = { month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
+const MONTH_NAME = new Intl.DateTimeFormat(DATES, MONTH);
+const CURRENCY_NAME = new Intl.DisplayNames(LANGUAGE, { type: 'currency' });
+
+/** Such as "Euro (EUR)". */
+export function currencyName(currency: string = DEFAULT_CURRENCY): string {
+	const name = CURRENCY_NAME.of(currency) ?? currency;
+	return `${name.charAt(0).toUpperCase()}${name.slice(1)} (${currency})`;
+}
 
 /** Such as "December 2026". */
-export const monthName = (month: Month) => MONTH_NAME.format(new Date(`${month}-01T00:00:00Z`));
+export function monthName(month: Month, language?: string): string {
+	const names = language ? new Intl.DateTimeFormat(language, MONTH) : MONTH_NAME;
+	return names.format(new Date(`${month}-01T00:00:00Z`));
+}
 
 /** The month `count` months after this one, or before it when `count` is negative. */
 export function addMonths(month: Month, count: number): Month {

@@ -9,6 +9,7 @@ import { useHash } from './route.ts';
 import { githubHome, sampleHome } from './session.ts';
 import { browserShelf, memoryShelf } from './shelf.ts';
 import { type Connection, forgetConnection, forgetSample, loadConnection, onConnectionChange, saveConnection } from './storage.ts';
+import { text } from './text.ts';
 
 /** A null connection means this device shows the sample. */
 type Screen =
@@ -66,8 +67,7 @@ export function App() {
 
 	async function disconnect() {
 		const waiting = screen.kind === 'budget' ? screen.keeper.getState().waiting : 0;
-		const loss = waiting ? `${waiting === 1 ? 'One change is' : `${waiting} changes are`} not on GitHub yet, and disconnecting deletes ${waiting === 1 ? 'it' : 'them'}.` : 'Your budget stays on GitHub.';
-		if (!confirm(`Disconnect this device? ${loss} You will need a new key to connect again.`)) return;
+		if (!confirm(text.confirmDisconnect(waiting))) return;
 		await forgetConnection();
 		// A fresh page has no backup still running that could store the budget here again.
 		location.reload();
@@ -88,7 +88,7 @@ export function App() {
 	if (screen.kind === 'opening')
 		return (
 			<main className="center" aria-busy="true">
-				<p className="quiet">Opening your budget…</p>
+				<p className="quiet">{text.opening.opening}</p>
 			</main>
 		);
 
@@ -99,19 +99,19 @@ export function App() {
 	if (screen.kind === 'blocked')
 		return (
 			<main className="center">
-				<h1>Your budget didn't open</h1>
+				<h1>{text.opening.failed}</h1>
 				<p role="alert">{screen.problem.message}</p>
 				<div className="actions">
 					<button type="button" className="primary" onClick={open}>
-						Try again
+						{text.tryAgain}
 					</button>
 					{connection && needsNewKey(screen.problem) && (
 						<a className="button" href="#connect">
-							Use a new key
+							{text.useNewKey}
 						</a>
 					)}
 					<button type="button" onClick={connection ? disconnect : resetSample}>
-						{connection ? 'Disconnect' : 'Reset the sample'}
+						{connection ? text.disconnect : text.budget.resetSample}
 					</button>
 				</div>
 			</main>

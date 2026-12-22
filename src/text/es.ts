@@ -1,0 +1,298 @@
+// The app in Spanish. See en.ts for what the marks mean.
+// GitHub's own pages are only in English, so the names of its buttons stay in English here.
+import type { Text } from './en.ts';
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
+export const es: Text = {
+	language: 'Idioma',
+
+	save: 'Guardar',
+	cancel: 'Cancelar',
+	add: 'Agregar',
+	delete: 'Eliminar',
+	tryAgain: 'Intentar de nuevo',
+	privacy: 'Privacidad',
+	backToYourBudget: 'Volver a tu presupuesto',
+	useNewKey: 'Usar una clave nueva',
+	deviceName: 'Nombre del dispositivo',
+	disconnect: 'Desconectar',
+	aiAgents: 'Agentes de IA',
+
+	income: 'Ingresos',
+	planned: 'Planeado',
+	received: 'Recibido',
+	spent: 'Gastado',
+	left: 'Queda',
+
+	opening: {
+		opening: 'Abriendo tu presupuesto…',
+		failed: 'Tu presupuesto no se abrió',
+	},
+
+	confirmDisconnect: (waiting) => {
+		const loss =
+			waiting === 0
+				? 'Tu presupuesto se queda en GitHub.'
+				: waiting === 1
+					? 'Hay un cambio que todavía no está en GitHub, y al desconectar se borra.'
+					: `Hay ${waiting} cambios que todavía no están en GitHub, y al desconectar se borran.`;
+		return `¿Desconectar este dispositivo? ${loss} Vas a necesitar una clave nueva para volver a conectarlo.`;
+	},
+
+	backup: {
+		offline: 'Sin conexión',
+		offlineSaved: 'Sin conexión. Guardado en este dispositivo',
+		cantCheck: 'No se puede consultar GitHub',
+		savedToGitHub: 'Guardado en GitHub',
+		saving: 'Guardando…',
+		savedHere: 'Guardado en este dispositivo',
+		stillSafe: 'Tus últimos cambios están a salvo en este dispositivo, pero todavía no están en GitHub.',
+	},
+
+	budget: {
+		sample: '**Este es un presupuesto de ejemplo.** Prueba lo que quieras. Tus cambios se quedan en este navegador.',
+		startYourOwn: 'Crear tu propio presupuesto',
+		resetSample: 'Restablecer el ejemplo',
+		settings: 'Configuración',
+		month: 'Mes',
+		previousMonth: 'Mes anterior',
+		nextMonth: 'Mes siguiente',
+		leftToBudget: 'Por asignar',
+		overIncome: 'Es más que tus ingresos.',
+		giveItAJob: 'Dale un uso a este dinero.',
+		allHasAJob: 'Todo tu dinero tiene un uso.',
+		startWithIncome: 'Empieza con los ingresos que esperas.',
+		amountsAreIn: (currency) => `Moneda: ${currency}. [Cambiar](settings)`,
+		notStarted: (month, before) => `${capital(month)} todavía no ha empezado. Comienza con una copia de tu plan de ${before}, y tú cambias lo que sea distinto.`,
+		start: (month) => `Empezar ${month}`,
+		archived: (count) => `Archivo (${count})`,
+		undo: 'Deshacer',
+		views: 'Vistas',
+		budget: 'Presupuesto',
+		addTransaction: 'Agregar transacción',
+		plusAdd: '+ Agregar',
+		transactions: 'Transacciones',
+		thisDevice: 'Este dispositivo',
+	},
+
+	notices: {
+		saved: 'Guardado',
+		received: (name, amount) => `${name}: ${amount} recibido`,
+		left: (name, amount) => `${name}: queda ${amount}`,
+		inMonth: (message, month) => `${message} en ${month}`,
+		deleted: (payee, amount) => `Se eliminó ${payee} ${amount}`,
+		isBack: (payee) => `Se recuperó ${payee}`,
+	},
+
+	plan: {
+		plannedFor: (name) => `Planeado para ${name}`,
+		amountHelp: (example) => `Escribe un monto, como ${example}`,
+		archivedIncome: 'archivado',
+		archivedCategory: 'archivada',
+		carriesOver: 'se acumula',
+		movedBack: (amount) => `devuelto: ${amount}`,
+		addIncome: 'Agregar ingreso',
+		addCategory: 'Agregar categoría',
+		addGroup: 'Agregar grupo',
+		other: 'Otras',
+	},
+
+	move: {
+		move: 'Mover',
+		place: (place, count) => `${place} de ${count}`,
+		up: 'Subir',
+		down: 'Bajar',
+		done: 'Listo',
+	},
+
+	item: {
+		newIncome: 'Ingreso nuevo',
+		newGroup: 'Grupo nuevo',
+		newCategory: 'Categoría nueva',
+		seeTransactions: 'Ver transacciones',
+		moveUpOrDown: 'Subir o bajar',
+		name: 'Nombre',
+		group: 'Grupo',
+		carry: 'Pasar el saldo al mes siguiente',
+		carryHelp: 'Para lo que vas ahorrando, como la Navidad o las reparaciones del auto.',
+		savedBefore: (month) => `Ya ahorrado antes de ${month}`,
+		moveBack: (month) => `Devolver a tu presupuesto en ${month}`,
+		moveBackHelp: (most) => `Hasta ${most}. Se suma a Por asignar, para que le des otro uso.`,
+		archive: 'Archivar',
+		bringBack: 'Recuperar',
+		archiveHelp: 'Al archivar, deja de aparecer en los meses nuevos. Los meses que ya lo usaron no cambian.',
+		groupInUse: 'Para eliminar este grupo, primero pasa sus categorías a otro.',
+	},
+
+	transaction: {
+		new: 'Transacción nueva',
+		amount: 'Monto',
+		direction: 'Si el dinero salió o entró',
+		payee: 'Comercio o persona',
+		usedPayees: 'Comercios y personas que ya usaste',
+		category: 'Categoría',
+		chooseCategory: 'Elige una categoría',
+		categoryLeft: (name, amount) => `${name} (queda ${amount})`,
+		date: 'Fecha',
+		note: 'Nota (opcional)',
+		needsAmount: (example) => `Escribe un monto, como ${example}`,
+		needsPayee: 'Escribe a quién le pagaste.',
+		needsPayer: 'Escribe quién te pagó.',
+		needsCategory: 'Elige una categoría.',
+		needsDate: 'Elige una fecha.',
+		enteredOn: (device) => `Registrado en ${device}.`,
+	},
+
+	list: {
+		noCategory: 'Sin categoría',
+		only: 'Solo',
+		showAll: 'Ver todas',
+		searchLabel: 'Buscar en este mes',
+		search: (month) => `Buscar en ${month}`,
+		noMatch: (month) => `Nada coincide en ${month}.`,
+		empty: (month) => `Todavía no hay transacciones en ${month}.`,
+		emptyFor: (name, month) => `Todavía no hay transacciones de ${name} en ${month}.`,
+	},
+
+	connect: {
+		backToSample: 'Volver al ejemplo',
+		tagline: 'Dale un uso a todo tu dinero.',
+		newKeyFor: (repo) => `Dale a este dispositivo una clave nueva para **${repo}**. Tu presupuesto queda como está, y también los cambios que todavía no están en GitHub.`,
+		intro:
+			'Tu presupuesto vive en un repositorio privado, que es una carpeta en tu propia cuenta gratuita de GitHub. BudgetTree no tiene servidor, así que solo lo pueden ver tú y las personas con quienes compartas ese repositorio. Empieza con categorías comunes y sin montos, y no se copia nada del ejemplo.',
+		iphoneFirst:
+			'**Agrega BudgetTree a tu pantalla de inicio antes de conectarlo.** Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**), y conéctalo en la app que aparece. Apple guarda la clave de esa app aparte de la de Safari, y Safari olvida una clave después de más o menos una semana sin visitas.',
+
+		repoTitle: 'Crea un lugar para tu presupuesto',
+		repoSteps:
+			'[Crea un repositorio privado en GitHub](newRepo). La página de GitHub está en inglés. Déjalo en **Private** y elige **Create repository**. Si tu presupuesto ya tiene un repositorio, pega la dirección de ese.',
+		repoAddress: 'Dirección de tu repositorio',
+		repoExample: 'github.com/tunombre/budgettree-data',
+
+		deviceTitle: 'Ponle nombre a este dispositivo',
+		deviceHelp: 'Si compartes tu presupuesto, el nombre muestra quién registró cada compra.',
+
+		keyTitle: 'Crea una clave para este dispositivo',
+		keyHelp: 'La clave abre solo el repositorio de tu presupuesto, y se queda en este dispositivo.',
+		keySteps: '[Crea una clave en GitHub](newKey). La página está en inglés y casi todo ya está completado. Te faltan tres cosas:',
+		keyNeedsRepo: 'Escribe la dirección de tu repositorio en el paso 1 para ver el enlace.',
+		keyStep1: 'En **Repository access**, elige **Only select repositories** y selecciona el repositorio de tu presupuesto.',
+		keyStep2: 'En **Permissions**, revisa que **Contents** diga **Read and write**.',
+		keyStep3: 'Elige **Generate token** y copia la clave. GitHub la muestra una sola vez.',
+		yourKey: 'Tu clave',
+
+		connect: 'Conectar',
+		connecting: 'Conectando…',
+		moreDevices:
+			'Crea una clave distinta para cada dispositivo. Para quitarle el acceso a uno, elimina su clave en GitHub. Tu pareja no necesita una cuenta de GitHub. Crea una segunda clave en la tuya y pégala en su dispositivo.',
+
+		notARepo: 'Eso no parece la dirección de un repositorio. Debe verse así: github.com/tunombre/budgettree-data',
+		notAKey: 'Eso no parece una clave de GitHub. Debe empezar con github_pat_',
+		opensEverything: 'Ese tipo de clave abre todos tus repositorios. Usa el enlace de arriba para crear una que abra solo tu presupuesto.',
+		keyDescription: 'Permite que BudgetTree lea y guarde tu presupuesto en este dispositivo.',
+	},
+
+	devices: {
+		androidPhone: 'Teléfono Android',
+		androidTablet: 'Tableta Android',
+		windows: 'Computadora Windows',
+		other: 'Computadora',
+	},
+
+	settings: {
+		settings: 'Configuración',
+		thisDevice: 'Este dispositivo',
+		deviceHelp: 'Las transacciones nuevas muestran este nombre. Las que ya registraste conservan el anterior.',
+		currency: 'Moneda',
+		currencyLabel: 'Moneda de este presupuesto',
+		currencyHelp: 'Todas las personas que usan este presupuesto ven la misma moneda. Cambiarla no convierte tus montos.',
+		currencyLimit: 'Tu presupuesto ya tiene montos, así que la lista no incluye las monedas con otra cantidad de decimales.',
+		backup: 'Copia de seguridad',
+		backupStatus: (status, repo) => `**${status}**. Tu presupuesto está en [${repo}](repo).`,
+		backUpNow: 'Guardar en GitHub ahora',
+		homeScreen: 'Pantalla de inicio',
+		homeScreenIphone:
+			'Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**). La app de la pantalla de inicio necesita su propia clave, porque Apple guarda sus datos aparte de los de Safari. Después usa la app, porque Safari olvida una clave después de más o menos una semana sin visitas.',
+		homeScreenOther:
+			'Abre el menú de tu navegador y elige **Instalar** o **Agregar a la pantalla principal**. Así BudgetTree se abre como una app, incluso sin señal.',
+		agents:
+			'Tu presupuesto son archivos simples, así que un agente como Claude Code o Codex puede responder preguntas sobre él y registrar compras a partir de un estado de cuenta. Copia tu repositorio a tu computadora con este comando y luego abre la carpeta en tu agente. Las reglas que necesita ya están ahí.',
+		copy: 'Copiar',
+		copied: 'Copiado',
+		agentsPrivacy: 'El agente usa tu propia sesión de GitHub, nunca la clave de este dispositivo. Lo que lee llega a la empresa que lo opera.',
+		disconnectHelp:
+			'Esto elimina de este dispositivo la clave y la copia de tu presupuesto. El presupuesto se queda en GitHub. Para asegurarte de que nadie vuelva a usar la clave, elimínala también en GitHub.',
+		yourKeys: 'Tus claves en GitHub',
+	},
+
+	privacyPage: {
+		back: 'Volver al presupuesto',
+		intro: 'BudgetTree no tiene servidor ni cuentas. Nunca recibimos tu presupuesto, tu clave ni nada sobre cómo usas la app.',
+		whereTitle: 'Dónde está tu presupuesto',
+		where:
+			'Tu presupuesto está en un repositorio privado en tu propia cuenta de GitHub, con una copia en este navegador. Cualquier persona que pueda abrir ese repositorio puede leerlo. Los archivos no tienen más cifrado que el de GitHub, así que nunca escribas números de cuenta ni contraseñas.',
+		history: 'GitHub guarda el historial de todos los cambios. Una transacción que eliminas sale del presupuesto, pero se queda en ese historial.',
+		keyTitle: 'Tu clave',
+		key: 'La clave abre solo el repositorio que elegiste, y se queda en este navegador. La página la envía a GitHub y a ningún otro lugar. Si pierdes un dispositivo, elimina su clave en GitHub y ese dispositivo ya no podrá abrir el repositorio. Es posible que todavía muestre la copia que tiene.',
+		contactsTitle: 'Con qué se comunica esta página',
+		contacts:
+			'La página solo puede comunicarse con su propia dirección y con GitHub. No tiene anuncios, ni análisis de uso, ni código de otros sitios. GitHub aloja la página y ve las visitas, como cualquier servicio de alojamiento web. Eso lo cubre la [declaración de privacidad de GitHub](github).',
+		sharedStorage:
+			'Todas las páginas de joshuahenninger.github.io comparten el mismo almacenamiento del navegador, así que otra página publicada ahí podría leer lo que BudgetTree guarda en este navegador. También puedes usar tu propia copia a partir del [código fuente](source).',
+		agents: 'BudgetTree nunca envía tu presupuesto a un servicio de IA. Si abres tu presupuesto con un agente, lo que lee llega a la empresa que lo opera.',
+	},
+
+	problems: {
+		offline: 'No se puede conectar con GitHub. Revisa tu conexión e intenta de nuevo.',
+		badKey: 'GitHub no aceptó tu clave. Puede que haya vencido o que se haya eliminado.',
+		busy: 'GitHub nos pide ir más despacio. Espera unos minutos e intenta de nuevo.',
+		noAccess: (repo) => `Tu clave no puede abrir ${repo}. Revisa la dirección, y revisa que la clave incluya ese repositorio.`,
+		readOnly: (repo) => `Tu clave puede abrir ${repo}, pero no puede guardar ahí. En GitHub, cambia el permiso Contents de la clave a Read and write.`,
+		github: (status) => `GitHub respondió con un error (${status}). Intenta de nuevo en un minuto.`,
+		publicRepo: (repo) => `${repo} es público, así que cualquiera podría leer tu presupuesto. Primero hazlo privado en GitHub.`,
+		changedElsewhere: 'Tu presupuesto cambió en otro dispositivo.',
+		budgetGone: (repo) => `GitHub ya no muestra un presupuesto en ${repo}. Revisa que el repositorio siga ahí y que tu clave lo incluya.`,
+		otherFiles: (repo) => `${repo} ya tiene otros archivos, y ninguno es un presupuesto. Crea un repositorio privado nuevo solo para tu presupuesto.`,
+		badFile: (mistake) => `Hay un problema en ${mistake}.`,
+		unexpected: (message) => `Algo salió mal: ${message}`,
+	},
+
+	starter: {
+		income: 'Sueldo',
+		groups: [
+			{ name: 'Donaciones', categories: ['Iglesia', 'Obras benéficas'] },
+			{ name: 'Vivienda', categories: ['Alquiler o hipoteca', 'Servicios', 'Teléfono e internet'] },
+			{ name: 'Comida', categories: ['Supermercado', 'Restaurantes'] },
+			{ name: 'Transporte', categories: ['Gasolina', 'Seguro', 'Reparaciones'] },
+			{ name: 'Gastos personales', categories: ['Ropa', 'Salud', 'Gustos'] },
+			{ name: 'Ahorros', categories: ['Fondo de emergencia', 'Navidad'] },
+		],
+	},
+
+	sample: {
+		paychecks: 'Sueldo',
+		giving: 'Donaciones',
+		housing: 'Vivienda',
+		food: 'Comida',
+		savingUp: 'Ahorros',
+		tithe: 'Diezmo',
+		rent: 'Alquiler',
+		utilities: 'Servicios',
+		groceries: 'Supermercado',
+		eatingOut: 'Restaurantes',
+		christmas: 'Navidad',
+		carRepairs: 'Reparaciones del auto',
+		employer: 'Clínica Dental Norte',
+		landlord: 'Apartamentos Arce',
+		church: 'Iglesia',
+		market: 'Mercado La Esquina',
+		power: 'Luz de la Ciudad',
+		tacos: 'Taquería',
+		pizza: 'Pizzería',
+		toys: 'Juguetería',
+		laptop: 'Computadora',
+		samsPhone: 'Teléfono de Sam',
+		alexsPhone: 'Teléfono de Alex',
+	},
+};

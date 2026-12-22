@@ -1,0 +1,304 @@
+// Every word the app shows, in English. Each other language has a file with the same entries.
+//
+// **Words** between stars are bold. [Words](name) are a link. Translate the words and keep the name.
+// ${name} is filled in by the app. It can go anywhere in the sentence.
+
+export const en = {
+	language: 'Language',
+
+	save: 'Save',
+	cancel: 'Cancel',
+	add: 'Add',
+	delete: 'Delete',
+	tryAgain: 'Try again',
+	privacy: 'Privacy',
+	backToYourBudget: 'Back to your budget',
+	useNewKey: 'Use a new key',
+	deviceName: 'Device name',
+	disconnect: 'Disconnect',
+	aiAgents: 'AI agents',
+
+	income: 'Income',
+	planned: 'Planned',
+	received: 'Received',
+	spent: 'Spent',
+	left: 'Left',
+
+	opening: {
+		opening: 'Opening your budget…',
+		failed: "Your budget didn't open",
+	},
+
+	confirmDisconnect: (waiting: number) => {
+		const loss =
+			waiting === 0
+				? 'Your budget stays on GitHub.'
+				: waiting === 1
+					? 'One change is not on GitHub yet, and disconnecting deletes it.'
+					: `${waiting} changes are not on GitHub yet, and disconnecting deletes them.`;
+		return `Disconnect this device? ${loss} You will need a new key to connect again.`;
+	},
+
+	backup: {
+		offline: 'Offline',
+		offlineSaved: 'Offline. Saved on this device',
+		cantCheck: "Can't check GitHub",
+		savedToGitHub: 'Saved to GitHub',
+		saving: 'Saving…',
+		savedHere: 'Saved on this device',
+		stillSafe: 'Your latest changes are safe on this device, but they are not on GitHub yet.',
+	},
+
+	budget: {
+		sample: '**This is a sample budget.** Try anything. Your changes stay in this browser.',
+		startYourOwn: 'Start your own budget',
+		resetSample: 'Reset the sample',
+		settings: 'Settings',
+		month: 'Month',
+		previousMonth: 'Previous month',
+		nextMonth: 'Next month',
+		leftToBudget: 'Left to budget',
+		overIncome: 'Over your income.',
+		giveItAJob: 'Give this money a job.',
+		allHasAJob: 'All your money has a job.',
+		startWithIncome: 'Start with the income you expect.',
+		amountsAreIn: (currency: string) => `Amounts are in ${currency}. [Change](settings)`,
+		notStarted: (month: string, before: string) => `${month} hasn't started. It begins with a copy of your ${before} plan, and you change what's different.`,
+		start: (month: string) => `Start ${month}`,
+		archived: (count: number) => `Archived (${count})`,
+		undo: 'Undo',
+		views: 'Views',
+		budget: 'Budget',
+		addTransaction: 'Add transaction',
+		plusAdd: '+ Add',
+		transactions: 'Transactions',
+		thisDevice: 'This device',
+	},
+
+	/** Short messages after a change. */
+	notices: {
+		saved: 'Saved',
+		received: (name: string, amount: string) => `${name}: ${amount} received`,
+		left: (name: string, amount: string) => `${name}: ${amount} left`,
+		inMonth: (message: string, month: string) => `${message} in ${month}`,
+		deleted: (payee: string, amount: string) => `Deleted ${payee} ${amount}`,
+		isBack: (payee: string) => `${payee} is back`,
+	},
+
+	plan: {
+		plannedFor: (name: string) => `Planned for ${name}`,
+		amountHelp: (example: string) => `Enter an amount, such as ${example}`,
+		archivedIncome: 'archived',
+		archivedCategory: 'archived',
+		carriesOver: 'carries over',
+		movedBack: (amount: string) => `${amount} moved back`,
+		addIncome: 'Add income',
+		addCategory: 'Add category',
+		addGroup: 'Add group',
+		/** The group for categories whose own group is gone. */
+		other: 'Other',
+	},
+
+	move: {
+		move: 'Move',
+		place: (place: number, count: number) => `${place} of ${count}`,
+		up: 'Up',
+		down: 'Down',
+		done: 'Done',
+	},
+
+	item: {
+		newIncome: 'New income',
+		newGroup: 'New group',
+		newCategory: 'New category',
+		seeTransactions: 'See its transactions',
+		moveUpOrDown: 'Move up or down',
+		name: 'Name',
+		group: 'Group',
+		carry: 'Carry the balance to the next month',
+		carryHelp: 'For things you save toward, such as Christmas or car repairs.',
+		savedBefore: (month: string) => `Already saved before ${month}`,
+		moveBack: (month: string) => `Move back to your budget in ${month}`,
+		moveBackHelp: (most: string) => `Up to ${most}. It adds to Left to budget, so you can give it another job.`,
+		archive: 'Archive',
+		bringBack: 'Bring back',
+		archiveHelp: "Archiving hides it from new months. Months that used it don't change.",
+		groupInUse: 'To delete this group, move its categories to another one first.',
+	},
+
+	transaction: {
+		new: 'New transaction',
+		amount: 'Amount',
+		direction: 'Which way the money went',
+		payee: 'Payee',
+		usedPayees: 'Payees you have used',
+		category: 'Category',
+		chooseCategory: 'Choose a category',
+		categoryLeft: (name: string, amount: string) => `${name} (${amount} left)`,
+		date: 'Date',
+		note: 'Note (optional)',
+		needsAmount: (example: string) => `Enter an amount, such as ${example}`,
+		needsPayee: 'Enter who you paid.',
+		needsPayer: 'Enter who paid you.',
+		needsCategory: 'Choose a category.',
+		needsDate: 'Choose a date.',
+		enteredOn: (device: string) => `Entered on ${device}.`,
+	},
+
+	list: {
+		noCategory: 'No category',
+		only: 'Only',
+		showAll: 'Show all',
+		searchLabel: 'Search this month',
+		search: (month: string) => `Search ${month}`,
+		noMatch: (month: string) => `Nothing in ${month} matches.`,
+		empty: (month: string) => `No transactions in ${month} yet.`,
+		emptyFor: (name: string, month: string) => `No ${name} transactions in ${month} yet.`,
+	},
+
+	connect: {
+		backToSample: 'Back to the sample',
+		tagline: 'Give every dollar a job.',
+		newKeyFor: (repo: string) => `Give this device a new key for **${repo}**. Your budget stays as it is, and so do changes that aren't on GitHub yet.`,
+		intro:
+			'Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with can see it. It starts with common categories and no amounts, and nothing from the sample carries over.',
+		iphoneFirst:
+			"**Add BudgetTree to your home screen before you connect.** Tap Share, then **Add to Home Screen**, and connect in the app that appears. Apple keeps that app's key apart from Safari's, and Safari forgets a key after about a week without a visit.",
+
+		repoTitle: 'Make a place for your budget',
+		repoSteps:
+			"[Make a private repo on GitHub](newRepo). Keep it **Private** and select **Create repository**. If your budget already has a repo, paste that repo's address instead.",
+		repoAddress: "Your repo's address",
+		repoExample: 'github.com/yourname/budgettree-data',
+
+		deviceTitle: 'Name this device',
+		deviceHelp: 'If you share your budget, the name shows who entered each purchase.',
+
+		keyTitle: 'Make a key for this device',
+		keyHelp: "The key opens only your budget's repo, and it stays on this device.",
+		keySteps: '[Make a key on GitHub](newKey). Most of the page is filled in. You do three things:',
+		keyNeedsRepo: "Enter your repo's address in step 1 to get the link.",
+		keyStep1: "Under **Repository access**, choose **Only select repositories** and pick your budget's repo.",
+		keyStep2: 'Under **Permissions**, check that **Contents** says **Read and write**.',
+		keyStep3: 'Select **Generate token** and copy the key. GitHub shows it only once.',
+		yourKey: 'Your key',
+
+		connect: 'Connect',
+		connecting: 'Connecting…',
+		moreDevices:
+			"Make a separate key for each device. To cut a device off, delete its key on GitHub. A spouse doesn't need a GitHub account. Make a second key in yours and paste it on their device.",
+
+		notARepo: "That doesn't look like a repo's address. It should look like github.com/yourname/budgettree-data",
+		notAKey: "That doesn't look like a GitHub key. It should start with github_pat_",
+		opensEverything: 'That kind of key opens every repo you have. Use the link above to make one that opens only your budget.',
+		/** Shows on GitHub, beside the key. */
+		keyDescription: 'Lets BudgetTree on this device read and save your budget.',
+	},
+
+	/** First guesses at a device's name. */
+	devices: {
+		androidPhone: 'Android phone',
+		androidTablet: 'Android tablet',
+		windows: 'Windows computer',
+		other: 'Computer',
+	},
+
+	settings: {
+		settings: 'Settings',
+		thisDevice: 'This device',
+		deviceHelp: 'New transactions show this name. The ones you already entered keep the old one.',
+		currency: 'Currency',
+		currencyLabel: "This budget's currency",
+		currencyHelp: "Everyone who uses this budget sees the same currency. Changing it doesn't convert your amounts.",
+		currencyLimit: 'Your budget already has amounts, so the list leaves out currencies with a different number of decimals.',
+		backup: 'Backup',
+		backupStatus: (status: string, repo: string) => `**${status}**. Your budget is in [${repo}](repo).`,
+		backUpNow: 'Back up now',
+		homeScreen: 'Home screen',
+		homeScreenIphone:
+			"Tap Share, then **Add to Home Screen**. The home screen app needs its own key, because Apple keeps its storage apart from Safari's. Use the app after that, because Safari forgets a key after about a week without a visit.",
+		homeScreenOther: "Open your browser's menu and choose **Install** or **Add to home screen**. BudgetTree then opens like an app, even with no signal.",
+		agents:
+			'Your budget is plain files, so an agent such as Claude Code or Codex can answer questions about it and enter purchases from a card statement. Copy your repo to your computer with this command, then open the folder in your agent. The rules it needs are already in there.',
+		copy: 'Copy',
+		copied: 'Copied',
+		agentsPrivacy: "The agent uses your own GitHub sign-in, never this device's key. What it reads goes to the company that runs it.",
+		disconnectHelp:
+			'This deletes the key and the copy of your budget from this device. The budget stays on GitHub. To make sure nobody can use the key again, delete it on GitHub too.',
+		yourKeys: 'Your keys on GitHub',
+	},
+
+	privacyPage: {
+		back: 'Back to the budget',
+		intro: 'BudgetTree has no server and no accounts. We never receive your budget, your key, or anything about how you use the app.',
+		whereTitle: 'Where your budget is',
+		where:
+			'Your budget is in a private repo in your own GitHub account, with a copy in this browser. Anyone who can open that repo can read it. The files are not encrypted beyond what GitHub does, so never enter account numbers or passwords.',
+		history: 'GitHub keeps the history of every change. A transaction you delete leaves the budget but stays in that history.',
+		keyTitle: 'Your key',
+		key: "The key opens only the repo you chose, and it stays in this browser. The page sends it to GitHub and nowhere else. If you lose a device, delete its key on GitHub and that device can't open the repo anymore. It may still show the copy it has.",
+		contactsTitle: 'What this page contacts',
+		contacts:
+			"The page can contact only its own address and GitHub's. It has no ads, no analytics, and no code from other sites. GitHub hosts the page and sees visits to it, as any web host does. [GitHub's privacy statement](github) covers that.",
+		sharedStorage:
+			'Every page at joshuahenninger.github.io shares one browser storage, so another page published there could read what BudgetTree keeps in this browser. You can also run your own copy from [the source code](source).',
+		agents: 'BudgetTree never sends your budget to an AI service. If you open your budget with an agent, what it reads goes to the company that runs it.',
+	},
+
+	problems: {
+		offline: "Can't reach GitHub. Check your connection, then try again.",
+		badKey: "GitHub didn't accept your key. It may have expired or been deleted.",
+		busy: 'GitHub is asking us to slow down. Wait a few minutes, then try again.',
+		noAccess: (repo: string) => `Your key can't open ${repo}. Check the address, and check that the key includes that repo.`,
+		readOnly: (repo: string) => `Your key can open ${repo} but can't save to it. Set the key's Contents permission to Read and write.`,
+		github: (status: number) => `GitHub answered with an error (${status}). Try again in a minute.`,
+		publicRepo: (repo: string) => `${repo} is public, so anyone could read your budget. Make it private on GitHub first.`,
+		changedElsewhere: 'Your budget changed on another device.',
+		budgetGone: (repo: string) => `GitHub no longer shows a budget in ${repo}. Check that the repo is still there and that your key includes it.`,
+		otherFiles: (repo: string) => `${repo} already holds other files, and none of them is a budget. Make a new private repo just for your budget.`,
+		badFile: (mistake: string) => `There is a problem in ${mistake}.`,
+		unexpected: (message: string) => `Something went wrong: ${message}`,
+	},
+
+	/** What a new budget starts with. */
+	starter: {
+		income: 'Paychecks',
+		groups: [
+			{ name: 'Giving', categories: ['Church', 'Charity'] },
+			{ name: 'Housing', categories: ['Rent or mortgage', 'Utilities', 'Phone and internet'] },
+			{ name: 'Food', categories: ['Groceries', 'Eating out'] },
+			{ name: 'Transportation', categories: ['Gas', 'Insurance', 'Maintenance'] },
+			{ name: 'Personal', categories: ['Clothing', 'Health', 'Fun money'] },
+			{ name: 'Saving up', categories: ['Emergency fund', 'Christmas'] },
+		],
+	},
+
+	/** The made-up budget that visitors try. */
+	sample: {
+		paychecks: 'Paychecks',
+		giving: 'Giving',
+		housing: 'Housing',
+		food: 'Food',
+		savingUp: 'Saving up',
+		tithe: 'Tithe',
+		rent: 'Rent',
+		utilities: 'Utilities',
+		groceries: 'Groceries',
+		eatingOut: 'Eating out',
+		christmas: 'Christmas',
+		carRepairs: 'Car repairs',
+		employer: 'Northside Dental',
+		landlord: 'Maple Street Apartments',
+		church: 'Church',
+		market: 'Corner Market',
+		power: 'City Power',
+		tacos: 'Taco Stand',
+		pizza: 'Pizza Night',
+		toys: 'Toy Shop',
+		laptop: 'Laptop',
+		samsPhone: "Sam's phone",
+		alexsPhone: "Alex's phone",
+	},
+};
+
+export type Text = typeof en;

@@ -38,7 +38,7 @@ async function openDevice(locale = 'en-US', repo = github): Promise<Page> {
 		return route.fulfill({ status: response.status, headers: cors, body: await response.text() });
 	});
 	const page = await openTab(context);
-	await page.getByText('This is a sample budget.').waitFor();
+	await page.locator('.plan').waitFor();
 	return page;
 }
 
@@ -415,6 +415,31 @@ try {
 	await swiss.getByRole('link', { name: 'Settings' }).click();
 	assert.deepEqual([await currency.inputValue(), await currency.locator('option[value=CHF]').count(), await currency.locator('option[value=JPY]').count()], ['EUR', 1, 0]);
 	console.log("ok: a budget starts in the country's currency, and can change to one that fits its amounts");
+
+	const oaxaca = new FakeGitHub();
+	const spanish = await openDevice('es-MX', oaxaca);
+	await spanish.getByText('Este es un presupuesto de ejemplo.').waitFor();
+	assert.match(await row(spanish, 'Supermercado').innerText(), /\$188\.00$/);
+	assert.equal(await spanish.evaluate(() => document.documentElement.lang), 'es');
+	await spanish.getByRole('link', { name: 'Crear tu propio presupuesto' }).click();
+	await spanish.getByLabel('Dirección de tu repositorio').fill(`https://github.com/${oaxaca.repo}`);
+	await spanish.getByLabel('Tu clave').fill('ghp_test');
+	await spanish.getByRole('button', { name: 'Conectar' }).click();
+	await spanish.getByText('Ese tipo de clave abre todos tus repositorios.').waitFor();
+	await spanish.getByLabel('Tu clave').fill('github_pat_test');
+	await spanish.getByRole('button', { name: 'Conectar' }).click();
+	await spanish.getByText('Empieza con los ingresos que esperas.').waitFor();
+	await spanish.getByText('Moneda: Peso mexicano (MXN).').waitFor();
+	await spanish.getByLabel('Planeado para Sueldo').fill('1000');
+	await spanish.getByLabel('Planeado para Sueldo').press('Enter');
+	await spanish.getByText('Guardado en GitHub').waitFor();
+	assert.match(oaxaca.files['budget.json'] ?? '', /"name": "Fondo de emergencia"/);
+	await spanish.getByRole('link', { name: 'Configuración' }).click();
+	await spanish.getByLabel('Idioma').selectOption({ label: 'English' });
+	await spanish.getByRole('link', { name: 'Back to your budget' }).click();
+	await leftToBudget(spanish, '$1,000.00');
+	await spanish.getByLabel('Planned for Fondo de emergencia').waitFor();
+	console.log('ok: a phone in Spanish shows Spanish, starts with Spanish categories, and can change to English');
 
 	assert.deepEqual(crashes, []);
 } finally {

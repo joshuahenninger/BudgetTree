@@ -1,3 +1,5 @@
+import { text } from './text.ts';
+
 export type ProblemKind =
 	| 'offline'
 	| 'bad-key'
@@ -26,5 +28,5 @@ export const needsNewKey = ({ kind }: Problem) => kind === 'bad-key' || kind ===
 
 export function asProblem(error: unknown): Problem {
 	if (error instanceof Problem) return error;
-	return new Problem('unexpected', `Something went wrong: ${error instanceof Error ? error.message : String(error)}`);
+	return new Problem('unexpected', text.problems.unexpected(error instanceof Error ? error.message : String(error)));
 }

@@ -113,6 +113,8 @@ npm run test:browser  # drives the built app in Chrome
 - `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. These are pure. Put new rules there and test them there.
 - `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
 - The `.tsx` files are the screens.
+- `text/` has every word the screens show, with one file for each language. Never put text in a screen. When you change the text in `en.ts`, change it in the other files too.
+- To add a language, copy `text/es.ts`, translate it, and add it to `language.ts`, `text.ts` and `test/text.test.ts`. `npm test` fails if any text is missing.
 - `cli.ts` is `summary` and `validate`. It ships with the site as `budgettree.mjs`.
 
 This repo is public. Never commit a real budget, an email address, or a key.

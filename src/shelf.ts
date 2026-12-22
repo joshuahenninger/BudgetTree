@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { Edit } from './edits.ts';
-import { changedFiles, openBooks } from './files.ts';
-import type { OpenBudget } from './session.ts';
+import { changedFiles } from './files.ts';
+import { type OpenBudget, openBooks } from './session.ts';
 import { SHELF, keysUnder } from './storage.ts';
 
 /** An edit that isn't in the budget's home yet. */

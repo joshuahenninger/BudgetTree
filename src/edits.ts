@@ -181,15 +181,15 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 	if (!edit || more.length) return `Make ${edits.length} changes`;
 	const items = [after.budget, before.budget].flatMap(({ income, groups, categories }) => [...income, ...groups, ...categories]);
 	const nameOf = (id: string) => items.find((item) => item.id === id)?.name ?? 'an item';
-	// The history reads the same whichever device saved.
+	// The history is in English, so it reads the same whichever device saved.
 	const money = moneyIn(after.budget.currency, 'en-US');
 	switch (edit.kind) {
 		case 'start-month':
-			return `Start ${monthName(edit.month)}`;
+			return `Start ${monthName(edit.month, 'en')}`;
 		case 'plan':
-			return `Plan ${money.format(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month)}`;
+			return `Plan ${money.format(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month, 'en')}`;
 		case 'move-back':
-			return `Move ${money.format(edit.amount)} from ${nameOf(edit.line)} back to the budget in ${monthName(edit.month)}`;
+			return `Move ${money.format(edit.amount)} from ${nameOf(edit.line)} back to the budget in ${monthName(edit.month, 'en')}`;
 		case 'transaction': {
 			const { payee, amount } = edit.transaction;
 			return `${findTransaction(before, edit.id) ? 'Change' : 'Add'} ${payee} ${money.format(amount)}`;

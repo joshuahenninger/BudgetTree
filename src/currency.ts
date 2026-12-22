@@ -31,11 +31,6 @@ export const CURRENCIES: readonly string[] = [...DECIMALS.keys()].sort();
 /** How many decimals the currency's amounts have. */
 export const decimalsOf = (currency: string = DEFAULT_CURRENCY): number => DECIMALS.get(currency) ?? 2;
 
-const NAMES = new Intl.DisplayNames('en', { type: 'currency' });
-
-/** Such as "Euro (EUR)". */
-export const currencyName = (currency: string = DEFAULT_CURRENCY) => `${NAMES.of(currency)} (${currency})`;
-
 /** Countries that share a currency. */
 const SHARED: Record<string, string> = {
 	EUR: 'AD AT AX BE BG BL CY DE EE ES FI FR GF GP GR HR IE IT LT LU LV MC ME MF MQ MT NL PM PT RE SI SK SM TF VA XK YT',

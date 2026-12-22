@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Edit } from './edits.ts';
 import type { MonthView } from './math.ts';
+import { text } from './text.ts';
 
 /** Something on the budget that has a place in a list. */
 export interface Movable {
@@ -48,17 +49,15 @@ export function MoveBar({ view, item, onEdit, onDone }: Props) {
 	});
 
 	return (
-		<div className="move" role="group" aria-label="Move">
+		<div className="move" role="group" aria-label={text.move.move}>
 			<p role="status">
 				<strong>{list[place]?.name}</strong>
-				<small>
-					{place + 1} of {list.length}
-				</small>
+				<small>{text.move.place(place + 1, list.length)}</small>
 			</p>
-			<button ref={up} aria-label="Up" {...move(place > 0, list[place - 1]?.id ?? null)}>
+			<button ref={up} aria-label={text.move.up} {...move(place > 0, list[place - 1]?.id ?? null)}>
 				↑
 			</button>
-			<button aria-label="Down" {...move(place >= 0 && place < list.length - 1, list[place + 2]?.id ?? null)}>
+			<button aria-label={text.move.down} {...move(place >= 0 && place < list.length - 1, list[place + 2]?.id ?? null)}>
 				↓
 			</button>
 			<button
@@ -69,7 +68,7 @@ export function MoveBar({ view, item, onEdit, onDone }: Props) {
 					onDone();
 				}}
 			>
-				Done
+				{text.move.done}
 			</button>
 		</div>
 	);
