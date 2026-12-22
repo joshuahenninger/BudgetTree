@@ -1,0 +1,114 @@
+# BudgetTree: agent guide
+
+BudgetTree is a zero-dollar budgeting web app. Every dollar of expected income gets a job, and the person enters each purchase by hand. The app is a static page. A person's budget is plain JSON files in their own private GitHub repo.
+
+Use the first part of this guide to work on someone's budget. Use the last part to change the app.
+
+## Work on a budget
+
+You are in a budget repo when it has a `budget.json`.
+
+### What you may do
+
+- Read the files and answer questions about the budget.
+- Change a file **only when the person asks for that change in this conversation**. Put suggestions in your reply.
+- Never work out totals or balances by hand. Run `summary`, which uses the same math as the app.
+- Run `validate` before every commit, and fix everything it finds.
+- Run `git pull` before you start. Commit and push after a change. The app picks it up when the person opens it or comes back to it.
+- Never write account numbers, passwords, or keys in the repo.
+
+If a push is refused, the app saved something first. Pull with `git pull --rebase`, keep both sides' changes, run `validate`, and push again.
+
+### Commands
+
+The commands are one file that needs only a current version of Node. Save it outside the budget repo.
+
+```sh
+curl -fsSLo ~/budgettree.mjs https://joshuahenninger.github.io/BudgetTree/budgettree.mjs
+node ~/budgettree.mjs summary            # this month
+node ~/budgettree.mjs summary 2026-12    # another month
+node ~/budgettree.mjs validate           # exits 1 when a file has a mistake
+```
+
+### Files
+
+```
+budget.json             income sources, groups, and categories
+months/2026-12.json     that month's planned amounts and transactions
+```
+
+Money is a whole number of cents, so `$12.50` is `1250`. Dates look like `2026-12-22`. An id is any text that nothing else uses. The app makes ids of eight lowercase letters and digits. Never change an id, because other files point to it.
+
+`budget.json`:
+
+```json
+{
+  "version": 1,
+  "income": [{ "id": "k3v9x2ab", "name": "Paychecks" }],
+  "groups": [{ "id": "p8d1m4qz", "name": "Food" }],
+  "categories": [
+    { "id": "w7t2c5rn", "name": "Groceries", "group": "p8d1m4qz" },
+    { "id": "h4j6y1es", "name": "Christmas", "group": "p8d1m4qz", "carryover": { "from": "2026-11", "opening": 80000 } }
+  ]
+}
+```
+
+- `carryover` keeps a category's balance from month to month. `from` is the first month that counts, and `opening` is what was already saved before it. Without `carryover`, each month starts at zero.
+- `"archived": true` hides an income source or category from new months. Archive one that any month uses. Don't delete it.
+
+`months/2026-12.json`:
+
+```json
+{
+  "planned": { "k3v9x2ab": 340000, "w7t2c5rn": 60000 },
+  "transactions": {
+    "b2n8f5ux": {
+      "type": "spent",
+      "date": "2026-12-22",
+      "amount": 4210,
+      "line": "w7t2c5rn",
+      "payee": "Corner Market",
+      "note": "Birthday cake",
+      "by": "Claude",
+      "edited": "2026-12-22T18:04:11.000Z"
+    }
+  }
+}
+```
+
+- `planned` goes by income or category id. Leave out a line with nothing planned.
+- `type` is `"spent"` or `"received"`. `amount` is always more than zero.
+- `line` is the income or category id. Money spent belongs to a category. Money received belongs to an income source, or to a category when it is a refund.
+- `note` is optional. Leave it out when there is none.
+- `by` says who entered it. Use your own name, such as `"Claude"`. Keep the old `by` when you change a transaction.
+- `edited` is the time of the change in UTC. Set it to now each time you add or change a transaction. The app uses it to pick the later of two changes.
+- A transaction goes in the file for the month of its `date`. To move one to another month, take it out of the old file.
+- A field that isn't listed here is a mistake, and the app won't open the file.
+- The files hold no totals. Don't add any.
+
+To start a month that has no file, copy `planned` from the latest month before it, leave out archived lines, and start `transactions` as `{}`.
+
+### Add purchases from a card statement
+
+1. Compare the statement with the transactions in the months it covers. The same amount within three days is probably the same purchase.
+2. Show the person the ones that are missing, with the category you would pick for each. Use the category that the payee had last time.
+3. Add only the ones the person approves. Then run `validate` and `summary`.
+
+## Change the app
+
+```sh
+npm install           # also turns on the hook that keeps private data out of commits
+npm run dev
+npm test              # privacy check, types, and unit tests
+npm run build
+npm run test:browser  # drives the built app in Chrome
+```
+
+`SPEC.md` says what the app does and why. The code in `src/` splits like this:
+
+- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. These are pure. Put new rules there and test them there.
+- `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
+- The `.tsx` files are the screens.
+- `cli.ts` is `summary` and `validate`. It ships with the site as `budgettree.mjs`.
+
+This repo is public. Never commit a real budget, an email address, or a key.

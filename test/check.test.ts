@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { checkFiles } from '../src/check.ts';
 import { changedFiles, describeIssue, readBooks } from '../src/files.ts';
@@ -42,4 +43,10 @@ describe('mistakes', () => {
 		const files = { 'budget.json': '{', 'months/2026-11.json': '{"planned":{}}', 'months/december.json': '{}' };
 		expect(checkFiles(files).map((issue) => issue.file)).toEqual(['months/december.json', 'budget.json', 'months/2026-11.json']);
 	});
+});
+
+test("the agent guide's examples are files the app accepts", () => {
+	const [budget = '', month = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
+	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month })).toEqual([]);
+	expect(checkFiles({ 'budget.json': budget, 'months/2026-11.json': month })).toHaveLength(1);
 });

@@ -24,7 +24,7 @@ export interface Shelf {
 	onChange(listener: () => void): () => void;
 }
 
-const BudgetCopy = v.pipe(v.string(), v.parseJson(), v.object({ head: v.nullable(v.string()), files: v.record(v.string(), v.string()) }));
+const BudgetCopy = v.pipe(v.string(), v.parseJson(), v.object({ head: v.nullable(v.string()), lacks: v.array(v.string()), files: v.record(v.string(), v.string()) }));
 /** Long enough for a slow backup, and short enough that a tab the phone froze in the middle of one can't block the others. */
 const LONGEST_TURN_MS = 60_000;
 const StoredEdit = v.pipe(v.string(), v.parseJson(), Edit);
@@ -64,7 +64,8 @@ export function browserShelf(repo: string): Shelf {
 		const copy = v.safeParse(BudgetCopy, read(budgetKey));
 		if (!copy.success) return null;
 		try {
-			return { books: openBooks(copy.output.files), head: copy.output.head };
+			const { head, lacks, files } = copy.output;
+			return { books: openBooks(files), head, lacks };
 		} catch {
 			return null;
 		}
@@ -79,8 +80,8 @@ export function browserShelf(repo: string): Shelf {
 			});
 			return { saved: readBudget(), waiting };
 		},
-		async keepBudget({ books, head }) {
-			write(budgetKey, JSON.stringify({ head, files: changedFiles(null, books) }));
+		async keepBudget({ books, head, lacks }) {
+			write(budgetKey, JSON.stringify({ head, lacks, files: changedFiles(null, books) }));
 		},
 		async keepEdit({ id, edit }) {
 			write(editKey + id, JSON.stringify(edit));

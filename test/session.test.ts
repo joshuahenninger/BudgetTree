@@ -35,13 +35,13 @@ describe('connecting', () => {
 		const second = await githubHome(access).open();
 		expect(names(first)).toContain('Groceries');
 		expect(second).toEqual(first);
-		expect(Object.keys(github.files)).toEqual(['budget.json']);
+		expect(Object.keys(github.files).sort()).toEqual(['AGENTS.md', 'CLAUDE.md', 'budget.json']);
 	});
 
 	test('a repo with only a readme gets a budget and keeps the readme', async () => {
 		const github = new FakeGitHub({ files: { 'README.md': '# My budget' } });
 		await githubHome(await checkAccess(use(github))).open();
-		expect(Object.keys(github.files).sort()).toEqual(['README.md', 'budget.json']);
+		expect(Object.keys(github.files).sort()).toEqual(['AGENTS.md', 'CLAUDE.md', 'README.md', 'budget.json']);
 		expect(github.files['README.md']).toBe('# My budget');
 	});
 
@@ -98,6 +98,29 @@ test("a save that this app couldn't open again is refused, and GitHub keeps the 
 	const opened = await githubHome(access).open();
 	await expect(githubHome(access).save(opened, rename(opened.books, 'groc', '  '), 'Rename')).rejects.toMatchObject({ kind: 'bad-file' });
 	expect(github.files['budget.json']).toBe(BUDGET);
+});
+
+describe('the guide for AI agents', () => {
+	test('goes into an older repo with the next change', async () => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
+		const home = githubHome(await checkAccess(use(github)));
+		const opened = await home.open();
+		expect(Object.keys(github.files)).toEqual(['budget.json']);
+		await home.save(opened, rename(opened.books, 'groc', 'Food'), 'Rename');
+		expect(github.files['CLAUDE.md']).toBe('@AGENTS.md\n');
+		expect(github.files['AGENTS.md']).toMatch(/raw\.githubusercontent\.com\/joshuahenninger\/BudgetTree\/main\/AGENTS\.md/);
+		expect(github.commitCount).toBe(2);
+	});
+
+	test("never replaces the household's own version", async () => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET, 'AGENTS.md': 'Ask Sam first.' } });
+		const home = githubHome(await checkAccess(use(github)));
+		const opened = await home.open();
+		const saved = await home.save(opened, rename(opened.books, 'groc', 'Food'), 'Rename');
+		await home.save(saved, rename(saved.books, 'groc', 'Food at home'), 'Rename');
+		expect(github.files['AGENTS.md']).toBe('Ask Sam first.');
+		expect(github.files['CLAUDE.md']).toBe('@AGENTS.md\n');
+	});
 });
 
 describe('opening again', () => {

@@ -1,4 +1,5 @@
 import { BUDGET_FILE, type Books, changedFiles, openBooks } from './files.ts';
+import { GUIDE } from './guide.ts';
 import { type RepoAccess, commitFiles, readHead, readSnapshot } from './github.ts';
 import { Problem } from './problem.ts';
 import { sampleBooks } from './sample.ts';
@@ -9,6 +10,8 @@ export interface OpenBudget {
 	books: Books;
 	/** The commit the budget was read at, or null for the sample, which has no commits. */
 	head: string | null;
+	/** The guide files for AI agents that its home doesn't have yet. The next save adds them. */
+	lacks: string[];
 }
 
 /** A place that keeps a budget. */
@@ -25,6 +28,8 @@ export interface BudgetHome {
 /** Stops a save that would leave files this app can't open again. */
 const refuseUnreadable = (books: Books) => void openBooks(changedFiles(null, books));
 
+const guideFiles = (paths: string[]) => Object.fromEntries(paths.flatMap((path) => (GUIDE[path] ? [[path, GUIDE[path]]] : [])));
+
 const HARMLESS_FILES = /^(readme|license|agents|claude)(\.\w+)?$|^\.git(ignore|attributes)$/i;
 
 /**
@@ -39,17 +44,19 @@ export function githubHome(access: RepoAccess): BudgetHome {
 			// Starting a new budget here would replace the copy this device has.
 			if (known && !head) throw new Problem('no-access', `GitHub no longer shows a budget in ${access.repo}. Check that the repo is still there and that your key includes it.`);
 			const { paths, json } = head ? await readSnapshot(access, head) : { paths: [], json: {} as Record<string, string> };
-			if (json[BUDGET_FILE] !== undefined) return { books: openBooks(json), head };
+			const lacks = Object.keys(GUIDE).filter((path) => !paths.includes(path));
+			if (json[BUDGET_FILE] !== undefined) return { books: openBooks(json), head, lacks };
 			if (!paths.every((path) => HARMLESS_FILES.test(path)))
 				throw new Problem('wrong-repo', `${access.repo} already holds other files, and none of them is a budget. Make a new private repo just for your budget.`);
 			const books = starterBooks();
-			return { books, head: await commitFiles(access, head, changedFiles(null, books), 'Start the budget') };
+			const files = { ...changedFiles(null, books), ...guideFiles(lacks) };
+			return { books, head: await commitFiles(access, head, files, 'Start the budget'), lacks: [] };
 		},
 		async save(opened, books, message) {
 			refuseUnreadable(books);
 			const files = changedFiles(opened.books, books);
 			if (!Object.keys(files).length) return { ...opened, books };
-			return { books, head: await commitFiles(access, opened.head, files, message) };
+			return { books, head: await commitFiles(access, opened.head, { ...files, ...guideFiles(opened.lacks) }, message), lacks: [] };
 		},
 	};
 }
@@ -59,11 +66,11 @@ export const sampleHome: BudgetHome = {
 	async open(known) {
 		if (known) return known;
 		const files = await loadSample();
-		return { books: files ? openBooks(files) : sampleBooks(), head: null };
+		return { books: files ? openBooks(files) : sampleBooks(), head: null, lacks: [] };
 	},
-	async save({ head }, books) {
+	async save(opened, books) {
 		refuseUnreadable(books);
 		await saveSample(changedFiles(null, books));
-		return { books, head };
+		return { ...opened, books };
 	},
 };

@@ -6,7 +6,7 @@ import { forgetConnection, saveConnection } from '../src/storage.ts';
 import { stubStorage } from './fakeStorage.ts';
 
 const REPO = 'sam/budgettree-data';
-const budget = { books: sampleBooks('2026-12'), head: 'abc' };
+const budget = { books: sampleBooks('2026-12'), head: 'abc', lacks: ['AGENTS.md'] };
 const plan = (amount: number): Edit => ({ kind: 'plan', month: '2026-12', line: 'groceries', amount });
 
 afterEach(() => vi.unstubAllGlobals());
