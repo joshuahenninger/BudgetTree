@@ -60,7 +60,7 @@ This is the home screen. It shows one month.
       Budget            ( + Add )          Transactions
 ```
 
-Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover.
+Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
 
 ### Add a transaction
 

@@ -20,6 +20,8 @@ export const Edit = v.variant('kind', [
 	/** Adds the transaction, or replaces the one with this id unless that one was edited later. */
 	fields({ kind: v.literal('transaction'), id: Id, transaction: Transaction }),
 	fields({ kind: v.literal('delete-transaction'), id: Id }),
+	/** Puts an item right before another one in its list, or at the end when `before` is null. */
+	fields({ kind: v.literal('move'), list: v.picklist(['income', 'groups', 'categories']), id: Id, before: v.nullable(Id) }),
 	/** Deletes a line or group. One that turns out to be in use is kept. */
 	fields({ kind: v.literal('delete'), id: Id }),
 ]);
@@ -49,6 +51,14 @@ function changeCategory(before: Category | undefined, id: string, change: Extrac
 		...(archived ? { archived } : {}),
 		...(carryover ? { carryover } : {}),
 	};
+}
+
+/** The list with one item in its new place. It stays as it is when either item is gone. */
+function move<T extends { id: string }>(list: T[], id: string, before: string | null): T[] {
+	const item = list.find((each) => each.id === id);
+	const others = list.filter((each) => each !== item);
+	const place = before === null ? others.length : others.findIndex((each) => each.id === before);
+	return item && place >= 0 ? others.toSpliced(place, 0, item) : list;
 }
 
 function deleteItem(books: Books, id: string): Books {
@@ -121,6 +131,8 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			return putTransaction(books, edit.id, edit.transaction);
 		case 'delete-transaction':
 			return withoutTransaction(books, edit.id);
+		case 'move':
+			return { months, budget: { ...budget, [edit.list]: move<{ id: string }>(budget[edit.list], edit.id, edit.before) } };
 		case 'delete':
 			return deleteItem(books, edit.id);
 		default: {
@@ -147,6 +159,8 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 		}
 		case 'delete-transaction':
 			return `Delete ${findTransaction(before, edit.id)?.payee ?? 'a transaction'}`;
+		case 'move':
+			return `Move ${nameOf(edit.id)}`;
 		case 'delete':
 			return `Delete ${nameOf(edit.id)}`;
 		default:

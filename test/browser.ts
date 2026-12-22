@@ -136,7 +136,38 @@ try {
 	await row(phone, 'Coffee').getByText('archived').waitFor();
 	console.log('ok: a category can be moved, carried over, and archived');
 
+	const namesIn = (name: string) => phone.getByRole('region', { name }).locator('tbody th button').evaluateAll((buttons) => buttons.map((button) => button.firstChild?.textContent));
+	await row(phone, 'Christmas').getByRole('button').click();
+	await phone.getByRole('button', { name: 'Move up or down' }).click();
+	await phone.getByText('1 of 3').waitFor();
+	const down = phone.getByRole('button', { name: 'Down', exact: true });
+	const spot = await down.boundingBox();
+	await down.click();
+	await down.click();
+	await phone.getByText('3 of 3').waitFor();
+	assert.deepEqual(await namesIn('Saving up'), ['Car repairs', 'Coffee', 'Christmas']);
+	assert.deepEqual(await down.boundingBox(), spot, 'the button stays under the thumb');
+	await phone.keyboard.press('Enter');
+	await phone.keyboard.press('Shift+Tab');
+	assert.equal(await phone.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Up', 'the keyboard keeps its place at the end of the list');
+	assert.deepEqual(await namesIn('Saving up'), ['Car repairs', 'Coffee', 'Christmas']);
+	await row(phone, 'Coffee').getByRole('button').click();
+	await phone.getByRole('button', { name: 'Up', exact: true }).click();
+	assert.deepEqual(await namesIn('Saving up'), ['Coffee', 'Car repairs', 'Christmas']);
+	await phone.getByRole('button', { name: 'Giving', exact: true }).click();
+	await down.click();
+	const inView = await phone.getByRole('button', { name: 'Giving', exact: true }).evaluate((element) => {
+		const { top, bottom } = element.getBoundingClientRect();
+		return top >= document.querySelector('.top')!.getBoundingClientRect().bottom && bottom <= document.querySelector('.dock')!.getBoundingClientRect().top;
+	});
+	assert.equal(inView, true, 'the moved item is not behind a bar');
+	await phone.getByRole('button', { name: 'Done' }).click();
+	const groupNames = () => phone.locator('main > section[aria-label]').evaluateAll((sections) => sections.slice(1).map((section) => section.getAttribute('aria-label')));
+	assert.deepEqual(await groupNames(), ['Housing', 'Giving', 'Food', 'Saving up']);
+	console.log('ok: categories and groups move up and down, and the buttons stay put');
+
 	await phone.reload();
+	assert.deepEqual(await groupNames(), ['Housing', 'Giving', 'Food', 'Saving up']);
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await row(phone, 'Coffee').getByText('archived').waitFor();
 	await phone.getByRole('button', { name: 'Reset the sample' }).click();

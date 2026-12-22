@@ -125,3 +125,35 @@ describe('transactions', () => {
 		expect(describeEdits(added, sample, [{ kind: 'delete-transaction', id: 'lunch' }])).toBe('Delete Taco Stand');
 	});
 });
+
+describe('moving', () => {
+	const order = (books: Books) => ({ groups: books.budget.groups.map(({ id }) => id), categories: books.budget.categories.map(({ id }) => id) });
+	const move = (list: 'groups' | 'categories', id: string, before: string | null): Edit => ({ kind: 'move', list, id, before });
+
+	test('puts a category before another one, or at the end', () => {
+		expect(order(after(move('categories', 'eating-out', 'groceries'))).categories).toEqual(['tithe', 'rent', 'utilities', 'eating-out', 'groceries', 'christmas', 'car-repairs']);
+		expect(order(after(move('categories', 'christmas', null))).categories).toEqual(['tithe', 'rent', 'utilities', 'groceries', 'eating-out', 'car-repairs', 'christmas']);
+	});
+
+	test('changes only the order of that list', () => {
+		const books = after(move('groups', 'saving', 'giving'));
+		expect(order(books)).toEqual({ ...order(sample), groups: ['saving', 'giving', 'housing', 'food'] });
+		expect(after(move('groups', 'saving', 'giving'), move('groups', 'saving', null))).toEqual(sample);
+	});
+
+	test('does nothing when another device deleted either one', () => {
+		expect(after(move('categories', 'gone', 'rent'), move('categories', 'rent', 'gone'))).toEqual(sample);
+	});
+
+	test('two devices moving different categories both get their move', () => {
+		expect(order(after(move('categories', 'eating-out', 'groceries'), move('categories', 'car-repairs', 'christmas'))).categories).toEqual([
+			'tithe',
+			'rent',
+			'utilities',
+			'eating-out',
+			'groceries',
+			'car-repairs',
+			'christmas',
+		]);
+	});
+});

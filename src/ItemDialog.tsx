@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react';
+import type { Movable } from './MoveBar.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
@@ -14,12 +15,14 @@ interface Props {
 	onEdit: (edit: Edit) => void;
 	/** Shows a category's or income source's transactions. */
 	onShow: (line: string) => void;
+	/** Starts moving the item up and down its list. */
+	onMove: (item: Movable) => void;
 	onClose: () => void;
 }
 
 const NOUN = { income: 'income', group: 'group', category: 'category' } as const;
 
-export function ItemDialog({ books, month, item, onEdit, onShow, onClose }: Props) {
+export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose }: Props) {
 	const { income, groups, categories } = books.budget;
 	const category = item.kind === 'category' ? categories.find(({ id }) => id === item.id) : undefined;
 	const existing = category ?? (item.kind === 'income' ? income : item.kind === 'group' ? groups : []).find(({ id }) => id === item.id);
@@ -55,10 +58,19 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onClose }: Prop
 	return (
 		<Sheet title={existing ? existing.name : `New ${NOUN[item.kind]}`} typing={!existing} onClose={onClose}>
 			<form onSubmit={submit}>
-				{existing && item.kind !== 'group' && (
-					<button type="button" onClick={() => onShow(existing.id)}>
-						See its transactions
-					</button>
+				{existing && (
+					<div className="choices">
+						{item.kind !== 'group' && (
+							<button type="button" onClick={() => onShow(existing.id)}>
+								See its transactions
+							</button>
+						)}
+						{!archived && (
+							<button type="button" onClick={() => onMove({ kind: item.kind, id: existing.id })}>
+								Move up or down
+							</button>
+						)}
+					</div>
 				)}
 				<label>
 					Name

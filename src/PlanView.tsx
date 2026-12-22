@@ -1,18 +1,23 @@
 import type { Item } from './ItemDialog.tsx';
 import { MoneyField } from './MoneyField.tsx';
+import type { Movable } from './MoveBar.tsx';
 import type { Edit } from './edits.ts';
 import type { MonthView } from './math.ts';
 import { formatShort } from './words.ts';
 
 interface Props {
 	view: MonthView;
+	/** The item being moved, if any. */
+	selected: Movable | null;
 	onEdit: (edit: Edit) => void;
 	onOpen: (item: Item) => void;
 }
 
 /** The month's plan: what comes in, and the job each dollar has. */
-export function PlanView({ view, onEdit, onOpen }: Props) {
+export function PlanView({ view, selected, onEdit, onOpen }: Props) {
 	const plan = (line: string) => (amount: number) => onEdit({ kind: 'plan', month: view.month, line, amount });
+
+	const current = (kind: Movable['kind'], id: string) => (selected?.kind === kind && selected.id === id ? true : undefined);
 
 	return (
 		<>
@@ -28,7 +33,7 @@ export function PlanView({ view, onEdit, onOpen }: Props) {
 					{view.income.map((line) => (
 						<tr key={line.id}>
 							<th scope="row">
-								<button type="button" onClick={() => onOpen({ kind: 'income', id: line.id })}>
+								<button type="button" aria-current={current('income', line.id)} onClick={() => onOpen({ kind: 'income', id: line.id })}>
 									{line.name}
 									{line.archived && <small>archived</small>}
 								</button>
@@ -52,7 +57,7 @@ export function PlanView({ view, onEdit, onOpen }: Props) {
 							<tr>
 								<th scope="col">
 									{group.id ? (
-										<button type="button" onClick={() => onOpen({ kind: 'group', id: group.id })}>
+										<button type="button" aria-current={current('group', group.id)} onClick={() => onOpen({ kind: 'group', id: group.id })}>
 											{group.name}
 										</button>
 									) : (
@@ -67,7 +72,7 @@ export function PlanView({ view, onEdit, onOpen }: Props) {
 							{group.categories.map((line) => (
 								<tr key={line.id}>
 									<th scope="row">
-										<button type="button" onClick={() => onOpen({ kind: 'category', id: line.id, group: group.id })}>
+										<button type="button" aria-current={current('category', line.id)} onClick={() => onOpen({ kind: 'category', id: line.id, group: group.id })}>
 											{line.name}
 											{line.archived ? <small>archived</small> : line.carriedIn !== null && <small>carries over</small>}
 										</button>

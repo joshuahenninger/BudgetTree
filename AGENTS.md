@@ -54,6 +54,7 @@ Money is a whole number of cents, so `$12.50` is `1250`. Dates look like `2026-1
 ```
 
 - `carryover` keeps a category's balance from month to month. `from` is the first month that counts, and `opening` is what was already saved before it. Without `carryover`, each month starts at zero.
+- The app shows income sources, groups, and the categories in a group in the order they have in this file.
 - `"archived": true` hides an income source or category from new months. Archive one that any month uses. Don't delete it.
 
 `months/2026-12.json`:

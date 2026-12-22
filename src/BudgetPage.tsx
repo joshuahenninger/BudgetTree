@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { BackupProblem, backupStatus } from './BackupStatus.tsx';
 import { type Item, ItemDialog } from './ItemDialog.tsx';
+import { type Movable, MoveBar } from './MoveBar.tsx';
 import { PlanView } from './PlanView.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
@@ -52,6 +53,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const [month, setMonth] = useState<Month>(() => thisMonth());
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const [notice, setNotice] = useState<Notice | null>(null);
+	const [moving, setMoving] = useState<Movable | null>(null);
 	const list = readTransactionsHash(useHash());
 
 	useEffect(() => {
@@ -67,6 +69,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const { edit } = keeper;
 	const close = () => setDialog(null);
 	const openItem = (item: Item) => setDialog({ kind: 'item', item });
+	const selected = list || waitingToStart ? null : moving;
 
 	function saveTransaction(id: string, transaction: Transaction) {
 		const change: Edit = { kind: 'transaction', id, transaction };
@@ -158,7 +161,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					</button>
 				</section>
 			) : (
-				<PlanView view={view} onEdit={edit} onOpen={openItem} />
+				<PlanView view={view} selected={selected} onEdit={edit} onOpen={(item) => (selected && item.id !== null ? setMoving({ kind: item.kind, id: item.id }) : openItem(item))} />
 			)}
 
 			{!list && archived.length > 0 && (
@@ -198,17 +201,21 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 						</p>
 					)}
 				</div>
-				<nav aria-label="Views">
-					<a href="#" aria-current={list ? undefined : 'page'}>
-						Budget
-					</a>
-					<button type="button" className="primary" aria-label="Add transaction" onClick={() => setDialog({ kind: 'transaction', id: null })}>
-						+ Add
-					</button>
-					<a href={transactionsHash()} aria-current={list ? 'page' : undefined}>
-						Transactions
-					</a>
-				</nav>
+				{selected ? (
+					<MoveBar view={view} item={selected} onEdit={edit} onDone={() => setMoving(null)} />
+				) : (
+					<nav aria-label="Views">
+						<a href="#" aria-current={list ? undefined : 'page'}>
+							Budget
+						</a>
+						<button type="button" className="primary" aria-label="Add transaction" onClick={() => setDialog({ kind: 'transaction', id: null })}>
+							+ Add
+						</button>
+						<a href={transactionsHash()} aria-current={list ? 'page' : undefined}>
+							Transactions
+						</a>
+					</nav>
+				)}
 			</div>
 
 			{dialog?.kind === 'item' && (
@@ -220,6 +227,10 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					onEdit={edit}
 					onShow={(line) => {
 						location.hash = transactionsHash(line);
+						close();
+					}}
+					onMove={(item) => {
+						setMoving(item);
 						close();
 					}}
 					onClose={close}
