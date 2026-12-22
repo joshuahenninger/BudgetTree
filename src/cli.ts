@@ -29,14 +29,15 @@ function table(title: string, headings: string[], rows: [string, ...string[]][])
 function summary(files: Record<string, string>, month: string): string {
 	const result = readBooks(files);
 	if ('issues' in result) throw new Error(`These files have mistakes:\n${result.issues.map(describeIssue).join('\n')}`);
-	const { started, carriedIn: unplanned, leftToBudget, income, groups } = viewMonth(result.books, month);
+	const { started, carriedIn: unplanned, leftToBudget, income, groups } = viewMonth(result.books, month, thisMonth());
 	const { format } = moneyIn(result.books.budget.currency, 'en-US');
+	const differs = income.some(({ planned, counted }) => counted !== planned);
 	const parts = [
 		`${monthName(month)}\nLeft to budget: ${format(leftToBudget)}${unplanned ? `, with ${format(unplanned)} from last month` : ''}`,
 		table(
 			'INCOME',
-			['Planned', 'Received'],
-			income.map(({ name, planned, received }) => [name, format(planned), format(received)]),
+			['Planned', 'Received', ...(differs ? ['Counted'] : [])],
+			income.map(({ name, planned, received, counted }) => [name, format(planned), format(received), ...(differs ? [format(counted)] : [])]),
 		),
 		...groups.map((group) => {
 			const moved = group.categories.some(({ movedBack }) => movedBack);

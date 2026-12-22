@@ -21,13 +21,14 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 
 ## How a month works
 
-- **Left to budget** is planned income minus everything planned for categories, plus anything you moved back and anything left to budget last month. The goal is $0. The app shows this number at the top of the budget at all times.
+- **Left to budget** is your income minus everything planned for categories, plus anything you moved back and anything left to budget last month. The goal is $0. The app shows this number at the top of the budget at all times.
 - **Left in a category** is last month's balance plus what you planned, minus what you spent, plus any refunds.
 - **Everything carries over.** Money left in a category stays there, and so does overspending. If you overspend by $13.00, next month has $13.00 less until you plan extra to cover it. There is nothing to turn on, and nothing you have to do when a month ends.
 - **Moving money back** is optional. To use what a category carried in for something else, move some or all of it back to your budget. That raises **Left to budget** this month, and you give the money another job.
 - **Money you saved before you started** goes on the category as an opening amount.
 - **Starting a month** copies the planned amounts from the month before. You then adjust them.
-- **Income received** is tracked against each income source. It does not change **Left to budget**. If a paycheck comes in different from the plan, you edit the plan, so the balances you carry over match the money you have.
+- **Income** counts as planned until the app knows better. If more comes in than you planned, the extra goes to **Left to budget** right away. If less comes in, the difference comes out when the month ends, because until then another paycheck may be on its way. To count it sooner, lower the planned amount. The app shows the difference under the income source, such as `$20.00 extra`.
+- **A month with no income entered** keeps its plan, so you can enter only what you spend.
 
 BudgetTree does not track account balances. It cannot tell you that planned income has not arrived yet, beyond showing planned and received side by side.
 

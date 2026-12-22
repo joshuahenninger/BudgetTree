@@ -78,6 +78,17 @@ test('summary says when left to budget includes money from last month', () => {
 	expect(run('summary', '2026-12').said).toContain('Left to budget: $50.00, with $50.00 from last month\n');
 });
 
+test('summary shows what an income source counts for when it differs from the plan', () => {
+	const file = join(folder, 'months/2026-12.json');
+	const december = JSON.parse(readFileSync(file, 'utf8'));
+	writeFileSync(file, JSON.stringify({ ...december, planned: { ...december.planned, paychecks: 330000 } }));
+	const { said } = run('summary', '2026-12');
+	expect(said).toContain('Left to budget: $0.00\n');
+	expect(said).toContain(`
+INCOME       Planned   Received    Counted
+Paychecks  $3,300.00  $3,400.00  $3,400.00`);
+});
+
 test('validate passes a good budget and fails a bad one', () => {
 	expect(run('validate')).toEqual({ code: 0, said: 'No mistakes in 3 files.' });
 	writeFileSync(join(folder, 'months', '2026-12.json'), '{ "planned": { "boat": 100 }, "transactions": {} }');

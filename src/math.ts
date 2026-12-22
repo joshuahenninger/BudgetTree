@@ -7,6 +7,8 @@ export interface IncomeView {
 	archived: boolean;
 	planned: Amount;
 	received: Amount;
+	/** What it adds to the budget this month, which is the plan until something else is known. */
+	counted: Amount;
 }
 
 export interface CategoryView {
@@ -29,7 +31,7 @@ export interface MonthView {
 	started: boolean;
 	/** What earlier months had left to budget. */
 	carriedIn: Amount;
-	/** Planned income that has no job yet, with what was carried in. */
+	/** Income that has no job yet, with what was carried in. */
 	leftToBudget: Amount;
 	income: IncomeView[];
 	groups: { id: string; name: string; categories: CategoryView[] }[];
@@ -44,8 +46,11 @@ function netSpending(file: MonthFile): Map<string, Amount> {
 	return net;
 }
 
-/** Works out every number for one month. */
-export function viewMonth({ budget, months }: Books, month: Month): MonthView {
+/**
+ * Works out every number for one month.
+ * @param now The month it is today. A month before it counts the income that came in instead of the plan.
+ */
+export function viewMonth({ budget, months }: Books, month: Month, now: Month): MonthView {
 	const ledger = Object.entries(months)
 		.filter(([each]) => each <= month)
 		.map(([each, { planned, movedBack = {} }]) => ({ month: each, planned, movedBack, net: netSpending(months[each]!) }));
@@ -61,8 +66,17 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 		return opened.opening + total(counted.map((entry) => (entry.planned[id] ?? 0) - (entry.movedBack[id] ?? 0) - (entry.net.get(id) ?? 0)));
 	}
 
-	const withoutJob = ({ planned, movedBack }: (typeof ledger)[number]) =>
-		total(budget.income.map(({ id }) => planned[id] ?? 0)) - total(budget.categories.map(({ id }) => (planned[id] ?? 0) - (movedBack[id] ?? 0)));
+	function countedFor(id: string, { month: each, planned, net }: (typeof ledger)[number]): Amount {
+		const plan = planned[id] ?? 0;
+		const received = 0 - (net.get(id) ?? 0);
+		// Until a month is over, less than the plan can mean that a paycheck is still on its way.
+		// A month with no income entered keeps its plan, for people who only enter what they spend.
+		const settled = each < now && budget.income.some((source) => net.has(source.id));
+		return settled ? received : Math.max(plan, received);
+	}
+
+	const withoutJob = (entry: (typeof ledger)[number]) =>
+		total(budget.income.map(({ id }) => countedFor(id, entry))) - total(budget.categories.map(({ id }) => (entry.planned[id] ?? 0) - (entry.movedBack[id] ?? 0)));
 	const carriedIn = total(earlier.map(withoutJob));
 
 	const categories = budget.categories.map((category) => {
@@ -73,7 +87,7 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 		const view: CategoryView = { id: category.id, name: category.name, archived: category.archived ?? false, planned, spent, carriedIn, movedBack, left: carriedIn - movedBack + planned - spent };
 		return { category, view };
 	});
-	const income = budget.income.map(({ id, name, archived = false }): IncomeView => ({ id, name, archived, planned: plannedFor(id), received: 0 - spentOn(id) }));
+	const income = budget.income.map(({ id, name, archived = false }): IncomeView => ({ id, name, archived, planned: plannedFor(id), received: 0 - spentOn(id), counted: current ? countedFor(id, current) : 0 }));
 
 	// An archived line still shows in a month where it holds money, so the visible numbers add up.
 	const shownIn = (inGroup: (group: string) => boolean) =>

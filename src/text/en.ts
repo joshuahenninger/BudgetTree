@@ -90,6 +90,8 @@ export const en = {
 		plannedFor: (name: string) => `Planned for ${name}`,
 		amountHelp: (example: string) => `Enter an amount, such as ${example}`,
 		archivedIncome: 'archived',
+		extra: (amount: string) => `${amount} extra`,
+		short: (amount: string) => `${amount} short`,
 		archivedCategory: 'archived',
 		carriedIn: (amount: string) => `${amount} carried in`,
 		movedBack: (amount: string) => `${amount} moved back`,

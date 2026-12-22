@@ -3,7 +3,7 @@ import type { Item } from './ItemDialog.tsx';
 import { MoneyField } from './MoneyField.tsx';
 import type { Movable } from './MoveBar.tsx';
 import type { Edit } from './edits.ts';
-import type { CategoryView, MonthView } from './math.ts';
+import type { CategoryView, IncomeView, MonthView } from './math.ts';
 import type { Money } from './money.ts';
 import { text } from './text.ts';
 
@@ -56,6 +56,12 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 		return carriedIn ? text.plan.carriedIn(money.format(carriedIn)) : null;
 	}
 
+	function incomeTag({ archived, planned, counted }: IncomeView): string | null {
+		if (archived) return text.plan.archivedIncome;
+		if (counted === planned) return null;
+		return counted > planned ? text.plan.extra(money.format(counted - planned)) : text.plan.short(money.format(planned - counted));
+	}
+
 	const categories = view.groups.flatMap((group) => group.categories);
 	const planned = widthOf([0, ...[...view.income, ...categories].map((line) => line.planned)].map(money.format));
 	const result = widthOf([...view.income.map((line) => line.received), ...categories.map((line) => line.left), 0].map(money.format));
@@ -78,7 +84,7 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 							<th scope="row">
 								<button type="button" aria-current={current('income', line.id)} onClick={() => onOpen({ kind: 'income', id: line.id })}>
 									{line.name}
-									{line.archived && <small>{text.plan.archivedIncome}</small>}
+									{incomeTag(line) && <small>{incomeTag(line)}</small>}
 								</button>
 							</th>
 							<td>

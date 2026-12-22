@@ -6,7 +6,7 @@ import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { suggestPayees } from './payees.ts';
 import { text } from './text.ts';
-import { today } from './words.ts';
+import { thisMonth, today } from './words.ts';
 
 interface Props {
 	books: Books;
@@ -35,7 +35,7 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 	const form = useRef<HTMLFormElement>(null);
 
 	const month = monthOfDay(date || today());
-	const view = viewMonth(applyEdit(books, { kind: 'start-month', month }), month);
+	const view = viewMonth(applyEdit(books, { kind: 'start-month', month }), month, thisMonth());
 	const offered = <T extends { id: string; archived: boolean }>(lines: T[]) => lines.filter((line) => !line.archived || line.id === existing?.line);
 	const income = type === 'received' ? offered(view.income) : [];
 	const groups = view.groups.map((group) => ({ ...group, categories: offered(group.categories) })).filter(({ categories }) => categories.length);

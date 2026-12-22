@@ -90,6 +90,8 @@ export const es: Text = {
 		plannedFor: (name) => `Planeado para ${name}`,
 		amountHelp: (example) => `Escribe un monto, como ${example}`,
 		archivedIncome: 'archivado',
+		extra: (amount) => `${amount} de más`,
+		short: (amount) => `${amount} de menos`,
 		archivedCategory: 'archivada',
 		carriedIn: (amount) => `de antes: ${amount}`,
 		movedBack: (amount) => `devuelto: ${amount}`,

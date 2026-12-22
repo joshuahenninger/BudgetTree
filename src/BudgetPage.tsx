@@ -38,14 +38,14 @@ const UNDO_MS = 12_000;
 function advice({ leftToBudget, income }: MonthView): string {
 	if (leftToBudget < 0) return text.budget.overIncome;
 	if (leftToBudget > 0) return text.budget.giveItAJob;
-	return income.some(({ planned }) => planned) ? text.budget.allHasAJob : text.budget.startWithIncome;
+	return income.some(({ counted }) => counted) ? text.budget.allHasAJob : text.budget.startWithIncome;
 }
 
 /** Says where the transaction's category or income source stands now, such as "Groceries: $146 left". */
 function standing(books: Books, { date, line }: Transaction, shown: Month): string {
 	const month = monthOfDay(date);
 	const money = moneyIn(books.budget.currency);
-	const { income, groups } = viewMonth(books, month);
+	const { income, groups } = viewMonth(books, month, thisMonth());
 	const source = income.find(({ id }) => id === line);
 	const category = groups.flatMap(({ categories }) => categories).find(({ id }) => id === line);
 	const { received, left, saved, inMonth } = text.notices;
@@ -71,7 +71,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	}, [notice]);
 
 	const money = moneyIn(books.budget.currency);
-	const view = viewMonth(books, month);
+	const view = viewMonth(books, month, thisMonth());
 	const source = planSource(books, month);
 	const waitingToStart = !view.started && source !== null;
 	const known = [thisMonth(), ...Object.keys(books.months)].sort();

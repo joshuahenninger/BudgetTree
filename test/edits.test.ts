@@ -13,7 +13,7 @@ describe('planning', () => {
 		const books = after({ kind: 'plan', month: '2026-12', line: 'groceries', amount: 65000 });
 		expect(books.months['2026-12']!.planned).toEqual({ ...sample.months['2026-12']!.planned, groceries: 65000 });
 		expect(books.months['2026-11']).toEqual(sample.months['2026-11']);
-		expect(viewMonth(books, '2026-12').leftToBudget).toBe(-5000);
+		expect(viewMonth(books, '2026-12', '2026-12').leftToBudget).toBe(-5000);
 	});
 
 	test('zero takes the amount out of the file', () => {
@@ -43,7 +43,7 @@ describe('categories', () => {
 
 	test('an amount already saved is what the category starts with, and can be taken away', () => {
 		const on = after({ kind: 'category', id: 'groceries', change: { carryover: { from: '2026-12', opening: 2500 } } });
-		expect(viewMonth(on, '2026-12').groups[2]!.categories[0]).toMatchObject({ carriedIn: 2500, left: 18900 });
+		expect(viewMonth(on, '2026-12', '2026-12').groups[2]!.categories[0]).toMatchObject({ carriedIn: 2500, left: 18900 });
 		expect(category(applyEdit(on, { kind: 'category', id: 'groceries', change: { carryover: null } }), 'groceries')).toEqual(category(sample, 'groceries'));
 	});
 
@@ -71,7 +71,7 @@ describe('transactions', () => {
 	const add: Edit = { kind: 'transaction', id: 'lunch', transaction: lunch };
 	const change = (fields: Partial<Transaction>, edited: string): Edit => ({ kind: 'transaction', id: 'lunch', transaction: { ...lunch, ...fields, edited } });
 	const placesOf = (books: Books, id: string) => Object.keys(books.months).filter((month) => books.months[month]!.transactions[id]);
-	const eatingOut = (books: Books) => viewMonth(books, '2026-12').groups[2]!.categories[1]!.left;
+	const eatingOut = (books: Books) => viewMonth(books, '2026-12', '2026-12').groups[2]!.categories[1]!.left;
 
 	test('adding one takes the money out of its category', () => {
 		expect(eatingOut(sample)).toBe(-1300);
@@ -128,18 +128,18 @@ describe('transactions', () => {
 
 describe('moving carryover money back to the budget', () => {
 	const move = (amount: number, month = '2026-12'): Edit => ({ kind: 'move-back', month, line: 'christmas', amount });
-	const christmas = (books: Books, month: string) => viewMonth(books, month).groups[3]!.categories.find(({ id }) => id === 'christmas');
+	const christmas = (books: Books, month: string) => viewMonth(books, month, month).groups[3]!.categories.find(({ id }) => id === 'christmas');
 
 	test('raises left to budget and lowers the category by the same amount', () => {
 		const january = after(move(36000, '2027-01'));
-		expect(viewMonth(january, '2027-01').leftToBudget).toBe(36000);
+		expect(viewMonth(january, '2027-01', '2027-01').leftToBudget).toBe(36000);
 		expect(christmas(january, '2027-01')).toMatchObject({ carriedIn: 36000, movedBack: 36000, planned: 10000, left: 10000 });
 		expect(describeEdits(sample, january, [move(36000, '2027-01')])).toBe('Move $360.00 from Christmas back to the budget in January 2027');
 	});
 
 	test('happens once, so the next month copies the plan and carries what is left', () => {
 		const february = after(move(36000, '2027-01'), { kind: 'start-month', month: '2027-02' });
-		expect(viewMonth(february, '2027-02')).toMatchObject({ carriedIn: 36000, leftToBudget: 36000 });
+		expect(viewMonth(february, '2027-02', '2027-02')).toMatchObject({ carriedIn: 36000, leftToBudget: 36000 });
 		expect(christmas(february, '2027-02')).toMatchObject({ carriedIn: 10000, movedBack: 0, planned: 10000, left: 20000 });
 	});
 

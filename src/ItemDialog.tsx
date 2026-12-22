@@ -6,7 +6,7 @@ import type { Books, Month } from './files.ts';
 import { mostToMoveBack, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { text } from './text.ts';
-import { monthName } from './words.ts';
+import { monthName, thisMonth } from './words.ts';
 
 /** What the dialog is for. A null id adds a new one. */
 export type Item = { kind: 'income'; id: string | null } | { kind: 'group'; id: string | null } | { kind: 'category'; id: string | null; group: string };
@@ -40,7 +40,7 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 	const firstMonth = [month, ...(category ? Object.keys(books.months) : [])].sort()[0]!;
 	const openingFrom = category?.carryover?.from ?? firstMonth;
 
-	const line = viewMonth(books, month)
+	const line = viewMonth(books, month, thisMonth())
 		.groups.flatMap(({ categories: lines }) => lines)
 		.find(({ id }) => id === category?.id);
 	const movedBefore = line?.movedBack ?? 0;

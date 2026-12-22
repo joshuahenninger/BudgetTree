@@ -24,12 +24,12 @@ function month(name: string, planned: Record<string, Amount>, ...entries: Entry[
 }
 
 const categoriesOf = (view: MonthView) => view.groups.flatMap((group) => group.categories);
-const leftIn = (books: Books, name: string, id: string) => categoriesOf(viewMonth(books, name)).find((category) => category.id === id)?.left;
+const leftIn = (books: Books, name: string, id: string) => categoriesOf(viewMonth(books, name, name)).find((category) => category.id === id)?.left;
 
 test('the sample month matches the example in the spec', () => {
-	const view = viewMonth(sampleBooks('2026-12'), '2026-12');
+	const view = viewMonth(sampleBooks('2026-12'), '2026-12', '2026-12');
 	expect(view.leftToBudget).toBe(0);
-	expect(view.income).toEqual([{ id: 'paychecks', name: 'Paychecks', archived: false, planned: 340000, received: 340000 }]);
+	expect(view.income).toEqual([{ id: 'paychecks', name: 'Paychecks', archived: false, planned: 340000, received: 340000, counted: 340000 }]);
 	expect(categoriesOf(view).map(({ name, planned, left }) => [name, planned, left])).toEqual([
 		['Tithe', 52000, 0],
 		['Rent', 165000, 0],
@@ -43,22 +43,53 @@ test('the sample month matches the example in the spec', () => {
 
 describe('left to budget', () => {
 	test('is planned income less planned categories', () => {
-		expect(viewMonth({ budget, months: month('2026-12', { pay: 100000, food: 60000, gifts: 15000 }) }, '2026-12').leftToBudget).toBe(25000);
+		expect(viewMonth({ budget, months: month('2026-12', { pay: 100000, food: 60000, gifts: 15000 }) }, '2026-12', '2026-12').leftToBudget).toBe(25000);
 	});
 
 	test('goes below zero when too much is planned', () => {
-		expect(viewMonth({ budget, months: month('2026-12', { pay: 50000, food: 60000 }) }, '2026-12').leftToBudget).toBe(-10000);
+		expect(viewMonth({ budget, months: month('2026-12', { pay: 50000, food: 60000 }) }, '2026-12', '2026-12').leftToBudget).toBe(-10000);
 	});
 
-	test('ignores what was received and spent', () => {
-		const months = month('2026-12', { pay: 100000, food: 100000 }, ['received', 120000, 'pay'], ['spent', 30000, 'food']);
-		expect(viewMonth({ budget, months }, '2026-12').leftToBudget).toBe(0);
+	test('ignores what was spent and refunded', () => {
+		const months = month('2026-12', { pay: 100000, food: 100000 }, ['received', 1000, 'food'], ['spent', 30000, 'food']);
+		expect(viewMonth({ budget, months }, '2026-12', '2026-12').leftToBudget).toBe(0);
 	});
 
 	test('carries what had no job, and what was planned past the income', () => {
 		const months = { ...month('2026-10', { pay: 100000, food: 60000 }), ...month('2026-11', { pay: 100000, food: 60000 }), ...month('2026-12', { pay: 100000, food: 100000 }) };
-		expect(viewMonth({ budget, months }, '2026-12')).toMatchObject({ carriedIn: 80000, leftToBudget: 80000 });
-		expect(viewMonth({ budget, months: { ...months, ...month('2026-10', { pay: 50000, food: 60000 }) } }, '2026-11')).toMatchObject({ carriedIn: -10000, leftToBudget: 30000 });
+		expect(viewMonth({ budget, months }, '2026-12', '2026-12')).toMatchObject({ carriedIn: 80000, leftToBudget: 80000 });
+		expect(viewMonth({ budget, months: { ...months, ...month('2026-10', { pay: 50000, food: 60000 }) } }, '2026-11', '2026-11')).toMatchObject({ carriedIn: -10000, leftToBudget: 30000 });
+	});
+});
+
+describe('income that differs from the plan', () => {
+	const two: Budget = { ...budget, income: [...budget.income, { id: 'side', name: 'Side job' }] };
+	const planned = { pay: 100000, side: 20000, food: 120000 };
+	const left = (now: string, ...entries: Entry[]) => viewMonth({ budget: two, months: month('2026-12', planned, ...entries) }, '2026-12', now).leftToBudget;
+
+	test('extra counts as soon as it is entered', () => {
+		expect(left('2026-12', ['received', 60000, 'pay'], ['received', 55000, 'pay'])).toBe(15000);
+		expect(left('2027-01', ['received', 115000, 'pay'], ['received', 20000, 'side'])).toBe(15000);
+	});
+
+	test('less than the plan counts only when the month is over', () => {
+		const short: Entry[] = [['received', 90000, 'pay'], ['received', 20000, 'side']];
+		expect(left('2026-12', ...short)).toBe(0);
+		expect(left('2027-01', ...short)).toBe(-10000);
+	});
+
+	test('income that never came is not counted after the month', () => {
+		expect(left('2027-01', ['received', 100000, 'pay'])).toBe(-20000);
+	});
+
+	test('a month with no income entered keeps its plan', () => {
+		expect(left('2027-01', ['spent', 5000, 'food'], ['received', 1000, 'food'])).toBe(0);
+	});
+
+	test('the difference carries to the next month, but not before the month is over', () => {
+		const months = { ...month('2026-12', planned, ['received', 90000, 'pay'], ['received', 20000, 'side']), ...month('2027-01', planned) };
+		expect(viewMonth({ budget: two, months }, '2027-01', '2026-12')).toMatchObject({ carriedIn: 0, leftToBudget: 0 });
+		expect(viewMonth({ budget: two, months }, '2027-01', '2027-01')).toMatchObject({ carriedIn: -10000, leftToBudget: -10000 });
 	});
 });
 
@@ -104,7 +135,7 @@ describe('from month to month', () => {
 
 	test('later months never change an earlier one', () => {
 		const later = { ...months, ...month('2027-01', { gifts: 50000 }, ['spent', 99999, 'gifts']) };
-		expect(viewMonth({ budget, months: later }, '2026-12')).toEqual(viewMonth({ budget, months }, '2026-12'));
+		expect(viewMonth({ budget, months: later }, '2026-12', '2026-12')).toEqual(viewMonth({ budget, months }, '2026-12', '2026-12'));
 	});
 });
 
@@ -130,13 +161,13 @@ describe('starting a month', () => {
 
 	test('a first month starts empty', () => {
 		expect(startMonth({ budget, months: {} }, '2026-12')).toEqual({ planned: {}, transactions: {} });
-		expect(viewMonth({ budget, months: {} }, '2026-12')).toMatchObject({ started: false, leftToBudget: 0 });
+		expect(viewMonth({ budget, months: {} }, '2026-12', '2026-12')).toMatchObject({ started: false, leftToBudget: 0 });
 	});
 });
 
 describe('what a month shows', () => {
 	const archived: Budget = { ...budget, categories: [{ id: 'food', name: 'Groceries', group: 'all' }, { id: 'pet', name: 'Pet', group: 'all', archived: true }] };
-	const shown = (books: Books, name: string) => categoriesOf(viewMonth(books, name)).map((category) => category.name);
+	const shown = (books: Books, name: string) => categoriesOf(viewMonth(books, name, name)).map((category) => category.name);
 
 	test('an archived category shows only in months where it holds money', () => {
 		const december = month('2026-12', { food: 100 });
@@ -149,7 +180,7 @@ describe('what a month shows', () => {
 
 	test('a category whose group is gone still shows', () => {
 		const books = { budget: { ...budget, groups: [] }, months: month('2026-12', { food: 100 }) };
-		expect(viewMonth(books, '2026-12').groups.map((group) => group.name)).toEqual(['Other']);
+		expect(viewMonth(books, '2026-12', '2026-12').groups.map((group) => group.name)).toEqual(['Other']);
 		expect(shown(books, '2026-12')).toEqual(['Groceries', 'Christmas']);
 	});
 });

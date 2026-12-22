@@ -263,7 +263,9 @@ try {
 	await phone.getByText('Received', { exact: true }).last().click();
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await phone.getByText('Paychecks: $3,420.00 received').waitFor();
-	console.log("ok: money can't be spent from an income source, and can be received into one");
+	await leftToBudget(phone, '$20.00');
+	assert.match(await row(phone, 'Paychecks').innerText(), /\$20\.00 extra\s+\$3,420\.00$/);
+	console.log("ok: money can't be spent from an income source, and extra income is left to budget");
 
 	await phone.getByRole('link', { name: 'Privacy' }).click();
 	await phone.getByText('BudgetTree has no server').waitFor();
