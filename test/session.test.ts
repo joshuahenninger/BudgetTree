@@ -91,6 +91,14 @@ describe('saving', () => {
 	});
 });
 
+test("a save that this app couldn't open again is refused, and GitHub keeps the last good copy", async () => {
+	const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
+	const access = await checkAccess(use(github));
+	const opened = await githubHome(access).open();
+	await expect(githubHome(access).save(opened, rename(opened.books, 'groc', '  '), 'Rename')).rejects.toMatchObject({ kind: 'bad-file' });
+	expect(github.files['budget.json']).toBe(BUDGET);
+});
+
 describe('failures', () => {
 	test.each([
 		['an expired key', () => new Response('{}', { status: 401 }), 'bad-key'],

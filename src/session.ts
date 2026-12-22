@@ -19,6 +19,9 @@ export interface BudgetHome {
 	save(opened: OpenBudget, books: Books, message: string): Promise<OpenBudget>;
 }
 
+/** Stops a save that would leave files this app can't open again. */
+const refuseUnreadable = (books: Books) => void openBooks(changedFiles(null, books));
+
 const HARMLESS_FILES = /^(readme|license|agents|claude)(\.\w+)?$|^\.git(ignore|attributes)$/i;
 
 /**
@@ -36,6 +39,7 @@ export function githubHome(access: RepoAccess): BudgetHome {
 			return { books, head: await commitFiles(access, head, changedFiles(null, books), 'Start the budget') };
 		},
 		async save(opened, books, message) {
+			refuseUnreadable(books);
 			const files = changedFiles(opened.books, books);
 			if (!Object.keys(files).length) return { ...opened, books };
 			return { books, head: await commitFiles(access, opened.head, files, message) };
@@ -50,6 +54,7 @@ export const sampleHome: BudgetHome = {
 		return { books: files ? openBooks(files) : sampleBooks(), head: null };
 	},
 	async save({ head }, books) {
+		refuseUnreadable(books);
 		await saveSample(changedFiles(null, books));
 		return { books, head };
 	},
