@@ -8,6 +8,8 @@ const POLICY = [
 	"script-src 'self'",
 	"style-src 'self'",
 	"img-src 'self'",
+	"manifest-src 'self'",
+	"worker-src 'self'",
 	"connect-src 'self' https://api.github.com",
 	"base-uri 'none'",
 	"form-action 'none'",
