@@ -115,6 +115,7 @@ button:disabled {
 
 .actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.75rem;
 }
 
@@ -320,11 +321,11 @@ thead th:first-child {
 }
 
 th:nth-child(2) {
-	width: max(6.75rem, var(--planned) + 1.4rem);
+	width: max(6.25rem, var(--planned) + 1.4rem);
 }
 
 th:nth-child(3) {
-	width: max(6.5rem, var(--result) + 1.1rem);
+	width: max(5.5rem, var(--result) + 1.1rem);
 }
 
 thead th + th,
@@ -421,11 +422,11 @@ input.money {
 	}
 
 	th:nth-child(2) {
-		width: max(6.25rem, var(--planned) + 1rem);
+		width: max(5.75rem, var(--planned) + 1rem);
 	}
 
 	th:nth-child(3) {
-		width: max(5.5rem, var(--result) * 0.875 + 0.8rem);
+		width: max(5rem, var(--result) * 0.875 + 0.8rem);
 	}
 
 	tbody th button {
@@ -439,6 +440,10 @@ input.money {
 
 	input.money {
 		padding: 0 0.4rem;
+	}
+
+	.actions button {
+		padding: 0 0.8rem;
 	}
 }
 
@@ -653,6 +658,20 @@ footer {
 	background: var(--accent-back);
 }
 
+@media (max-width: 22rem) {
+	.dock nav {
+		padding-inline: 0.5rem;
+	}
+
+	.dock a {
+		font-size: 0.875rem;
+	}
+
+	.dock .primary {
+		padding: 0 0.8rem;
+	}
+}
+
 @media (min-width: 40rem) {
 	.dock {
 		bottom: 1rem;
@@ -848,7 +867,7 @@ legend {
 
 .pair {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
 	gap: 0.75rem;
 }
 

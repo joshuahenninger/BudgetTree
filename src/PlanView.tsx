@@ -28,8 +28,8 @@ const widthOf = (amounts: string[]) =>
  * The sizes are the ones in styles.css, first for the smallest phones and then for the rest.
  */
 function tooNarrow(planned: number, result: number): string {
-	const smallest = Math.max(6.25, planned + 1) + Math.max(5.5, result * 0.875 + 0.8) + 7.3;
-	const others = Math.max(6.75, planned + 1.4) + Math.max(6.5, result + 1.1) + 8.2;
+	const smallest = Math.max(5.75, planned + 1) + Math.max(5, result * 0.875 + 0.8) + 7.3;
+	const others = Math.max(6.25, planned + 1.4) + Math.max(5.5, result + 1.1) + 8.2;
 	return `(max-width: ${smallest}rem), (min-width: 22.01rem) and (max-width: ${others}rem)`;
 }
 
