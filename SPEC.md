@@ -57,7 +57,7 @@ This is the home screen. It shows one month.
   Christmas          carries over    $100         $360
   Car repairs        carries over    $150         $600
 
-                                            ( + Add )
+      Budget            ( + Add )          Transactions
 ```
 
 Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, or turn on carryover.
@@ -75,7 +75,7 @@ A switch changes **Spent** to **Received**, for income and refunds.
 
 ### Transactions
 
-This is the month's list, newest first, with a search box. Tap one to edit or delete it. Deleting offers **Undo**.
+This is the month's list, newest first, with a search box that finds a payee, note, category, device, or amount. Each one shows the device that entered it. Tap one to edit or delete it. Deleting offers **Undo**.
 
 ### Sample budget
 

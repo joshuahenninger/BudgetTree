@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import type { Books, Day, Month, Transaction } from './files.ts';
+import { transactionsHash } from './route.ts';
+import { dayName, formatMoney, formatShort, monthName } from './words.ts';
+
+interface Props {
+	books: Books;
+	month: Month;
+	/** Shows only this income source's or category's transactions. */
+	line: string | undefined;
+	onOpen: (id: string) => void;
+}
+
+/** The month's transactions, newest first, by day. */
+function byDay(entries: [string, Transaction][]): Map<Day, [string, Transaction][]> {
+	const days = new Map<Day, [string, Transaction][]>();
+	// The file lists them in the order they were added, and a sort keeps that order within a day.
+	for (const entry of entries.reverse().sort(([, a], [, b]) => b.date.localeCompare(a.date))) {
+		const day = entry[1].date;
+		days.set(day, [...(days.get(day) ?? []), entry]);
+	}
+	return days;
+}
+
+export function TransactionsView({ books, month, line, onOpen }: Props) {
+	const [search, setSearch] = useState('');
+	const names = new Map([...books.budget.income, ...books.budget.categories].map(({ id, name }) => [id, name]));
+	const nameOf = (id: string) => names.get(id) ?? 'No category';
+
+	const all = Object.entries(books.months[month]?.transactions ?? {}).filter(([, each]) => line === undefined || each.line === line);
+	const wanted = search.trim().toLowerCase();
+	const found = all.filter(([, { payee, note, line: id, by, amount }]) => {
+		const money = formatMoney(amount);
+		return [payee, note, nameOf(id), by, money, money.replaceAll(',', '')].join('\n').toLowerCase().includes(wanted);
+	});
+
+	return (
+		<section className="transactions" aria-label="Transactions">
+			{line !== undefined && (
+				<p className="filter">
+					<span>
+						Only <strong>{nameOf(line)}</strong>
+					</span>
+					<a href={transactionsHash()}>Show all</a>
+				</p>
+			)}
+			<input type="search" aria-label="Search this month" placeholder={`Search ${monthName(month)}`} value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
+			{found.length === 0 && (
+				<p className="quiet empty">
+					{all.length ? `Nothing in ${monthName(month)} matches.` : `No ${line === undefined ? '' : `${nameOf(line)} `}transactions in ${monthName(month)} yet.`}
+				</p>
+			)}
+			{[...byDay(found)].map(([day, entries]) => (
+				<section key={day}>
+					<h3>{dayName(day)}</h3>
+					<ul>
+						{entries.map(([id, { type, amount, payee, note, line: lineId, by }]) => (
+							<li key={id}>
+								<button type="button" onClick={() => onOpen(id)}>
+									<span>
+										{payee}
+										<small>
+											<span className={names.has(lineId) ? undefined : 'over'}>{nameOf(lineId)}</span> · {by}
+										</small>
+										{note && <small>{note}</small>}
+									</span>
+									<span className={type}>{type === 'received' ? `+${formatShort(amount)}` : formatShort(amount)}</span>
+								</button>
+							</li>
+						))}
+					</ul>
+				</section>
+			))}
+		</section>
+	);
+}

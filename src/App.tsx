@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { BudgetPage } from './BudgetPage.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
 import { type Problem, asProblem } from './problem.ts';
+import { useHash } from './route.ts';
 import { type OpenBudget, githubHome, sampleHome } from './session.ts';
 import { type Connection, forgetConnection, forgetSample, loadConnection } from './storage.ts';
 
@@ -11,16 +12,11 @@ type Screen =
 	| { kind: 'budget'; connection: Connection | null; opened: OpenBudget }
 	| { kind: 'blocked'; connection: Connection | null; problem: Problem };
 
-function onHashChange(listener: () => void) {
-	addEventListener('hashchange', listener);
-	return () => removeEventListener('hashchange', listener);
-}
-
 const homeOf = (connection: Connection | null) => (connection ? githubHome(connection) : sampleHome);
 
 export function App() {
 	const [screen, setScreen] = useState<Screen>({ kind: 'opening' });
-	const atConnect = useSyncExternalStore(onHashChange, () => location.hash === '#connect');
+	const hash = useHash();
 
 	const open = useCallback(async () => {
 		setScreen({ kind: 'opening' });
@@ -38,7 +34,7 @@ export function App() {
 
 	useEffect(() => {
 		scrollTo(0, 0);
-	}, [atConnect]);
+	}, [hash]);
 
 	async function disconnect() {
 		if (!confirm('Disconnect this device? Your budget stays on GitHub. You will need a new key to connect again.')) return;
@@ -64,7 +60,7 @@ export function App() {
 		);
 
 	const { connection } = screen;
-	if (!connection && atConnect) return <ConnectPage onConnected={connected} />;
+	if (!connection && hash === '#connect') return <ConnectPage onConnected={connected} />;
 
 	const leave = connection ? { label: 'Disconnect', run: disconnect } : { label: 'Reset the sample', run: resetSample };
 

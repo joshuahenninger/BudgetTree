@@ -1,4 +1,5 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
+import { Sheet } from './Sheet.tsx';
 import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
 import { formatShort, monthName, parseMoney } from './words.ts';
@@ -11,18 +12,19 @@ interface Props {
 	month: Month;
 	item: Item;
 	onEdit: (edit: Edit) => void;
+	/** Shows a category's or income source's transactions. */
+	onShow: (line: string) => void;
 	onClose: () => void;
 }
 
 const NOUN = { income: 'income', group: 'group', category: 'category' } as const;
 
-export function ItemDialog({ books, month, item, onEdit, onClose }: Props) {
+export function ItemDialog({ books, month, item, onEdit, onShow, onClose }: Props) {
 	const { income, groups, categories } = books.budget;
 	const category = item.kind === 'category' ? categories.find(({ id }) => id === item.id) : undefined;
 	const existing = category ?? (item.kind === 'income' ? income : item.kind === 'group' ? groups : []).find(({ id }) => id === item.id);
 	const archived = existing !== undefined && 'archived' in existing && existing.archived === true;
 
-	const dialog = useRef<HTMLDialogElement>(null);
 	const [name, setName] = useState(existing?.name ?? '');
 	const [group, setGroup] = useState(category?.group ?? (item.kind === 'category' ? item.group : ''));
 	const [carries, setCarries] = useState(category?.carryover !== undefined);
@@ -30,21 +32,14 @@ export function ItemDialog({ books, month, item, onEdit, onClose }: Props) {
 	const openingAmount = parseMoney(opening);
 	const carryFrom = category?.carryover?.from ?? month;
 
-	const title = useRef<HTMLHeadingElement>(null);
-
-	useEffect(() => {
-		dialog.current?.showModal();
-		// A focused text field opens a phone's keyboard, so only a new item starts in one.
-		if (existing) title.current?.focus();
-	}, []);
-
-	function finish(edit?: Edit) {
-		if (edit) onEdit(edit);
-		dialog.current?.close();
+	function finish(edit: Edit) {
+		onEdit(edit);
+		onClose();
 	}
 
 	function submit(event: FormEvent) {
 		event.preventDefault();
+		if (!name.trim()) return;
 		const id = existing?.id ?? newId();
 		const renamed = name.trim() === existing?.name ? {} : { name: name.trim() };
 		if (item.kind !== 'category') return finish({ kind: item.kind, id, change: renamed });
@@ -58,12 +53,16 @@ export function ItemDialog({ books, month, item, onEdit, onClose }: Props) {
 	const inUse = existing !== undefined && (hasHistory(books, existing.id) || categories.some((each) => each.group === existing.id));
 
 	return (
-		<dialog ref={dialog} onClose={onClose} aria-labelledby="item-title">
+		<Sheet title={existing ? existing.name : `New ${NOUN[item.kind]}`} typing={!existing} onClose={onClose}>
 			<form onSubmit={submit}>
-				<h2 id="item-title" ref={title} tabIndex={existing ? -1 : undefined}>{existing ? existing.name : `New ${NOUN[item.kind]}`}</h2>
+				{existing && item.kind !== 'group' && (
+					<button type="button" onClick={() => onShow(existing.id)}>
+						See its transactions
+					</button>
+				)}
 				<label>
 					Name
-					<input name="name" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} autoComplete="off" required />
+					<input name="name" value={name} onChange={(event) => setName(event.currentTarget.value)} maxLength={60} autoComplete="off" pattern=".*\S.*" required />
 				</label>
 
 				{item.kind === 'category' && (
@@ -106,7 +105,7 @@ export function ItemDialog({ books, month, item, onEdit, onClose }: Props) {
 					<button type="submit" className="primary">
 						{existing ? 'Save' : 'Add'}
 					</button>
-					<button type="button" onClick={() => finish()}>
+					<button type="button" onClick={onClose}>
 						Cancel
 					</button>
 					{existing && !inUse && (
@@ -123,6 +122,6 @@ export function ItemDialog({ books, month, item, onEdit, onClose }: Props) {
 				{existing && inUse && !archived && item.kind !== 'group' && <p className="quiet">Archiving hides it from new months. Months that used it don't change.</p>}
 				{existing && inUse && item.kind === 'group' && <p className="quiet">To delete this group, move its categories to another one first.</p>}
 			</form>
-		</dialog>
+		</Sheet>
 	);
 }
