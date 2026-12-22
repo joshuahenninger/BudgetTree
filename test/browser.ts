@@ -1,10 +1,16 @@
 // Drives the built app in Chrome against the in-memory GitHub. Run `npm run build` first.
 import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type BrowserContext, type Page, chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { FakeGitHub } from './fakeGitHub.ts';
 
-const server = await preview({ preview: { port: 0 } });
+// A copy, because one check publishes a new version over it.
+const site = mkdtempSync(join(tmpdir(), 'budgettree-site-'));
+cpSync('dist', site, { recursive: true });
+const server = await preview({ build: { outDir: site }, preview: { port: 0 } });
 const app = server.resolvedUrls?.local[0];
 assert.ok(app);
 const browser = await chromium.launch({ channel: 'chrome' });
@@ -39,6 +45,7 @@ async function openDevice(): Promise<Page> {
 async function openTab(context: BrowserContext): Promise<Page> {
 	const page = await context.newPage();
 	page.on('pageerror', (error) => crashes.push(error.message));
+	page.on('console', (message) => message.text().includes('Content Security Policy') && crashes.push(message.text()));
 	await page.goto(app!);
 	return page;
 }
@@ -191,6 +198,9 @@ try {
 	await phone.getByText('Paychecks: $3,420 received').waitFor();
 	console.log("ok: money can't be spent from an income source, and can be received into one");
 
+	await phone.getByRole('link', { name: 'Privacy' }).click();
+	await phone.getByText('BudgetTree has no server').waitFor();
+	await phone.goBack();
 	await phone.getByRole('link', { name: 'Start your own budget' }).click();
 	await phone.getByLabel('Your key').waitFor();
 	await phone.goBack();
@@ -287,6 +297,45 @@ try {
 	assert.equal(saved('Expired Key'), true);
 	console.log('ok: a new key keeps the changes that were waiting for it');
 
+	await reopened.getByRole('link', { name: 'Settings' }).click();
+	await reopened.getByLabel('Device name').fill("Sam's phone");
+	await reopened.getByRole('button', { name: 'Save' }).click();
+	await reopened.getByRole('link', { name: 'Back to your budget' }).click();
+	await buy(reopened, '8', 'Renamed');
+	await reopened.getByRole('link', { name: 'Settings' }).click();
+	await reopened.getByText('Saved to GitHub').waitFor();
+	assert.match(Object.values(github.files).join(), /"payee": "Renamed",\s+"by": "Sam's phone"/);
+	console.log("ok: settings rename the device, and a backup that is waiting still runs there");
+
+	await reopened.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
+	noSignal.add(reopened.context());
+	await reopened.context().setOffline(true);
+	await reopened.goto(app);
+	await reopened.getByRole('link', { name: 'Transactions' }).click();
+	await reopened.getByRole('button', { name: 'Renamed' }).waitFor();
+	await buy(reopened, '9', 'No Signal');
+	await reopened.getByText('Offline. Saved on this device').waitFor();
+	noSignal.delete(reopened.context());
+	await reopened.context().setOffline(false);
+	await reopened.getByText('Saved to GitHub').waitFor();
+	assert.equal(saved('No Signal'), true);
+	console.log('ok: the app opens with no signal, and backs up when the signal returns');
+
+	const [script = ''] = readdirSync(join(site, 'assets')).filter((name) => name.endsWith('.js'));
+	writeFileSync(join(site, 'assets', 'index-new.js'), `${readFileSync(join(site, 'assets', script), 'utf8')};document.title = 'New version';`);
+	rmSync(join(site, 'assets', script));
+	writeFileSync(join(site, 'index.html'), readFileSync(join(site, 'index.html'), 'utf8').replace(script, 'index-new.js'));
+	for (const offline of [false, true]) {
+		await reopened.context().setOffline(offline);
+		await reopened.goto(app);
+		await reopened.getByRole('link', { name: 'Settings' }).waitFor();
+		assert.equal(await reopened.title(), 'New version');
+	}
+	await reopened.context().setOffline(false);
+	assert.equal(await reopened.evaluate(async (old) => (await (await caches.open('budgettree-page')).keys()).some(({ url }) => url.endsWith(old)), script), false);
+	console.log('ok: a new version shows on the next visit, stays for offline use, and replaces the old one');
+
+	await reopened.getByRole('link', { name: 'Settings' }).click();
 	reopened.on('dialog', (dialog) => void dialog.accept());
 	await reopened.getByRole('button', { name: 'Disconnect' }).click();
 	await reopened.getByText('This is a sample budget.').waitFor();
@@ -297,4 +346,5 @@ try {
 } finally {
 	await browser.close();
 	await server.close();
+	rmSync(site, { recursive: true });
 }

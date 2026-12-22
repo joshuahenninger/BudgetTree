@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BudgetPage } from './BudgetPage.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
+import { PrivacyPage } from './PrivacyPage.tsx';
+import { SettingsPage } from './SettingsPage.tsx';
 import { BudgetKeeper } from './keeper.ts';
 import { type Problem, asProblem, needsNewKey } from './problem.ts';
 import { useHash } from './route.ts';
 import { githubHome, sampleHome } from './session.ts';
 import { browserShelf, memoryShelf } from './shelf.ts';
-import { type Connection, forgetConnection, forgetSample, loadConnection, onConnectionChange } from './storage.ts';
+import { type Connection, forgetConnection, forgetSample, loadConnection, onConnectionChange, saveConnection } from './storage.ts';
 
 /** A null connection means this device shows the sample. */
 type Screen =
@@ -20,9 +22,28 @@ const BACKUP_DELAY_MS = 5_000;
 const openKeeper = (connection: Connection | null) =>
 	connection ? BudgetKeeper.open(githubHome(connection), browserShelf(connection.repo), BACKUP_DELAY_MS) : BudgetKeeper.open(sampleHome, memoryShelf(), 0);
 
+/** Keeps the budget backed up while the page is open, when it is put away, and when it is opened again. */
+function useBackups(keeper: BudgetKeeper | null) {
+	useEffect(() => {
+		if (!keeper) return;
+		const stop = keeper.start();
+		const onVisibility = () => {
+			if (!document.hidden || keeper.getState().waiting) void keeper.sync();
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		addEventListener('online', keeper.sync);
+		return () => {
+			stop();
+			document.removeEventListener('visibilitychange', onVisibility);
+			removeEventListener('online', keeper.sync);
+		};
+	}, [keeper]);
+}
+
 export function App() {
 	const [screen, setScreen] = useState<Screen>({ kind: 'opening' });
 	const hash = useHash();
+	useBackups(screen.kind === 'budget' ? screen.keeper : null);
 
 	const open = useCallback(async () => {
 		setScreen({ kind: 'opening' });
@@ -62,6 +83,8 @@ export function App() {
 		void open();
 	}
 
+	if (hash === '#privacy') return <PrivacyPage />;
+
 	if (screen.kind === 'opening')
 		return (
 			<main className="center" aria-busy="true">
@@ -72,7 +95,6 @@ export function App() {
 	const { connection } = screen;
 	if (hash === '#connect') return <ConnectPage connection={connection} onConnected={connected} />;
 
-	const leave = connection ? { label: 'Disconnect', run: disconnect } : { label: 'Reset the sample', run: resetSample };
 
 	if (screen.kind === 'blocked')
 		return (
@@ -88,12 +110,21 @@ export function App() {
 							Use a new key
 						</a>
 					)}
-					<button type="button" onClick={leave.run}>
-						{leave.label}
+					<button type="button" onClick={connection ? disconnect : resetSample}>
+						{connection ? 'Disconnect' : 'Reset the sample'}
 					</button>
 				</div>
 			</main>
 		);
 
-	return <BudgetPage key={connection?.repo ?? 'sample'} connection={connection} keeper={screen.keeper} leave={leave} />;
+	const { keeper } = screen;
+	if (connection && hash === '#settings') {
+		const rename = async (device: string) => {
+			const renamed = { ...connection, device };
+			await saveConnection(renamed);
+			setScreen({ kind: 'budget', connection: renamed, keeper });
+		};
+		return <SettingsPage connection={connection} keeper={keeper} onRename={rename} onDisconnect={disconnect} />;
+	}
+	return <BudgetPage connection={connection} keeper={keeper} onReset={resetSample} />;
 }

@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
 import { githubHome } from './session.ts';
-import { NEW_REPO_LINK, guessDeviceName, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
+import { NEW_REPO_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
 import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
 
@@ -56,6 +56,13 @@ export function ConnectPage({ connection, onConnected }: Props) {
 					<p>
 						Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with
 						can see it. It starts with common categories and no amounts, and nothing from the sample carries over.
+					</p>
+				)}
+
+				{isInIphoneBrowser(navigator) && (
+					<p className="tip">
+						<strong>Add BudgetTree to your home screen before you connect.</strong> Tap Share, then <strong>Add to Home Screen</strong>, and connect in the app that appears. Apple
+						keeps that app's key apart from Safari's, and Safari forgets a key after about a week without a visit.
 					</p>
 				)}
 
@@ -145,6 +152,9 @@ export function ConnectPage({ connection, onConnected }: Props) {
 				<p className="quiet">
 					Make a separate key for each device. To cut a device off, delete its key on GitHub. A spouse doesn't need a GitHub account. Make a second key in yours and paste it on
 					their device.
+				</p>
+				<p>
+					<a href="#privacy">Privacy</a>
 				</p>
 			</form>
 		</main>

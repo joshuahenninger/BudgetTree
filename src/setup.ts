@@ -25,6 +25,11 @@ export function keyMistake(key: string): string | null {
 	return "That doesn't look like a GitHub key. It should start with github_pat_";
 }
 
+/** True in Safari on an iPhone or iPad, and false in an app opened from its home screen. */
+export function isInIphoneBrowser(browser: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> & { standalone?: boolean }): boolean {
+	return browser.standalone !== true && ['iPhone', 'iPad'].includes(guessDeviceName(browser));
+}
+
 /** A first guess at what to call this device. */
 export function guessDeviceName({ userAgent, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): string {
 	if (/iPhone/.test(userAgent)) return 'iPhone';

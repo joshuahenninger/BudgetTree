@@ -762,3 +762,59 @@ legend {
 	font-weight: 600;
 	color: var(--bad);
 }
+
+.gear {
+	display: grid;
+	place-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	margin-right: -0.6rem;
+	color: var(--quiet);
+}
+
+.tip {
+	padding: 1rem;
+	background: var(--accent-back);
+	border-radius: 1rem;
+}
+
+.settings {
+	display: grid;
+	gap: 1.25rem;
+}
+
+.settings section {
+	display: grid;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 1.25rem;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 1rem;
+}
+
+.settings h2 {
+	font-size: 1.1rem;
+}
+
+.settings .actions {
+	flex-wrap: wrap;
+}
+
+.settings .danger {
+	margin-left: 0;
+}
+
+.field {
+	display: flex;
+	gap: 0.6rem;
+}
+
+pre {
+	margin: 0;
+	padding: 0.75rem;
+	overflow-x: auto;
+	background: var(--page);
+	border: 1px solid var(--line);
+	border-radius: 0.6rem;
+}

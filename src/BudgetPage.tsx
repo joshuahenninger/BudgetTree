@@ -1,13 +1,13 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { BackupProblem, backupStatus } from './BackupStatus.tsx';
 import { type Item, ItemDialog } from './ItemDialog.tsx';
 import { PlanView } from './PlanView.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
 import { type Edit, applyEdit, editTime } from './edits.ts';
 import { type Books, type Month, type Transaction, monthOfDay } from './files.ts';
-import type { BudgetKeeper, KeeperState } from './keeper.ts';
+import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, planSource, viewMonth } from './math.ts';
-import { needsNewKey } from './problem.ts';
 import { readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
 import { addMonths, formatShort, monthName, thisMonth } from './words.ts';
@@ -16,7 +16,7 @@ interface Props {
 	/** Null while this device shows the sample. */
 	connection: Connection | null;
 	keeper: BudgetKeeper;
-	leave: { label: string; run: () => void };
+	onReset: () => void;
 }
 
 /** A short message after a change. */
@@ -29,29 +29,6 @@ type Dialog = { kind: 'item'; item: Item } | { kind: 'transaction'; id: string |
 
 const NOTICE_MS = 5_000;
 const UNDO_MS = 12_000;
-
-function statusText({ waiting, sync }: KeeperState): string {
-	if (sync.kind === 'failed' && sync.problem.kind === 'offline') return waiting ? 'Offline. Saved on this device' : 'Offline';
-	if (!waiting) return sync.kind === 'failed' ? "Can't check GitHub" : 'Saved to GitHub';
-	return sync.kind === 'running' ? 'Saving…' : 'Saved on this device';
-}
-
-/** Keeps the budget backed up while the page is open, when it is put away, and when it is opened again. */
-function useBackups(keeper: BudgetKeeper) {
-	useEffect(() => {
-		const stop = keeper.start();
-		const onVisibility = () => {
-			if (!document.hidden || keeper.getState().waiting) void keeper.sync();
-		};
-		document.addEventListener('visibilitychange', onVisibility);
-		addEventListener('online', keeper.sync);
-		return () => {
-			stop();
-			document.removeEventListener('visibilitychange', onVisibility);
-			removeEventListener('online', keeper.sync);
-		};
-	}, [keeper]);
-}
 
 function advice({ leftToBudget, income }: MonthView): string {
 	if (leftToBudget < 0) return 'Over your income.';
@@ -69,14 +46,13 @@ function standing(books: Books, { date, line }: Transaction, shown: Month): stri
 	return month === shown ? text : `${text} in ${monthName(month)}`;
 }
 
-export function BudgetPage({ connection, keeper, leave }: Props) {
+export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const state = useSyncExternalStore(keeper.subscribe, keeper.getState);
-	const { books, sync, waiting } = state;
+	const { books } = state;
 	const [month, setMonth] = useState<Month>(() => thisMonth());
 	const [dialog, setDialog] = useState<Dialog | null>(null);
 	const [notice, setNotice] = useState<Notice | null>(null);
 	const list = readTransactionsHash(useHash());
-	useBackups(keeper);
 
 	useEffect(() => {
 		if (!notice) return;
@@ -122,9 +98,18 @@ export function BudgetPage({ connection, keeper, leave }: Props) {
 				<img src="./icon.svg" alt="" width="28" height="28" />
 				<h1>BudgetTree</h1>
 				{connection && (
-					<p className="quiet" role="status">
-						{statusText(state)}
-					</p>
+					<>
+						<p className="quiet" role="status">
+							{backupStatus(state)}
+						</p>
+						<a className="gear" href="#settings" aria-label="Settings">
+							<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+								<path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+								<circle cx="16" cy="7" r="2.5" />
+								<circle cx="8" cy="17" r="2.5" />
+							</svg>
+						</a>
+					</>
 				)}
 			</header>
 
@@ -139,24 +124,7 @@ export function BudgetPage({ connection, keeper, leave }: Props) {
 				</aside>
 			)}
 
-			{sync.kind === 'failed' && sync.problem.kind !== 'offline' && (
-				<div className="error" role="alert">
-					<p>
-						{waiting > 0 && 'Your latest changes are safe on this device, but they are not on GitHub yet. '}
-						{sync.problem.message}
-					</p>
-					<div className="actions">
-						<button type="button" onClick={keeper.sync}>
-							Try again
-						</button>
-						{connection && needsNewKey(sync.problem) && (
-							<a className="button" href="#connect">
-								Use a new key
-							</a>
-						)}
-					</div>
-				</div>
-			)}
+			<BackupProblem state={state} connected={connection !== null} onRetry={keeper.sync} />
 
 			<section className="top" aria-label="Month">
 				<nav>
@@ -209,17 +177,12 @@ export function BudgetPage({ connection, keeper, leave }: Props) {
 			)}
 
 			<footer>
-				{connection && (
-					<p className="quiet">
-						{connection.device} is connected to{' '}
-						<a href={`https://github.com/${connection.repo}`} target="_blank" rel="noreferrer">
-							{connection.repo}
-						</a>
-					</p>
+				{!connection && (
+					<button type="button" onClick={onReset}>
+						Reset the sample
+					</button>
 				)}
-				<button type="button" onClick={leave.run}>
-					{leave.label}
-				</button>
+				<a href="#privacy">Privacy</a>
 			</footer>
 
 			<div className="dock">

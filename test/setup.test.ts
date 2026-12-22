@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { guessDeviceName, keyMistake, newKeyLink, repoFromAddress } from '../src/setup.ts';
+import { guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from '../src/setup.ts';
 
 test.each([
 	['https://github.com/sam/budgettree-data', 'sam/budgettree-data'],
@@ -31,6 +31,13 @@ test('only a key that can be limited to one repo is accepted', () => {
 	expect(keyMistake('github_pat_abc')).toBeNull();
 	expect(keyMistake('ghp_abc')).toMatch(/every repo you have/);
 	expect(keyMistake('hunter2')).toMatch(/github_pat_/);
+});
+
+test('only Safari on an iPhone or iPad needs the home screen advice', () => {
+	const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', maxTouchPoints: 5 };
+	expect(isInIphoneBrowser({ ...iphone, standalone: false })).toBe(true);
+	expect(isInIphoneBrowser({ ...iphone, standalone: true })).toBe(false);
+	expect(isInIphoneBrowser({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 10 })).toBe(false);
 });
 
 test.each([
