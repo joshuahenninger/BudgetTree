@@ -32,28 +32,75 @@ async function openDevice(): Promise<Page> {
 	return page;
 }
 
-async function connect(page: Page) {
-	await page.getByRole('link', { name: 'Start your own budget' }).click();
-	await page.getByLabel("Your repo's address").fill(`https://github.com/${github.repo}`);
-	await page.getByLabel('Your key').fill('github_pat_test');
-	await page.getByRole('button', { name: 'Connect' }).click();
-	await page.getByText('Saved to GitHub').waitFor();
+async function plan(page: Page, name: string, amount: string) {
+	const field = page.getByLabel(`Planned for ${name}`, { exact: true });
+	await field.fill(amount);
+	await field.press('Enter');
 }
 
-async function rename(page: Page, from: string, to: string) {
-	await page.getByLabel(`Name of ${from}`).fill(to);
-	await page.getByLabel(`Name of ${from}`).press('Enter');
-}
+const row = (page: Page, name: string) => page.getByRole('row').filter({ has: page.getByRole('button', { name, exact: false }) });
+const leftToBudget = (page: Page, amount: string) => page.locator('.left-to-budget strong').filter({ hasText: new RegExp(`^${amount.replace(/[$.]/g, '\\$&')}$`) }).waitFor();
+
+const heightOf = (page: Page, selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().height);
+const focused = (page: Page) => page.evaluate(() => document.activeElement?.tagName);
 
 try {
 	const phone = await openDevice();
-	await rename(phone, 'Rent', 'Mortgage');
+	await leftToBudget(phone, '$0');
+	assert.match(await row(phone, 'Groceries').innerText(), /\$188$/);
+	assert.match(await row(phone, 'Eating out').innerText(), /-\$13$/);
+	assert.match(await row(phone, 'Christmas').innerText(), /carries over[\s\S]*\$360$/);
+	assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scrolling');
+	console.log('ok: the sample shows a month that adds up');
+
+	await phone.getByRole('button', { name: 'Next month' }).click();
+	await phone.getByRole('button', { name: /^Start / }).click();
+	await leftToBudget(phone, '$0');
+	assert.match(await row(phone, 'Christmas').innerText(), /\$460$/);
+	const steady = await heightOf(phone, '.top');
+	await plan(phone, 'Paychecks', '3,600');
+	await leftToBudget(phone, '$200');
+	await phone.getByText('Give these dollars a job.').waitFor();
+	await plan(phone, 'Groceries', '650.50');
+	await leftToBudget(phone, '$149.50');
+	await phone.getByRole('region', { name: 'Food' }).getByRole('button', { name: 'Add category' }).click();
+	assert.equal(await focused(phone), 'INPUT');
+	await phone.getByLabel('Name', { exact: true }).fill('Coffee');
+	await phone.getByRole('button', { name: 'Add', exact: true }).click();
+	await plan(phone, 'Coffee', '200');
+	await leftToBudget(phone, '-$50.50');
+	await phone.getByText('Over your income.').waitFor();
+	assert.equal(await heightOf(phone, '.top'), steady, 'the page stays put while someone types');
+	await plan(phone, 'Coffee', '149.5');
+	await leftToBudget(phone, '$0');
+	await phone.getByText('Every dollar has a job.').waitFor();
+	console.log('ok: a visitor plans next month and reaches $0');
+
+	await plan(phone, 'Coffee', '12x');
+	assert.equal(await phone.getByLabel('Planned for Coffee').getAttribute('aria-invalid'), 'true');
+	await phone.getByLabel('Planned for Coffee').press('Escape');
+	assert.equal(await phone.getByLabel('Planned for Coffee').inputValue(), '$149.50');
+
+	await row(phone, 'Coffee').getByRole('button').click();
+	assert.equal(await focused(phone), 'H2', "opening a category doesn't open the keyboard");
+	await phone.getByLabel('Group').selectOption({ label: 'Saving up' });
+	await phone.getByLabel(/Carry the balance/).check();
+	await phone.getByLabel(/Already saved before/).fill('20');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	assert.match(await phone.getByRole('region', { name: 'Saving up' }).innerText(), /Coffee\s+carries over\s+\$169\.50/);
+	await row(phone, 'Coffee').getByRole('button').click();
+	await phone.getByRole('button', { name: 'Archive' }).click();
+	await row(phone, 'Coffee').getByText('archived').waitFor();
+	console.log('ok: a category can be moved, carried over, and archived');
+
 	await phone.reload();
-	await phone.getByLabel('Name of Mortgage').waitFor();
+	await phone.getByRole('button', { name: 'Next month' }).click();
+	await row(phone, 'Coffee').getByText('archived').waitFor();
 	await phone.getByRole('button', { name: 'Reset the sample' }).click();
-	await phone.getByLabel('Name of Rent').waitFor();
+	await phone.getByRole('button', { name: 'Next month' }).click();
+	await phone.getByRole('button', { name: /^Start / }).waitFor();
 	assert.equal(calls, 0);
-	console.log('ok: the sample opens first, keeps changes, resets, and never contacts GitHub');
+	console.log('ok: the sample keeps changes, resets, and never contacts GitHub');
 
 	await phone.getByRole('link', { name: 'Start your own budget' }).click();
 	await phone.getByLabel('Your key').waitFor();
@@ -61,19 +108,23 @@ try {
 	await phone.getByText('This is a sample budget.').waitFor();
 	console.log('ok: Back returns to the sample');
 
-	await connect(phone);
 	const laptop = await openDevice();
-	await connect(laptop);
-	await rename(laptop, 'Gas', 'Fuel');
-	await laptop.getByLabel('Name of Fuel').waitFor();
+	for (const page of [phone, laptop]) {
+		await page.getByRole('link', { name: 'Start your own budget' }).click();
+		await page.getByLabel("Your repo's address").fill(`https://github.com/${github.repo}`);
+		await page.getByLabel('Your key').fill('github_pat_test');
+		await page.getByRole('button', { name: 'Connect' }).click();
+		await page.getByText('Start with the income you expect.').waitFor();
+	}
+	await plan(laptop, 'Paychecks', '1000');
 	await laptop.getByText('Saved to GitHub').waitFor();
-	assert.match(github.files['budget.json'] ?? '', /"Fuel"/);
-	console.log('ok: a connected device saves to GitHub');
-
-	await rename(phone, 'Clothing', 'Clothes');
-	await phone.getByRole('alert').getByText('changed on another device').waitFor();
-	await phone.getByLabel('Name of Fuel').waitFor();
-	console.log("ok: a second device sees the first one's change and doesn't overwrite it");
+	await plan(phone, 'Groceries', '400');
+	await plan(phone, 'Gas', '100');
+	await leftToBudget(phone, '$500');
+	await phone.getByText('Saved to GitHub').waitFor();
+	await laptop.reload();
+	await leftToBudget(laptop, '$500');
+	console.log('ok: two connected devices plan the same month and keep both changes');
 
 	assert.deepEqual(crashes, []);
 } finally {

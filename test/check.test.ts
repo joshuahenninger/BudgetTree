@@ -1,16 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { checkFiles } from '../src/check.ts';
-import { type Books, describeIssue, formatFile, monthFile, readBooks } from '../src/files.ts';
+import { changedFiles, describeIssue, readBooks } from '../src/files.ts';
 import { sampleBooks } from '../src/sample.ts';
-
-const toFiles = ({ budget, months }: Books): Record<string, string> => ({
-	'budget.json': formatFile(budget),
-	...Object.fromEntries(Object.entries(months).map(([month, file]) => [monthFile(month), formatFile(file)])),
-});
 
 /** The sample's files after `change` edits them, and what the check says about them. */
 function mistakesAfter(change: (data: any) => void): string[] {
-	const files = toFiles(sampleBooks('2026-12'));
+	const files = changedFiles(null, sampleBooks('2026-12'));
 	const data = { budget: JSON.parse(files['budget.json']!), december: JSON.parse(files['months/2026-12.json']!) };
 	change(data);
 	return checkFiles({ ...files, 'budget.json': JSON.stringify(data.budget), 'months/2026-12.json': JSON.stringify(data.december) }).map(describeIssue);
@@ -18,7 +13,7 @@ function mistakesAfter(change: (data: any) => void): string[] {
 
 test('files read back as they were written', () => {
 	const books = sampleBooks('2026-12');
-	expect(readBooks(toFiles(books))).toEqual({ books });
+	expect(readBooks(changedFiles(null, books))).toEqual({ books });
 });
 
 describe('mistakes', () => {

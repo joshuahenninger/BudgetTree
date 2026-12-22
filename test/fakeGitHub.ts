@@ -32,6 +32,13 @@ export class FakeGitHub {
 		return Object.fromEntries(Object.entries(tree).map(([path, blob]) => [path, this.blobs.get(blob)!]));
 	}
 
+	/** How many commits the main branch has. */
+	get commitCount(): number {
+		let count = 0;
+		for (let commit = this.head; commit; commit = this.commits.get(commit)!.parent) count++;
+		return count;
+	}
+
 	readonly fetch = async (url: string | URL | Request, init: RequestInit = {}): Promise<Response> => {
 		if (this.outage) return this.outage();
 		const method = init.method ?? 'GET';

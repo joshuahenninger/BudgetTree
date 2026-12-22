@@ -1,0 +1,104 @@
+// Every change a person can make to a budget. An edit is data and names only what changed, so it can
+// be applied again on top of a newer copy of the budget.
+import type { Books, Budget, Category, Cents, Month } from './files.ts';
+import { startMonth } from './math.ts';
+import { formatMoney, monthName } from './words.ts';
+
+export type Edit =
+	| { kind: 'start-month'; month: Month }
+	| { kind: 'plan'; month: Month; line: string; amount: Cents }
+	/** Adds the income source when the id is new. */
+	| { kind: 'income'; id: string; change: { name?: string; archived?: boolean } }
+	/** Adds the group when the id is new. */
+	| { kind: 'group'; id: string; change: { name?: string } }
+	/** Adds the category when the id is new. A null carryover turns it off. */
+	| { kind: 'category'; id: string; change: { name?: string; group?: string; archived?: boolean; carryover?: Category['carryover'] | null } }
+	/** Deletes a line or group. One that turns out to be in use is kept. */
+	| { kind: 'delete'; id: string };
+
+export function newId(): string {
+	return Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => (byte % 36).toString(36)).join('');
+}
+
+/** True when any month plans or records money for the income source or category. */
+export function hasHistory({ months }: Books, id: string): boolean {
+	return Object.values(months).some(({ planned, transactions }) => planned[id] || Object.values(transactions).some(({ line }) => line === id));
+}
+
+/** The list with one item changed, or with a new item at the end. */
+function put<T extends { id: string }>(list: T[], id: string, change: (item: T | undefined) => T): T[] {
+	const found = list.find((item) => item.id === id);
+	return found ? list.map((item) => (item === found ? change(found) : item)) : [...list, change(undefined)];
+}
+
+function changeCategory(before: Category | undefined, id: string, change: Extract<Edit, { kind: 'category' }>['change'], groups: Budget['groups']): Category {
+	const { archived = before?.archived ?? false, carryover = before?.carryover ?? null } = change;
+	return {
+		id,
+		name: change.name ?? before?.name ?? 'New category',
+		group: change.group ?? before?.group ?? groups[0]?.id ?? '',
+		...(archived ? { archived } : {}),
+		...(carryover ? { carryover } : {}),
+	};
+}
+
+function deleteItem(books: Books, id: string): Books {
+	const { budget } = books;
+	if (hasHistory(books, id) || budget.categories.some(({ group }) => group === id)) return books;
+	const without = <T extends { id: string }>(list: T[]) => list.filter((item) => item.id !== id);
+	return { ...books, budget: { ...budget, income: without(budget.income), groups: without(budget.groups), categories: without(budget.categories) } };
+}
+
+export function applyEdit(books: Books, edit: Edit): Books {
+	const { budget, months } = books;
+	switch (edit.kind) {
+		case 'start-month':
+			return months[edit.month] ? books : { budget, months: { ...months, [edit.month]: startMonth(books, edit.month) } };
+		case 'plan': {
+			const file = startMonth(books, edit.month);
+			const { [edit.line]: _, ...others } = file.planned;
+			const planned = edit.amount ? { ...file.planned, [edit.line]: edit.amount } : others;
+			return { budget, months: { ...months, [edit.month]: { ...file, planned } } };
+		}
+		case 'income': {
+			const { id, change } = edit;
+			const income = put(budget.income, id, (before) => {
+				const archived = change.archived ?? before?.archived ?? false;
+				return { id, name: change.name ?? before?.name ?? 'New income', ...(archived ? { archived } : {}) };
+			});
+			return { months, budget: { ...budget, income } };
+		}
+		case 'group': {
+			const { id, change } = edit;
+			return { months, budget: { ...budget, groups: put(budget.groups, id, (before) => ({ id, name: change.name ?? before?.name ?? 'New group' })) } };
+		}
+		case 'category': {
+			const { id, change } = edit;
+			return { months, budget: { ...budget, categories: put(budget.categories, id, (before) => changeCategory(before, id, change, budget.groups)) } };
+		}
+		case 'delete':
+			return deleteItem(books, edit.id);
+		default: {
+			const unreachable: never = edit;
+			return unreachable;
+		}
+	}
+}
+
+/** Says what the edits did, for the repo's history. */
+export function describeEdits(before: Books, after: Books, edits: Edit[]): string {
+	const [edit, ...more] = edits;
+	if (!edit || more.length) return `Make ${edits.length} changes`;
+	const items = [after.budget, before.budget].flatMap(({ income, groups, categories }) => [...income, ...groups, ...categories]);
+	const nameOf = (id: string) => items.find((item) => item.id === id)?.name ?? 'an item';
+	switch (edit.kind) {
+		case 'start-month':
+			return `Start ${monthName(edit.month)}`;
+		case 'plan':
+			return `Plan ${formatMoney(edit.amount)} for ${nameOf(edit.line)} in ${monthName(edit.month)}`;
+		case 'delete':
+			return `Delete ${nameOf(edit.id)}`;
+		default:
+			return `Change ${nameOf(edit.id)}`;
+	}
+}

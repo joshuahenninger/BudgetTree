@@ -118,13 +118,22 @@ export function readBooks(files: Record<string, string>): { books: Books } | { i
 	return { books: { budget: budget.data, months } };
 }
 
-/** @throws {Problem} `bad-file` when the text isn't a budget this version can read. */
-export function parseBudget(text: string): Budget {
-	const result = read(BUDGET_FILE, text, BudgetSchema);
-	if ('data' in result) return result.data;
+/** @throws {Problem} `bad-file` when a file isn't one this version can read. */
+export function openBooks(files: Record<string, string>): Books {
+	const result = readBooks(files);
+	if ('books' in result) return result.books;
 	throw new Problem('bad-file', `There is a problem in ${describeIssue(result.issues[0])}.`);
 }
 
-export function formatFile(data: Budget | MonthFile): string {
-	return `${JSON.stringify(data, null, 2)}\n`;
+const format = (data: Budget | MonthFile) => `${JSON.stringify(data, null, 2)}\n`;
+
+function allFiles({ budget, months }: Books): Record<string, string> {
+	const files = Object.entries(months).map(([month, file]) => [monthFile(month), format(file)]);
+	return { [BUDGET_FILE]: format(budget), ...Object.fromEntries(files) };
+}
+
+/** The files to write to turn `before` into `after`, by path. Without `before`, that is every file. */
+export function changedFiles(before: Books | null, after: Books): Record<string, string> {
+	const old = before ? allFiles(before) : {};
+	return Object.fromEntries(Object.entries(allFiles(after)).filter(([path, text]) => text !== old[path]));
 }

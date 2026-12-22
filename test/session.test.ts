@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { renameCategory } from '../src/budget.ts';
+import { applyEdit } from '../src/edits.ts';
+import type { Books } from '../src/files.ts';
 import { checkAccess } from '../src/github.ts';
 import { githubHome, sampleHome } from '../src/session.ts';
 import { forgetConnection, loadConnection, saveConnection } from '../src/storage.ts';
@@ -20,7 +21,8 @@ function use(github: FakeGitHub) {
 	return { repo: github.repo, key: 'github_pat_test' };
 }
 
-const names = (opened: { budget: { categories: { name: string }[] } }) => opened.budget.categories.map((category) => category.name);
+const names = ({ books }: { books: Books }) => books.budget.categories.map((category) => category.name);
+const rename = (books: Books, id: string, name: string) => applyEdit(books, { kind: 'category', id, change: { name } });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -74,7 +76,7 @@ describe('saving', () => {
 		const github = new FakeGitHub({ files: { 'budget.json': BUDGET, 'README.md': 'hi' } });
 		const access = await checkAccess(use(github));
 		const opened = await githubHome(access).open();
-		await githubHome(access).save(opened.head, renameCategory(opened.budget, 'groc', 'Food at home 🥕'), 'Rename');
+		await githubHome(access).save(opened, rename(opened.books, 'groc', 'Food at home 🥕'), 'Rename');
 		expect(names(await githubHome(access).open())).toEqual(['Food at home 🥕', 'Eating out']);
 		expect(github.files['README.md']).toBe('hi');
 	});
@@ -83,8 +85,8 @@ describe('saving', () => {
 		const access = await checkAccess(use(new FakeGitHub({ files: { 'budget.json': BUDGET } })));
 		const phone = await githubHome(access).open();
 		const laptop = await githubHome(access).open();
-		await githubHome(access).save(laptop.head, renameCategory(laptop.budget, 'out', 'Restaurants'), 'Rename');
-		await expect(githubHome(access).save(phone.head, renameCategory(phone.budget, 'groc', 'Food'), 'Rename')).rejects.toMatchObject({ kind: 'changed-elsewhere' });
+		await githubHome(access).save(laptop, rename(laptop.books, 'out', 'Restaurants'), 'Rename');
+		await expect(githubHome(access).save(phone, rename(phone.books, 'groc', 'Food'), 'Rename')).rejects.toMatchObject({ kind: 'changed-elsewhere' });
 		expect(names(await githubHome(access).open())).toEqual(['Groceries', 'Restaurants']);
 	});
 });
@@ -128,7 +130,7 @@ describe('the sample', () => {
 		vi.stubGlobal('fetch', fetch);
 		const opened = await sampleHome.open();
 		expect(names(opened)).toContain('Groceries');
-		await sampleHome.save(opened.head, renameCategory(opened.budget, 'groceries', 'Food at home'), 'Rename');
+		await sampleHome.save(opened, rename(opened.books, 'groceries', 'Food at home'), 'Rename');
 		expect(names(await sampleHome.open())).toContain('Food at home');
 		expect(fetch).not.toHaveBeenCalled();
 	});
@@ -136,7 +138,7 @@ describe('the sample', () => {
 	test('connecting replaces it, and disconnecting brings back a fresh one', async () => {
 		browserStorage();
 		const fresh = await sampleHome.open();
-		await sampleHome.save(null, renameCategory(fresh.budget, 'groceries', 'Food at home'), 'Rename');
+		await sampleHome.save(fresh, rename(fresh.books, 'groceries', 'Food at home'), 'Rename');
 		await saveConnection({ repo: 'sam/budgettree-data', branch: 'main', key: 'github_pat_test', device: 'Phone' });
 		expect(await loadConnection()).toMatchObject({ repo: 'sam/budgettree-data', device: 'Phone' });
 		await forgetConnection();

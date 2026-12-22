@@ -29,7 +29,7 @@ const leftIn = (books: Books, name: string, id: string) => categoriesOf(viewMont
 test('the sample month matches the example in the spec', () => {
 	const view = viewMonth(sampleBooks('2026-12'), '2026-12');
 	expect(view.leftToBudget).toBe(0);
-	expect(view.income).toEqual([{ id: 'paychecks', name: 'Paychecks', planned: 340000, received: 340000 }]);
+	expect(view.income).toEqual([{ id: 'paychecks', name: 'Paychecks', archived: false, planned: 340000, received: 340000 }]);
 	expect(categoriesOf(view).map(({ name, planned, left }) => [name, planned, left])).toEqual([
 		['Tithe', 52000, 0],
 		['Rent', 165000, 0],

@@ -218,39 +218,282 @@ input {
 	border-color: transparent;
 }
 
-.group {
-	margin-top: 1.25rem;
+.top {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	margin: 1rem -1rem 0;
+	padding: 0.6rem 1rem 0.75rem;
+	background: var(--page);
+	border-bottom: 1px solid var(--line);
 }
 
-.group h2 {
-	margin: 0 0.25rem 0.4rem;
-	font-size: 0.85rem;
-	color: var(--quiet);
+.top nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
 }
 
-.group ul {
+.top nav h2 {
+	font-size: 1.15rem;
+}
+
+.top nav button {
+	width: 2.75rem;
 	padding: 0;
-	list-style: none;
+	font-size: 1.5rem;
+	line-height: 1;
+	background: none;
+	border: 0;
+}
+
+.left-to-budget {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0 1rem;
+	margin-top: 0.5rem;
+	padding: 0.6rem 1rem;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+}
+
+.left-to-budget strong {
+	margin-left: 0.4rem;
+	font-size: 1.4rem;
+}
+
+.left-to-budget[data-state='zero'] {
+	background: var(--accent-back);
+	border-color: transparent;
+}
+
+.left-to-budget[data-state='over'] {
+	color: var(--bad);
+	background: var(--bad-back);
+	border-color: transparent;
+}
+
+.left-to-budget[data-state='over'] .quiet {
+	color: inherit;
+}
+
+.start {
+	display: grid;
+	gap: 1rem;
+	margin-top: 1.25rem;
+	padding: 1.25rem;
 	background: var(--card);
 	border: 1px solid var(--line);
 	border-radius: 1rem;
-	overflow: hidden;
 }
 
-.group li + li {
+table {
+	width: 100%;
+	margin-top: 1.25rem;
+	table-layout: fixed;
+	border-spacing: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+th {
+	text-align: left;
+}
+
+thead th {
+	padding: 0 0.25rem 0.35rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--quiet);
+}
+
+thead th:first-child {
+	font-size: 1rem;
+	color: var(--text);
+}
+
+th:nth-child(2) {
+	width: 6.75rem;
+}
+
+th:nth-child(3) {
+	width: 6rem;
+}
+
+thead th + th,
+td {
+	text-align: right;
+}
+
+thead th + th {
+	padding-right: 0.9rem;
+}
+
+tbody th,
+tbody td {
+	padding: 0;
+	background: var(--card);
 	border-top: 1px solid var(--line);
 }
 
-.group input {
-	min-height: 3rem;
-	padding: 0 1rem;
-	background: transparent;
-	border: 0;
-	border-radius: 0;
+tbody td:last-child {
+	padding-right: 0.9rem;
+	border-right: 1px solid var(--line);
 }
 
-.group input:focus-visible {
-	outline-offset: -3px;
+tbody th {
+	border-left: 1px solid var(--line);
+}
+
+tbody tr:first-child th {
+	border-top-left-radius: 0.9rem;
+}
+
+tbody tr:first-child td:last-child {
+	border-top-right-radius: 0.9rem;
+}
+
+tbody tr:last-child > * {
+	border-bottom: 1px solid var(--line);
+}
+
+tbody tr:last-child th {
+	border-bottom-left-radius: 0.9rem;
+}
+
+tbody tr:last-child td:last-child {
+	border-bottom-right-radius: 0.9rem;
+}
+
+th button {
+	width: 100%;
+	min-height: 0;
+	padding: 0;
+	text-align: left;
+	background: none;
+	border: 0;
+	border-radius: 0.5rem;
+	overflow-wrap: anywhere;
+}
+
+tbody th button {
+	min-height: 3.1rem;
+	padding: 0.3rem 0.5rem 0.3rem 0.9rem;
+	font-weight: 500;
+	line-height: 1.25;
+}
+
+small {
+	display: block;
+	font-size: 0.8rem;
+	font-weight: 400;
+	color: var(--quiet);
+}
+
+input.money {
+	min-height: 2.4rem;
+	padding: 0 0.6rem;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+[aria-invalid='true'] {
+	color: var(--bad);
+	border-color: var(--bad);
+}
+
+.over {
+	color: var(--bad);
+	font-weight: 600;
+}
+
+button.add {
+	min-height: 2.5rem;
+	padding: 0 0.9rem;
+	color: var(--accent);
+	background: none;
+	border: 0;
+}
+
+button.danger {
+	margin-left: auto;
+	color: var(--bad);
+}
+
+div.error {
+	display: grid;
+	gap: 0.6rem;
+	justify-items: start;
+	margin-top: 1rem;
+}
+
+details {
+	margin-top: 1.5rem;
+}
+
+summary {
+	color: var(--quiet);
+	cursor: pointer;
+}
+
+details ul {
+	padding: 0;
+	list-style: none;
+}
+
+dialog {
+	width: min(26rem, 100% - 2rem);
+	padding: 1.25rem;
+	color: var(--text);
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 1.1rem;
+}
+
+dialog h2:focus {
+	outline: none;
+}
+
+dialog::backdrop {
+	background: rgb(0 0 0 / 0.45);
+}
+
+@media (max-width: 34rem) {
+	dialog {
+		width: 100%;
+		max-width: none;
+		margin: auto 0 0;
+		padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+		border-width: 1px 0 0;
+		border-radius: 1.1rem 1.1rem 0 0;
+	}
+}
+
+select {
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0 0.85rem;
+	font: inherit;
+	font-size: 1rem;
+	color: var(--text);
+	background: var(--page);
+	border: 1px solid var(--line);
+	border-radius: 0.6rem;
+}
+
+.check {
+	grid-template-columns: auto 1fr;
+	align-items: start;
+	gap: 0.7rem;
+}
+
+.check input {
+	width: 1.3rem;
+	min-height: 1.3rem;
+	margin: 0.1rem 0 0;
+	accent-color: var(--accent);
 }
 
 footer button {

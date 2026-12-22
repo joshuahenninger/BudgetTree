@@ -41,13 +41,18 @@ export async function forgetConnection(): Promise<void> {
 	localStorage.removeItem(CONNECTION);
 }
 
-/** The visitor's changed copy of the sample, or null when they haven't changed it. */
-export async function loadSample(): Promise<string | null> {
-	return localStorage.getItem(SAMPLE);
+const FilesSchema = v.record(v.string(), v.string());
+
+/** The files of the visitor's changed sample, by path, or null when they haven't changed it. */
+export async function loadSample(): Promise<Record<string, string> | null> {
+	const text = localStorage.getItem(SAMPLE);
+	if (!text) return null;
+	const result = v.safeParse(v.pipe(v.string(), v.parseJson(), FilesSchema), text);
+	return result.success ? result.output : null;
 }
 
-export async function saveSample(text: string): Promise<void> {
-	localStorage.setItem(SAMPLE, text);
+export async function saveSample(files: Record<string, string>): Promise<void> {
+	localStorage.setItem(SAMPLE, JSON.stringify(files));
 }
 
 export async function forgetSample(): Promise<void> {

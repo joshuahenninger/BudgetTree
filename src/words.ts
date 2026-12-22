@@ -6,6 +6,17 @@ const MONTH_NAME = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'nume
 /** Such as "$1,250.00" or "-$13.00". */
 export const formatMoney = (cents: Cents) => DOLLARS.format(cents / 100);
 
+const SHORT_DOLLARS = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', trailingZeroDisplay: 'stripIfInteger' });
+
+/** Such as "$1,250" or "-$13.50". */
+export const formatShort = (cents: Cents) => SHORT_DOLLARS.format(cents / 100);
+
+/** Reads an amount someone typed, such as "1,250" or "$19.99". An empty field is zero, and anything else is null. */
+export function parseMoney(text: string): Cents | null {
+	const match = text.replace(/[$,\s]/g, '').match(/^(\d{0,9})(?:\.(\d{0,2}))?$/);
+	return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
+}
+
 /** Such as "December 2026". */
 export const monthName = (month: Month) => MONTH_NAME.format(new Date(`${month}-01T00:00:00Z`));
 

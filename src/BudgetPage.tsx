@@ -1,9 +1,12 @@
-import { useState } from 'react';
-import { renameCategory } from './budget.ts';
-import type { Budget } from './files.ts';
-import { asProblem } from './problem.ts';
+import { useState, useSyncExternalStore } from 'react';
+import { type Item, ItemDialog } from './ItemDialog.tsx';
+import { MoneyField } from './MoneyField.tsx';
+import type { Month } from './files.ts';
+import { BudgetKeeper } from './keeper.ts';
+import { type MonthView, planSource, viewMonth } from './math.ts';
 import type { BudgetHome, OpenBudget } from './session.ts';
 import type { Connection } from './storage.ts';
+import { addMonths, formatShort, monthName, thisMonth } from './words.ts';
 
 interface Props {
 	home: BudgetHome;
@@ -13,30 +16,30 @@ interface Props {
 	leave: { label: string; run: () => void };
 }
 
-type Saving = { kind: 'saved' } | { kind: 'saving' } | { kind: 'failed'; message: string };
+const STATUS = { saved: 'Saved to GitHub', saving: 'Saving…', failed: 'Not saved' } as const;
+
+function advice({ leftToBudget, income }: MonthView): string {
+	if (leftToBudget < 0) return 'Over your income.';
+	if (leftToBudget > 0) return 'Give these dollars a job.';
+	return income.some(({ planned }) => planned) ? 'Every dollar has a job.' : 'Start with the income you expect.';
+}
 
 export function BudgetPage({ home, connection, opened, leave }: Props) {
-	const [current, setCurrent] = useState(opened);
-	const [saving, setSaving] = useState<Saving>({ kind: 'saved' });
-	const { budget, head } = current;
+	const [keeper] = useState(() => new BudgetKeeper(home, opened));
+	const { books, saving } = useSyncExternalStore(keeper.subscribe, keeper.getState);
+	const [month, setMonth] = useState<Month>(() => thisMonth());
+	const [item, setItem] = useState<Item | null>(null);
 
-	async function save(next: Budget, message: string) {
-		setCurrent({ budget: next, head });
-		setSaving({ kind: 'saving' });
-		try {
-			setCurrent(await home.save(head, next, message));
-			setSaving({ kind: 'saved' });
-		} catch (caught) {
-			const problem = asProblem(caught);
-			const latest = problem.kind === 'changed-elsewhere' ? await home.open().catch(() => null) : null;
-			setCurrent(latest ?? { budget, head });
-			setSaving({ kind: 'failed', message: latest ? `${problem.message} This is the latest version, so make your change again.` : `Not saved. ${problem.message}` });
-		}
-	}
+	const view = viewMonth(books, month);
+	const source = planSource(books, month);
+	const waitingToStart = !view.started && source !== null;
+	const known = [thisMonth(), ...Object.keys(books.months)].sort();
+	const plan = (line: string) => (amount: number) => void keeper.edit({ kind: 'plan', month, line, amount });
 
-	function rename(id: string, before: string, name: string) {
-		if (name && name !== before) void save(renameCategory(budget, id, name), `Rename ${before} to ${name}`);
-	}
+	const archived = [
+		...books.budget.income.filter((line) => line.archived).map(({ id, name }) => ({ name, item: { kind: 'income', id } satisfies Item })),
+		...books.budget.categories.filter((line) => line.archived).map(({ id, name, group }) => ({ name, item: { kind: 'category', id, group } satisfies Item })),
+	];
 
 	return (
 		<main className="page">
@@ -45,7 +48,7 @@ export function BudgetPage({ home, connection, opened, leave }: Props) {
 				<h1>BudgetTree</h1>
 				{connection && (
 					<p className="quiet" role="status">
-						{saving.kind === 'saving' ? 'Saving…' : saving.kind === 'saved' ? 'Saved to GitHub' : 'Not saved'}
+						{STATUS[saving.kind]}
 					</p>
 				)}
 			</header>
@@ -62,39 +65,136 @@ export function BudgetPage({ home, connection, opened, leave }: Props) {
 			)}
 
 			{saving.kind === 'failed' && (
-				<p className="error" role="alert">
-					{saving.message}
-				</p>
+				<div className="error" role="alert">
+					<p>Your last changes aren't saved yet. {saving.problem.message} Keep this page open until they are.</p>
+					<button type="button" onClick={keeper.save}>
+						Try again
+					</button>
+				</div>
 			)}
 
-			{budget.groups.map((group) => (
-				<section key={group.id} className="group">
-					<h2>{group.name}</h2>
-					<ul>
-						{budget.categories
-							.filter((category) => category.group === group.id && !category.archived)
-							.map((category) => (
-								<li key={category.id}>
-									<input
-										key={category.name}
-										aria-label={`Name of ${category.name}`}
-										defaultValue={category.name}
-										readOnly={saving.kind === 'saving'}
-										enterKeyHint="done"
-										onKeyDown={(event) => {
-											if (event.key === 'Enter') event.currentTarget.blur();
-										}}
-										onBlur={(event) => {
-											const name = event.currentTarget.value.trim();
-											if (!name) event.currentTarget.value = category.name;
-											rename(category.id, category.name, name);
-										}}
-									/>
-								</li>
-							))}
-					</ul>
+			<section className="top" aria-label="Month">
+				<nav>
+					<button type="button" aria-label="Previous month" disabled={month <= known[0]!} onClick={() => setMonth(addMonths(month, -1))}>
+						‹
+					</button>
+					<h2>{monthName(month)}</h2>
+					<button type="button" aria-label="Next month" disabled={month > known.at(-1)!} onClick={() => setMonth(addMonths(month, 1))}>
+						›
+					</button>
+				</nav>
+				{!waitingToStart && (
+					<div className="left-to-budget" data-state={view.leftToBudget < 0 ? 'over' : view.leftToBudget > 0 ? 'under' : 'zero'}>
+						<p>
+							Left to budget <strong>{formatShort(view.leftToBudget)}</strong>
+						</p>
+						<p className="quiet">{advice(view)}</p>
+					</div>
+				)}
+			</section>
+
+			{waitingToStart ? (
+				<section className="start">
+					<p>
+						{monthName(month)} hasn't started. It begins with a copy of your {monthName(source)} plan, and you change what's different.
+					</p>
+					<button type="button" className="primary" onClick={() => void keeper.edit({ kind: 'start-month', month })}>
+						Start {monthName(month)}
+					</button>
 				</section>
-			))}
+			) : (
+				<>
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">Income</th>
+								<th scope="col">Planned</th>
+								<th scope="col">Received</th>
+							</tr>
+						</thead>
+						<tbody>
+							{view.income.map((line) => (
+								<tr key={line.id}>
+									<th scope="row">
+										<button type="button" onClick={() => setItem({ kind: 'income', id: line.id })}>
+											{line.name}
+											{line.archived && <small>archived</small>}
+										</button>
+									</th>
+									<td>
+										<MoneyField label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
+									</td>
+									<td>{formatShort(line.received)}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+					<button type="button" className="add" onClick={() => setItem({ kind: 'income', id: null })}>
+						Add income
+					</button>
+
+					{view.groups.map((group) => (
+						<section key={group.id} aria-label={group.name}>
+							<table>
+								<thead>
+									<tr>
+										<th scope="col">
+											{group.id ? (
+												<button type="button" onClick={() => setItem({ kind: 'group', id: group.id })}>
+													{group.name}
+												</button>
+											) : (
+												group.name
+											)}
+										</th>
+										<th scope="col">Planned</th>
+										<th scope="col">Left</th>
+									</tr>
+								</thead>
+								<tbody>
+									{group.categories.map((line) => (
+										<tr key={line.id}>
+											<th scope="row">
+												<button type="button" onClick={() => setItem({ kind: 'category', id: line.id, group: group.id })}>
+													{line.name}
+													{line.archived ? <small>archived</small> : line.carriedIn !== null && <small>carries over</small>}
+												</button>
+											</th>
+											<td>
+												<MoneyField label={`Planned for ${line.name}`} value={line.planned} onSave={plan(line.id)} />
+											</td>
+											<td className={line.left < 0 ? 'over' : undefined}>{formatShort(line.left)}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+							{group.id && (
+								<button type="button" className="add" onClick={() => setItem({ kind: 'category', id: null, group: group.id })}>
+									Add category
+								</button>
+							)}
+						</section>
+					))}
+					<button type="button" className="add" onClick={() => setItem({ kind: 'group', id: null })}>
+						Add group
+					</button>
+				</>
+			)}
+
+			{archived.length > 0 && (
+				<details>
+					<summary>Archived ({archived.length})</summary>
+					<ul>
+						{archived.map(({ name, item: line }) => (
+							<li key={line.id}>
+								<button type="button" className="add" onClick={() => setItem(line)}>
+									{name}
+								</button>
+							</li>
+						))}
+					</ul>
+				</details>
+			)}
 
 			<footer>
 				{connection && (
@@ -109,6 +209,8 @@ export function BudgetPage({ home, connection, opened, leave }: Props) {
 					{leave.label}
 				</button>
 			</footer>
+
+			{item && <ItemDialog key={item.id} books={books} month={month} item={item} onEdit={keeper.edit} onClose={() => setItem(null)} />}
 		</main>
 	);
 }

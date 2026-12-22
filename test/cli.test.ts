@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { formatFile } from '../src/files.ts';
+import { changedFiles } from '../src/files.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 let folder: string;
@@ -11,9 +11,7 @@ let folder: string;
 beforeEach(() => {
 	folder = mkdtempSync(join(tmpdir(), 'budgettree-'));
 	mkdirSync(join(folder, 'months'));
-	const { budget, months } = sampleBooks('2026-12');
-	writeFileSync(join(folder, 'budget.json'), formatFile(budget));
-	for (const [month, file] of Object.entries(months)) writeFileSync(join(folder, 'months', `${month}.json`), formatFile(file));
+	for (const [path, text] of Object.entries(changedFiles(null, sampleBooks('2026-12')))) writeFileSync(join(folder, path), text);
 });
 
 afterEach(() => rmSync(folder, { recursive: true }));

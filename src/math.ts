@@ -4,6 +4,7 @@ import type { Books, Category, Cents, Month, MonthFile } from './files.ts';
 export interface IncomeView {
 	id: string;
 	name: string;
+	archived: boolean;
 	planned: Cents;
 	received: Cents;
 }
@@ -11,6 +12,7 @@ export interface IncomeView {
 export interface CategoryView {
 	id: string;
 	name: string;
+	archived: boolean;
 	planned: Cents;
 	/** What was spent, less any refunds. */
 	spent: Cents;
@@ -56,15 +58,15 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 		const planned = plannedFor(category.id);
 		const spent = spentOn(category.id);
 		const carriedIn = carriedInto(category);
-		const view: CategoryView = { id: category.id, name: category.name, planned, spent, carriedIn, left: (carriedIn ?? 0) + planned - spent };
+		const view: CategoryView = { id: category.id, name: category.name, archived: category.archived ?? false, planned, spent, carriedIn, left: (carriedIn ?? 0) + planned - spent };
 		return { category, view };
 	});
-	const income = budget.income.map(({ id, name, archived }) => ({ archived, view: { id, name, planned: plannedFor(id), received: 0 - spentOn(id) } }));
+	const income = budget.income.map(({ id, name, archived = false }): IncomeView => ({ id, name, archived, planned: plannedFor(id), received: 0 - spentOn(id) }));
 
 	// An archived line still shows in a month where it holds money, so the visible numbers add up.
 	const shownIn = (inGroup: (group: string) => boolean) =>
 		categories
-			.filter(({ category, view }) => inGroup(category.group) && (!category.archived || view.planned || view.spent || view.left))
+			.filter(({ category, view }) => inGroup(category.group) && (!view.archived || view.planned || view.spent || view.left))
 			.map(({ view }) => view);
 
 	const groups = budget.groups.map(({ id, name }) => ({ id, name, categories: shownIn((group) => group === id) }));
@@ -76,24 +78,28 @@ export function viewMonth({ budget, months }: Books, month: Month): MonthView {
 	return {
 		month,
 		started: current !== undefined,
-		leftToBudget: total(income.map(({ view }) => view.planned)) - total(categories.map(({ view }) => view.planned)),
-		income: income.filter(({ archived, view }) => !archived || view.planned || view.received).map(({ view }) => view),
+		leftToBudget: total(income.map(({ planned }) => planned)) - total(categories.map(({ view }) => view.planned)),
+		income: income.filter(({ archived, planned, received }) => !archived || planned || received),
 		groups,
 	};
+}
+
+/** The latest month before this one, whose plan a new month copies. Null when there is none. */
+export function planSource({ months }: Books, month: Month): Month | null {
+	const before = Object.keys(months).filter((each) => each < month);
+	return before.sort().at(-1) ?? null;
 }
 
 /**
  * The file a new month starts with: the planned amounts from the latest month before it, without
  * archived lines. A month that has already started comes back unchanged.
  */
-export function startMonth({ budget, months }: Books, month: Month): MonthFile {
+export function startMonth(books: Books, month: Month): MonthFile {
+	const { budget, months } = books;
 	const existing = months[month];
 	if (existing) return existing;
-	const latest = Object.keys(months)
-		.filter((each) => each < month)
-		.sort()
-		.at(-1);
-	const before = latest ? months[latest]!.planned : {};
+	const source = planSource(books, month);
+	const before = source ? months[source]!.planned : {};
 	const active = [...budget.income, ...budget.categories].filter((line) => !line.archived && before[line.id]);
 	return { planned: Object.fromEntries(active.map(({ id }) => [id, before[id]!])), transactions: {} };
 }
