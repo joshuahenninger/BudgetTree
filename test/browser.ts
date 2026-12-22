@@ -244,9 +244,21 @@ try {
 	await row(phone, 'Groceries').getByRole('button').click();
 	await phone.getByRole('button', { name: 'See its transactions' }).click();
 	assert.equal(await phone.locator('.transactions li').count(), 4);
+	await phone.getByRole('button', { name: 'Add transaction' }).click();
+	const chosen = phone.getByLabel('Category').locator('option:checked');
+	assert.equal(await chosen.innerText(), 'Groceries ($138.00 left)');
+	await phone.getByRole('button', { name: 'Taco Stand', exact: true }).click();
+	assert.equal(await chosen.innerText(), 'Groceries ($138.00 left)', "a payee's usual category doesn't replace the open one");
+	await phone.keyboard.press('Escape');
+	await phone.goBack();
+	await row(phone, 'Paycheck 1').getByRole('button').click();
+	await phone.getByRole('button', { name: 'See its transactions' }).click();
+	await phone.getByRole('button', { name: 'Add transaction' }).click();
+	assert.equal(await chosen.innerText(), 'Paycheck 1 ($1,700.00 received)');
+	await phone.keyboard.press('Escape');
 	await phone.goBack();
 	await leftToBudget(phone, '$0.00');
-	console.log('ok: search and a category both narrow the list, and Back returns to the budget');
+	console.log('ok: search and a category both narrow the list, a new transaction starts in the open one, and Back returns to the budget');
 
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
 	await phone.keyboard.press('Escape');

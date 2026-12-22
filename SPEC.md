@@ -72,7 +72,7 @@ This is the screen that has to be excellent. It opens as a sheet from the bottom
 
 1. Enter the amount. The number keypad is already open.
 2. Enter the payee. The app suggests payees you have used before.
-3. Choose the category. The app fills in the one you last used for that payee.
+3. Choose the category. The app fills in the one you last used for that payee, or the one whose transactions you have open.
 4. Save. The date is today unless you change it.
 
 A switch changes **Spent** to **Received**, for income and refunds. For a payee that has paid you before, the app picks the income line that hasn't come in yet and expects about that much. The list shows what each one expects.

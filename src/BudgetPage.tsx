@@ -255,7 +255,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				/>
 			)}
 			{dialog?.kind === 'transaction' && (
-				<TransactionDialog key={dialog.id} books={books} id={dialog.id} device={connection?.device ?? text.budget.thisDevice} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
+				<TransactionDialog key={dialog.id} books={books} id={dialog.id} open={list?.line ?? null} device={connection?.device ?? text.budget.thisDevice} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
 			)}
 		</main>
 	);

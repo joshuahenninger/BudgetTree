@@ -12,6 +12,8 @@ interface Props {
 	books: Books;
 	/** Null adds a new transaction. */
 	id: string | null;
+	/** The category or income source whose transactions are open, which a new one starts with. */
+	open: string | null;
 	/** The name to put on a new transaction. */
 	device: string;
 	onSave: (id: string, transaction: Transaction) => void;
@@ -21,14 +23,14 @@ interface Props {
 
 const MOST_CHIPS = 5;
 
-export function TransactionDialog({ books, id, device, onSave, onDelete, onClose }: Props) {
+export function TransactionDialog({ books, id, open, device, onSave, onDelete, onClose }: Props) {
 	const money = moneyIn(books.budget.currency);
 	const existing = id === null ? undefined : findTransaction(books, id);
-	const [type, setType] = useState<Transaction['type']>(existing?.type ?? 'spent');
+	const [type, setType] = useState<Transaction['type']>(existing?.type ?? (books.budget.income.some((source) => source.id === open) ? 'received' : 'spent'));
 	const [amount, setAmount] = useState(existing ? money.format(existing.amount) : '');
 	const [payee, setPayee] = useState(existing?.payee ?? '');
 	// Null until someone picks a category. Until then, the payee decides it.
-	const [picked, setPicked] = useState(existing?.line ?? null);
+	const [picked, setPicked] = useState(existing?.line ?? open);
 	const [date, setDate] = useState(existing?.date ?? today());
 	const [note, setNote] = useState(existing?.note ?? '');
 	const [problem, setProblem] = useState<{ field: string; message: string } | null>(null);
@@ -44,12 +46,13 @@ export function TransactionDialog({ books, id, device, onSave, onDelete, onClose
 	const same = suggestions.find(({ name }) => name.toLowerCase() === payee.trim().toLowerCase());
 	const typed = money.parse(amount);
 	const paysIncome = books.budget.income.some((source) => source.id === same?.line);
-	const wanted = picked ?? (paysIncome ? likelyIncome(books, payee, typed ?? 0, income) : null) ?? same?.line;
+	const likely = paysIncome ? likelyIncome(books, payee, typed ?? 0, income) : null;
 	const nameOf = ({ name, planned, received }: IncomeView) => {
 		if (received) return text.transaction.incomeReceived(name, money.format(received));
 		return planned ? text.transaction.incomeExpected(name, money.format(planned)) : name;
 	};
-	const line = [...income, ...groups.flatMap(({ categories }) => categories)].find((each) => each.id === wanted)?.id ?? '';
+	const choices = new Set([...income, ...groups.flatMap(({ categories }) => categories)].map((each) => each.id));
+	const line = [picked, likely, same?.line].find((each) => each && choices.has(each)) ?? '';
 
 	function firstGap() {
 		if (!typed) return { field: 'amount', message: text.transaction.needsAmount(money.format(1250)) };
