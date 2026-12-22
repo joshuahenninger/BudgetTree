@@ -95,6 +95,12 @@ The app refuses to connect to a public repo.
 
 Settings has this device's name, the backup status, the agent instructions, the privacy page, and **Disconnect**.
 
+### Home screen
+
+The app can go on a phone's home screen, and it opens there with no signal. When it opens with a signal, it shows the newest version.
+
+On an iPhone, [Apple keeps a home screen app's storage apart from Safari's](https://webkit.org/tracking-prevention/), so the home screen app needs its own key. Safari also deletes a site's storage after seven days of use without a visit, and home screen apps are exempt. **Connect** therefore tells iPhone owners to add the app to the home screen first.
+
 ## Data files
 
 ```
@@ -174,7 +180,7 @@ Five cases need particular care:
 The budget is plain files, so an agent such as Claude Code or Codex can clone the data repo and work on it. It uses your own GitHub sign-in, never the app's key.
 
 - `AGENTS.md` in the app repo documents the file formats and the rules. The main rule is that an agent changes only what you asked it to change.
-- The app writes a short `AGENTS.md` and `CLAUDE.md` into your data repo. An agent that opens the folder finds the rules without a pasted prompt.
+- The app writes a short `AGENTS.md` and `CLAUDE.md` into your data repo with its first backup, and never replaces ones that are already there. An agent that opens the folder finds the rules without a pasted prompt.
 - Two commands keep agents from doing the math themselves. `summary` prints a month's numbers with the same code the app uses. `validate` checks every file for mistakes. Both are in one file, `budgettree.mjs`, which the site serves. It needs only Node.
 
 Until bank connections exist, you can hand an agent a card statement and ask it to add the transactions you are missing.
@@ -224,7 +230,7 @@ Each step ends with something to check before the next one starts.
 3. **Budget screen.** You can plan a full month in the sample and reach $0.
 4. **Transactions.** You can add, edit, delete, and find them in the sample.
 5. **Syncing.** Two devices edit the same month at once and both keep every transaction. A test makes an edit during a backup and proves that it survives.
-6. **Finishing.** This covers the agent guide, the privacy page, offline use, and adding the app to a phone's home screen. On an iPhone, check whether the home screen app needs its own key.
+6. **Finishing.** This covers the agent guide, the privacy page, offline use, and adding the app to a phone's home screen.
 
 ## Version 1 is done when
 

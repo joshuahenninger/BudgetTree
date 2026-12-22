@@ -1,0 +1,58 @@
+# BudgetTree
+
+BudgetTree is a zero-dollar budget that runs in your browser. You give every dollar of income a job, enter what you spend by hand, and see what's left in each category. Your budget is saved in a private repo in your own GitHub account, because BudgetTree has no server of its own.
+
+**[Open BudgetTree](https://joshuahenninger.github.io/BudgetTree/)**
+
+It opens in a sample budget, so you can try everything before you connect a repo.
+
+![A monthly budget with $0 left to budget, and the sheet that adds a purchase](docs/screenshot.png)
+
+## What it does
+
+- **Plan a month.** Enter the income you expect, then give each category an amount until **Left to budget** reaches $0. The next month starts with a copy of the plan.
+- **Enter purchases quickly.** For a store you've used before, enter the amount, tap the store, and save. The category fills in by itself.
+- **Save up.** A category can carry its balance from month to month, for things like Christmas or car repairs.
+- **Share it with your household.** Connect each phone and computer to the same repo. Every transaction shows which device entered it.
+- **Work with no signal.** Changes are saved on your device first and backed up to GitHub when the signal returns.
+
+It doesn't connect to banks or credit cards yet, and it doesn't split a purchase across categories.
+
+## Start your own budget
+
+You need a free GitHub account. Select **Start your own budget** in the app, and it walks you through these steps:
+
+1. Make a private repo to hold your budget.
+2. Name your device.
+3. Make a key that opens only that repo, and paste it into the app.
+
+Each device gets its own key. If you lose a device, delete its key on GitHub.
+
+On an iPhone, add BudgetTree to your home screen first and connect from there. The home screen app keeps its own key, and Safari can delete a key after about a week without a visit.
+
+## Use an AI agent with your budget
+
+Your budget is plain JSON files, so an agent such as Claude Code or Codex can answer questions about it or add the purchases you missed from a card statement. The app puts the instructions for agents in your repo. [AGENTS.md](AGENTS.md) has the full guide and the file formats.
+
+## Privacy
+
+Your key and a copy of your budget stay in your browser, and the page contacts only its own address and GitHub. The [privacy page](https://joshuahenninger.github.io/BudgetTree/#privacy) has the details.
+
+## Run your own copy
+
+Fork this repo, then set **Settings > Pages > Source** to **GitHub Actions**. Change the two addresses at the top of [src/guide.ts](src/guide.ts) to yours.
+
+To work on the code, you need Node 22.18 or later:
+
+```sh
+npm install
+npm run dev
+```
+
+[AGENTS.md](AGENTS.md#change-the-app) lists the other commands, and [SPEC.md](SPEC.md) explains how the app works and why.
+
+## Thanks
+
+The idea of a free app that keeps its data in your own repo comes from [Partfolio](https://github.com/jasonhendee/partfolio) by Jason Hendee. If you track parts for a project, take a look at it.
+
+BudgetTree has an [MIT license](LICENSE).
