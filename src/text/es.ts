@@ -226,7 +226,7 @@ export const es: Text = {
 			'Tu presupuesto vive en un repositorio privado, que es una carpeta en tu propia cuenta gratuita de GitHub. BudgetTree no tiene servidor, así que solo lo pueden ver tú y las personas con quienes compartas ese repositorio. Empieza con categorías comunes y sin montos, y no se copia nada del ejemplo.',
 		introExisting:
 			'Esto abre el presupuesto que ya tienes, con todo lo que se guardó en GitHub. No se le agrega nada del ejemplo.',
-		savedKey: 'Si guardaste tu clave en un administrador de contraseñas, toca la dirección en el paso 1 y elígela ahí. Se completan la dirección y la clave, y ya puedes conectar. Si no la guardaste, sigue los pasos para crear una clave nueva.',
+		savedKey: 'Si guardaste tu clave en un administrador de contraseñas, toca la dirección en el paso 1 y elígela ahí. Se completan la dirección y la clave. Revisa el nombre del dispositivo y conecta. Si no la guardaste, sigue los pasos para crear una clave nueva.',
 		iphoneFirst:
 			'**Agrega BudgetTree a tu pantalla de inicio antes de conectarlo.** Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**), y conéctalo en la app que aparece. Apple guarda la clave de esa app aparte de la de tu navegador, y el navegador puede olvidar una clave después de más o menos una semana sin visitas.',
 

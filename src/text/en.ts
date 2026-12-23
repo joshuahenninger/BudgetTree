@@ -230,7 +230,7 @@ export const en = {
 			'Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with can see it. It starts with common categories and no amounts, and nothing from the sample carries over.',
 		introExisting:
 			"This opens the budget you already have, with everything that was backed up to GitHub. Nothing from the sample is added to it.",
-		savedKey: "If you saved your key in a password manager, tap the address in step 1 and pick it there. It fills in the address and the key, and you can connect. If you didn't, follow the steps to make a new key.",
+		savedKey: "If you saved your key in a password manager, tap the address in step 1 and pick it there. It fills in the address and the key. Check the device name, and then connect. If you didn't, follow the steps to make a new key.",
 		iphoneFirst:
 			"**Add BudgetTree to your home screen before you connect.** Tap Share, then **Add to Home Screen**, and connect in the app that appears. Apple keeps that app's key apart from your browser's, and the browser can forget a key after about a week without a visit.",
 

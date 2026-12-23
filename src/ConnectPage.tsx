@@ -55,7 +55,7 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 				<p>{words.tagline}</p>
 			</header>
 
-			<form onSubmit={connect}>
+			<form name="connection" onSubmit={connect}>
 				<p>{connection ? <Rich>{words.newKeyFor(connection.repo)}</Rich> : existing ? words.introExisting : words.intro}</p>
 
 				{!connection && existing && <p>{words.savedKey}</p>}
@@ -100,7 +100,7 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 						<p>{words.deviceHelp}</p>
 						<label>
 							{text.deviceName}
-							<input name="device" value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} autoComplete="off" required />
+							<input name="device" value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} required />
 						</label>
 					</li>
 
