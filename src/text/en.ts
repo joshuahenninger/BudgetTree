@@ -146,6 +146,7 @@ export const en = {
 		searchCategories: 'Search categories',
 		expecting: (amount: string) => `expecting ${amount}`,
 		date: 'Date',
+		account: 'Account',
 		note: 'Note (optional)',
 		needsAmount: (example: string) => `Enter an amount, such as ${example}`,
 		needsPayee: 'Enter who you paid.',

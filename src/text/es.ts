@@ -144,6 +144,7 @@ export const es: Text = {
 		searchCategories: 'Buscar categorías',
 		expecting: (amount) => `se espera ${amount}`,
 		date: 'Fecha',
+		account: 'Cuenta',
 		note: 'Nota (opcional)',
 		needsAmount: (example) => `Escribe un monto, como ${example}`,
 		needsPayee: 'Escribe a quién le pagaste.',

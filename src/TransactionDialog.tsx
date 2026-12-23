@@ -8,6 +8,7 @@ import { type Books, type Transaction, UNKNOWN, monthOfDay, ruleKey } from './fi
 import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { likelyIncome, suggestPayees } from './payees.ts';
+import { accountOf } from './review.ts';
 import { type Question, activeRules, questionFor } from './rules.ts';
 import { text } from './text.ts';
 import { thisMonth, today } from './words.ts';
@@ -32,6 +33,7 @@ const MOST_CHIPS = 5;
 export function TransactionDialog({ books, id, open, device, onEdit, onSave, onDelete, onClose }: Props) {
 	const money = moneyIn(books.budget.currency);
 	const existing = id === null ? undefined : findTransaction(books, id);
+	const account = id === null ? null : accountOf(books, id);
 	const isLine = (line: string) => [...books.budget.income, ...books.budget.categories].some((each) => each.id === line);
 	const [type, setType] = useState<Transaction['type']>(existing?.type ?? (books.budget.income.some((source) => source.id === open) ? 'received' : 'spent'));
 	const [amount, setAmount] = useState(existing ? money.format(existing.amount) : '');
@@ -174,6 +176,12 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 					{text.transaction.date}
 					<input type="date" name="date" value={date} aria-invalid={invalid('date')} onChange={(event) => setDate(event.currentTarget.value)} />
 				</label>
+
+				{account && (
+					<p className="account">
+						<span>{text.transaction.account}</span> <strong>{account.name}</strong>
+					</p>
+				)}
 
 				{problem && (
 					<p className="problem" role="alert">
