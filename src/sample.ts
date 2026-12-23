@@ -91,6 +91,7 @@ export function sampleBooks(month: Month = thisMonth(), currency = DEFAULT_CURRE
 		},
 		bank: [],
 		accounts: [],
+		orders: [],
 		rules: [],
 	};
 }

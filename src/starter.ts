@@ -18,6 +18,7 @@ export function starterBooks(currency: string): Books {
 		months: {},
 		bank: [],
 		accounts: [],
+		orders: [],
 		rules: [],
 	};
 }

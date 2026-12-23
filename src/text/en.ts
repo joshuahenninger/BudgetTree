@@ -194,7 +194,7 @@ export const en = {
 		computer: "You may need a computer for this, because your bank's phone app may not offer the file.",
 		stays: "The file stays on this device. Your budget keeps each transaction's date, amount, and description from the bank, and the name you give the account.",
 
-		unknownFormat: "This isn't a CSV file of account activity from Chase or Capital One.",
+		unknownFormat: "This isn't a CSV file of account activity from Chase or Capital One, or of orders from Amazon.",
 		badRow: (row: number) => `BudgetTree can't read the date or amount in row ${row} of this file, so it imported nothing.`,
 
 		accounts: 'Your accounts',
@@ -233,6 +233,23 @@ export const en = {
 		undecided: (count: number) => (count === 1 ? '1 needs your choice' : `${count} need your choice`),
 		add: (count: number) => `Add ${count}`,
 		added: (count: number) => (count === 1 ? 'Added 1 transaction.' : `Added ${count} transactions.`),
+	},
+
+	orders: {
+		title: 'What you bought on Amazon',
+		help: "Your bank shows only what Amazon charged. Amazon can send you a file of what was in each order. [Ask Amazon for your data](amazon) and pick your orders. When the file is ready, choose the one called **Order History.csv** here. You can import it before or after your bank's file.",
+		stays: "The file stays on this device. Your budget keeps each item's name, price, ship date, and order number. It never keeps the addresses or gift messages.",
+		saved: (count: number) => (count === 1 ? 'Saved 1 item from Amazon.' : `Saved ${count} items from Amazon.`),
+		nothingNew: 'Nothing in this file is new.',
+		waiting: (count: number) =>
+			count === 1
+				? "1 has no matching charge yet, so it doesn't change your budget. If you paid with points or a gift card, it stays that way."
+				: `${count} have no matching charge yet, so they don't change your budget. Any that you paid for with points or a gift card stay that way.`,
+		inCharge: (names: string) => `This paid for ${names}. You can sort that after you add it.`,
+		toSort: (count: number) => `Amazon charges to sort (${count})`,
+		toSortHelp: 'Choose a category for each item. A charge with more than one category becomes one transaction for each.',
+		save: (count: number) => (count ? `Sort ${count}` : 'Sort'),
+		sorted: (count: number) => (count === 1 ? 'Sorted 1 charge.' : `Sorted ${count} charges.`),
 	},
 
 	connect: {
@@ -326,6 +343,8 @@ export const en = {
 		history: 'GitHub keeps the history of every change. A transaction you delete leaves the budget but stays in that history.',
 		bankFiles:
 			"When you import a bank's file, the page reads it on your device and never sends the file anywhere. Your budget keeps each transaction's date, amount, and description from the bank, and the name you gave the account. That is how it knows not to add one twice.",
+		orderFiles:
+			"A file of Amazon orders also stays on your device. Your budget keeps each item's name, price, ship date, and order number, and nothing else from the file.",
 		keyTitle: 'Your key',
 		key: "The key opens only the repo you chose. BudgetTree keeps it in this browser and sends it to GitHub and nowhere else. If you save it in a password manager, that has a copy too, and may share it with your other devices. If you lose a device, delete its key on GitHub and that device can't open the repo anymore. It may still show the copy it has.",
 		contactsTitle: 'What this page contacts',

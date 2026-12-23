@@ -37,6 +37,7 @@ budget.json             income sources, groups, and categories
 months/2026-12.json     that month's planned amounts and transactions
 bank/2026-12.json       the rows of bank files that were imported, for that month
 bank/accounts.json      the names of the accounts those files came from
+orders/2026-12.json     the items of Amazon orders that shipped in that month
 rules.json              the category for exact amounts from a payee
 ```
 
@@ -121,6 +122,23 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 
 - To rename an account, change its `name` and leave its `id`. An account that isn't in this file shows its id as its name.
 
+`orders/2026-12.json`, which exists once someone imports Amazon's file of orders:
+
+```json
+{
+  "items": [
+    { "order": "111-2223334-5556667", "date": "2026-12-20", "amount": 3000, "name": "Castle Set, 900 Pieces", "transaction": "c4m7t9ka" },
+    { "order": "111-2223334-5556667", "date": "2026-12-20", "amount": 1250, "name": "Dish Soap" }
+  ]
+}
+```
+
+- The app writes these files. An item is not a transaction, and it counts for nothing in the budget.
+- `date` is the day it shipped. `amount` is what was paid for it, with its tax, shipping, and discounts.
+- `transaction` is the transaction that the item is part of. It may be deleted since. An item without one waits for its card charge or for someone to choose its category. One paid for with points or a gift card stays that way.
+- `copy` works as it does for bank rows.
+- When a charge paid for items in more than one category, it is one transaction for each category. The bank's row points to only one of them. Together they add up to the charge, so change one only if the person asks.
+
 `rules.json`, which exists once someone saves a rule:
 
 ```json
@@ -157,7 +175,7 @@ npm run test:browser  # drives the built app in Chrome
 `SPEC.md` says what the app does and why. The code in `src/` splits like this:
 
 - `currency.ts` has the currencies and how many decimals each one has. `money.ts` reads and writes amounts. Use them instead of assuming dollars, cents, or a period before the decimals.
-- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `bank.ts` reads a bank's file, with one entry in `FORMATS` for each kind, and `review.ts` decides what each row is. `rules.ts` has the rules for exact amounts and when to ask about one. These are pure. Put new rules there and test them there.
+- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `bank.ts` reads a bank's file, with one entry in `FORMATS` for each kind, and `review.ts` decides what each row is. `orders.ts` reads Amazon's file and matches its items to card charges. `rules.ts` has the rules for exact amounts and when to ask about one. These are pure. Put new rules there and test them there.
 - `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
 - The `.tsx` files are the screens.
 - `text/` has every word the screens show, with one file for each language. Never put text in a screen. When you change the text in `en.ts`, change it in the other files too.

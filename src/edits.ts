@@ -2,7 +2,7 @@
 // be applied again on top of a newer copy of the budget.
 import * as v from 'valibot';
 import { decimalsOf } from './currency.ts';
-import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, Rule, Text, Transaction, bankRowKey, fields, inCurrency, monthOfDay, ruleKey } from './files.ts';
+import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, OrderItem, Rule, Text, Transaction, bankRowKey, fields, inCurrency, monthOfDay, orderItemKey, ruleKey } from './files.ts';
 import { startMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName } from './words.ts';
@@ -29,6 +29,14 @@ export const Edit = v.variant('kind', [
 	 * recorded before is skipped with its transaction, unless it was left out then and has one now.
 	 */
 	fields({ kind: v.literal('import'), rows: v.array(BankRow), transactions: v.record(Id, Transaction) }),
+	/** Records items from an Amazon file. An item that was recorded before stays as it is. */
+	fields({ kind: v.literal('orders'), items: v.array(OrderItem) }),
+	/**
+	 * Replaces the transaction of a charge with one for each category that its items are in. One of
+	 * them has the charge's id. It does nothing when the total would change, when the charge was
+	 * edited later, or when any of the items is part of a transaction already.
+	 */
+	fields({ kind: v.literal('itemize'), charge: Id, items: v.array(OrderItem), transactions: v.record(Id, Transaction) }),
 	/** Names a bank account. It adds the account when the id is new. */
 	fields({ kind: v.literal('account'), id: Id, name: Text }),
 	/** Adds the rule, or replaces the one for the same amount from the payee. */
@@ -53,9 +61,10 @@ export function hasHistory({ months }: Books, id: string): boolean {
 }
 
 /** True when anything in the budget has an amount. */
-export function hasAmounts({ budget, months, bank }: Books): boolean {
+export function hasAmounts({ budget, months, bank, orders }: Books): boolean {
 	return (
 		bank.length > 0 ||
+		orders.length > 0 ||
 		budget.categories.some(({ carryover }) => carryover?.opening) ||
 		Object.values(months).some(({ planned, transactions }) => Object.values(planned).some(Boolean) || Object.keys(transactions).length > 0)
 	);
@@ -144,6 +153,23 @@ function importRows(books: Books, { rows, transactions }: Extract<Edit, { kind: 
 	return added.reduce((before, [id, transaction]) => putTransaction(before, id, transaction), { ...books, bank: [...recorded.values()] });
 }
 
+function recordItems(books: Books, items: OrderItem[]): Books {
+	const recorded = new Set(books.orders.map(orderItemKey));
+	return { ...books, orders: [...books.orders, ...items.filter((item) => !recorded.has(orderItemKey(item)))] };
+}
+
+function itemize(books: Books, { charge, items, transactions }: Extract<Edit, { kind: 'itemize' }>): Books {
+	const before = findTransaction(books, charge);
+	const after = transactions[charge];
+	const parts = Object.entries(transactions);
+	const sorted = new Map(items.map((item) => [orderItemKey(item), item]));
+	const isTaken = books.orders.some((item) => item.transaction !== undefined && sorted.has(orderItemKey(item)));
+	if (!before || !after || isTaken || Date.parse(before.edited) > Date.parse(after.edited)) return books;
+	if (parts.reduce((sum, [, { amount }]) => sum + amount, 0) !== before.amount) return books;
+	const orders = recordItems(books, items).orders.map((item) => sorted.get(orderItemKey(item)) ?? item);
+	return parts.reduce((each, [id, transaction]) => putTransaction(each, id, transaction), { ...books, orders });
+}
+
 /** The rules with this one in them. It takes the place of one for the same amount from the payee. */
 export function putRule(rules: Rule[], rule: Rule): Rule[] {
 	const place = rules.findIndex((each) => ruleKey(each) === ruleKey(rule));
@@ -192,6 +218,10 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			return withoutTransaction(books, edit.id);
 		case 'import':
 			return importRows(books, edit);
+		case 'orders':
+			return recordItems(books, edit.items);
+		case 'itemize':
+			return itemize(books, edit);
 		case 'account': {
 			const { id, name } = edit;
 			return { ...books, accounts: put(books.accounts, id, () => ({ id, name })) };
@@ -239,6 +269,12 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 		case 'import': {
 			const added = Object.keys(edit.transactions).length;
 			return added ? `Import ${added} transaction${added === 1 ? '' : 's'}` : 'Remember rows from a bank file';
+		}
+		case 'orders':
+			return `Remember ${edit.items.length} Amazon item${edit.items.length === 1 ? '' : 's'}`;
+		case 'itemize': {
+			const { payee, amount } = findTransaction(before, edit.charge) ?? edit.transactions[edit.charge]!;
+			return `Sort ${payee} ${money.format(amount)}`;
 		}
 		case 'rule':
 			return `Always put ${edit.rule.payee} ${money.format(edit.rule.amount)} in ${nameOf(edit.rule.line)}`;

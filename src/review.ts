@@ -1,8 +1,9 @@
 // Decides what each row of a bank's file is, and turns the decisions into an edit. Fixed rules only.
 import type { BankFile, FileRow } from './bank.ts';
 import { type Edit, applyEdit, editTime, findTransaction, newId, putRule } from './edits.ts';
-import { type Account, type BankRow, type Books, type Day, type Month, type Rule, type Transaction, UNKNOWN, bankLineKey, bankRowKey, monthOfDay, ruleKey } from './files.ts';
+import { type Account, type BankRow, type Books, type Day, type Month, type OrderItem, type Rule, type Transaction, UNKNOWN, bankLineKey, bankRowKey, monthOfDay, ruleKey } from './files.ts';
 import { viewMonth } from './math.ts';
+import { isAmazon, matchItems, openCharges } from './orders.ts';
 import { type Payee, likelyIncome, suggestPayees } from './payees.ts';
 import { type Answer, type Question, activeRules, questionFor } from './rules.ts';
 
@@ -32,6 +33,8 @@ export interface ReviewRow extends Omit<FileRow, 'row'> {
 	choice: Choice | null;
 	/** What someone entered that is, or may be, the same purchase. */
 	entered: Entered | null;
+	/** What an Amazon charge paid for, when an earlier file of orders has it. The items get their categories once the charge is in the budget. */
+	items: OrderItem[];
 	/** True when the rules knew what to do, so changing another row leaves this one alone. */
 	settled: boolean;
 	/** True when a person made the choice, and not the app. */
@@ -131,8 +134,8 @@ function pairUp(rows: ReviewRow[], entered: [string, Transaction][], fits: (row:
 	return found;
 }
 
-/** Gives each new row the category that its amount has a rule for, or that its payee had last, and each paycheck the next income line that waits for one. */
-function suggestLines(books: Books, rows: ReviewRow[], known: Map<ReviewRow, Payee>, now: Month): ReviewRow[] {
+/** Gives each new row the category that its amount has a rule for, Unknown when its items get their own, or the one that its payee had last, and each paycheck the next income line that waits for one. */
+function suggestLines(books: Books, rows: ReviewRow[], known: Map<string, Payee>, now: Month): ReviewRow[] {
 	const active = (lines: { id: string; archived?: true }[]) => new Set(lines.filter((line) => !line.archived).map(({ id }) => id));
 	const income = active(books.budget.income);
 	const categories = active(books.budget.categories);
@@ -141,7 +144,8 @@ function suggestLines(books: Books, rows: ReviewRow[], known: Map<ReviewRow, Pay
 	return rows
 		.toSorted((a, b) => a.date.localeCompare(b.date))
 		.map((row) => {
-			const last = rules.get(keyOf(row)) ?? known.get(row)?.line ?? '';
+			const last = rules.get(keyOf(row)) ?? (row.items.length ? UNKNOWN : known.get(row.key)?.line) ?? '';
+			if (last === UNKNOWN) return { ...row, choice: { kind: 'add', line: UNKNOWN }, settled: true };
 			if (categories.has(last)) return { ...row, choice: { kind: 'add', line: last }, settled: true };
 			if (row.type === 'spent' || !income.has(last)) return row;
 			const month = monthOfDay(row.date);
@@ -190,7 +194,7 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 
 	const shops = learnShops(books);
 	const payees = { spent: suggestPayees(books, 'spent', '', today), received: suggestPayees(books, 'received', '', today) };
-	const known = new Map<ReviewRow, Payee>();
+	const known = new Map<string, Payee>();
 	const all = waiting.map((each): ReviewRow => {
 		const type = each.row.amount < 0 ? 'spent' : 'received';
 		const other = type === 'spent' ? 'received' : 'spent';
@@ -208,15 +212,16 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 			note: '',
 			choice: leaveOut ? { kind: 'leave-out' } : null,
 			entered: null,
+			items: [],
 			settled: leaveOut,
 			chosen: false,
 			recorded: before,
 		};
-		if (payee) known.set(row, payee);
+		if (payee) known.set(row.key, payee);
 		return row;
 	});
 
-	const linked = new Set(books.bank.map(({ transaction }) => transaction));
+	const linked = new Set([...books.bank, ...books.orders].map(({ transaction }) => transaction));
 	const entered = Object.values(books.months).flatMap(({ transactions }) => Object.entries(transactions).filter(([id]) => !linked.has(id)));
 	const open = all.filter(({ section }) => section === 'new');
 	const same = pairUp(open, entered, (row, { amount }) => amount === Math.abs(row.row.amount));
@@ -229,10 +234,12 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 	);
 	const learnedOut = unmatched.filter((row) => !raised.has(row) && shops.get(`${row.type} ${shopOf(row.row.text)}`) === null);
 	const fresh = unmatched.filter((row) => !raised.has(row) && !learnedOut.includes(row));
+	const charges = fresh.filter(({ type, row }) => type === 'spent' && isAmazon(row.text)).map(({ key, row }) => ({ id: key, date: row.date, amount: -row.amount }));
+	const bought = matchItems([...openCharges(books), ...charges], books.orders);
 
 	return {
 		rows: [
-			...suggestLines(books, fresh, known, monthOfDay(today)),
+			...suggestLines(books, fresh.map((row) => ({ ...row, items: bought.get(row.key) ?? [] })), known, monthOfDay(today)),
 			...[...raised].map(([row, entered]) => ({ ...row, entered, settled: true })),
 			...[...same].map(([row, entered]): ReviewRow => ({ ...row, section: entered.samePayee ? 'entered' : 'new', entered, choice: { kind: 'same', id: entered.id }, settled: true })),
 			...learnedOut.map((row): ReviewRow => ({ ...row, section: 'left-out', choice: { kind: 'leave-out' }, settled: true })),

@@ -692,7 +692,7 @@ try {
 	await choose(activity.replaceAll(day, '01/01/2020'));
 	await from.locator('option:checked', { hasText: 'Choose an account' }).waitFor({ state: 'attached' });
 	await choose('Date,Total');
-	await couch.getByText("This isn't a CSV file of account activity from Chase or Capital One.").waitFor();
+	await couch.getByText("This isn't a CSV file of account activity from Chase or Capital One, or of orders from Amazon.").waitFor();
 	await couch.getByLabel('Account name: Checking').fill('Joint checking');
 	await couch.getByRole('button', { name: 'Save' }).click();
 	await couch.getByLabel('Account name: Joint checking').waitFor();
@@ -763,6 +763,36 @@ try {
 	assert.equal(await couch.getByRole('heading', { name: 'Rules for exact amounts' }).count(), 0);
 	await waitUntil(() => JSON.parse(bank.files['rules.json'] ?? '').rules.length === 0);
 	console.log('ok: a rule fills in a new transaction, can be changed, and can be deleted in Settings');
+
+	const shipped = new Date().toISOString();
+	const orders = ['Billing Address,Currency,Gift Message,Order ID,Order Status,Product Name,Ship Date,Total Amount', ...['"Castle Set, 900 Pieces",{},30.00', 'Dish Soap (Pack of 2),{},12.50', 'Phone Case,{},6.25'].map((each, index) => `"1 Main St, Springfield",USD,Happy birthday,111-${index === 2 ? 2 : 1},Closed,${each.replace('{}', shipped)}`)].join('\r\n');
+	await couch.getByRole('link', { name: 'Back to your budget' }).click();
+	await importFile(couch, 'Order History.csv', orders);
+	await couch.getByText('Saved 3 items from Amazon. 3 have no matching charge yet').waitFor();
+	const amazonCard = ['Transaction Date,Post Date,Description,Category,Type,Amount,Memo', `${day},${day},AMAZON MKTPL*2B3C4D5E6,Shopping,Sale,-42.50,`].join('\n');
+	await couch.getByLabel('Choose another file').setInputFiles({ name: 'card.csv', mimeType: 'text/csv', buffer: Buffer.from(amazonCard) });
+	await from.selectOption({ label: 'A new account' });
+	await couch.getByText('This paid for Castle Set, Dish Soap.').waitFor();
+	await couch.getByLabel('Name this account').fill('Card');
+	await couch.getByRole('button', { name: 'Add 1' }).click();
+	await couch.getByRole('heading', { name: 'Amazon charges to sort (1)' }).waitFor();
+	const sortButton = couch.getByRole('button', { name: /^Sort/ });
+	assert.equal(await sortButton.isDisabled(), true);
+	await pick(couch.getByLabel('Category: Castle Set'), 'Eating out');
+	assert.equal(await sortButton.isDisabled(), true, 'every item needs a category');
+	await pick(couch.getByLabel('Category: Dish Soap'), 'Groceries');
+	await sortButton.click();
+	await couch.getByText('Sorted 1 charge.').waitFor();
+	assert.equal(await couch.getByRole('heading', { name: 'Amazon charges to sort' }).count(), 0);
+	await couch.getByRole('link', { name: 'Back to your transactions' }).click();
+	const sortedParts = couch.locator('.transactions li').filter({ hasText: 'Amazon' });
+	await sortedParts.nth(1).waitFor();
+	const parts = (await sortedParts.allInnerTexts()).join(' ');
+	for (const each of ['$30.00', 'Castle Set', '$12.50', 'Dish Soap']) assert.ok(parts.includes(each), each);
+	const savedOrders = () => Object.entries(bank.files).find(([path]) => path.startsWith('orders/'))?.[1] ?? '';
+	await waitUntil(() => (savedOrders().match(/"transaction"/g) ?? []).length === 2);
+	assert.doesNotMatch(savedOrders(), /Main St|birthday/, 'addresses and gift messages are never kept');
+	console.log("ok: Amazon's file can come before the card's, and one charge is split into a transaction for each category");
 
 	const oaxaca = new FakeGitHub();
 	const spanish = await openDevice('es-MX', oaxaca);

@@ -1,14 +1,16 @@
 import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from 'react';
+import { ChargeSorter } from './ChargeSorter.tsx';
 import { ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
 import { Rich } from './Rich.tsx';
 import { RuleDialog } from './RuleDialog.tsx';
 import { type BankFile, type FileProblem, readBankFile } from './bank.ts';
 import { applyEdit, newId } from './edits.ts';
-import { type Account, type Month, bankRowKey, monthOfDay } from './files.ts';
+import { type Account, type Month, type OrderItem, bankRowKey, monthOfDay, orderItemKey } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, viewMonth } from './math.ts';
 import { type Money, moneyIn } from './money.ts';
+import { chargesToSort, namesOf, newItems, readOrderFile } from './orders.ts';
 import { type Choice, type Review, type ReviewRow, type RowChange, accountsIn, changeReview, importEdit, isReady, isUndecided, lacksCategory, likelyAccount, questionAbout, restToUnknown, reviewFile } from './review.ts';
 import { transactionsHash } from './route.ts';
 import type { Answer, Question } from './rules.ts';
@@ -24,6 +26,7 @@ const LEAVE_OUT = ':leave-out';
 const NEW_ACCOUNT = ':new';
 
 const outside = (href: string) => ({ href, target: '_blank', rel: 'noreferrer' });
+const AMAZON = { amazon: outside('https://www.amazon.com/hz/privacy-central/data-requests/preview.html') };
 const BANKS = { chase: outside('https://www.chase.com'), capitalOne: outside('https://www.capitalone.com') };
 
 const isTaken = (name: string, others: string[]) => others.some((each) => each.toLowerCase() === name.trim().toLowerCase());
@@ -49,7 +52,7 @@ interface RowProps {
 	onAdd: (() => void) | null;
 }
 
-function Row({ view, money, row: { row, type, payee, note, date, section, choice, entered }, alike, onChange, onAdd }: RowProps) {
+function Row({ view, money, row: { row, type, payee, note, date, section, choice, entered, items }, alike, onChange, onAdd }: RowProps) {
 	const [isNoting, setIsNoting] = useState(false);
 	const amount = money.format(Math.abs(row.amount));
 	const adding = choice === null || choice.kind === 'add';
@@ -80,6 +83,7 @@ function Row({ view, money, row: { row, type, payee, note, date, section, choice
 					{entered.transaction.amount !== Math.abs(row.amount) && ` ${words.changesTo(amount)}`}
 				</small>
 			)}
+			{items.length > 0 && <small className="ask">{text.orders.inCharge(namesOf(items))}</small>}
 			{alike > 1 && <small className="ask">{words.alike(alike)}</small>}
 			<LinePicker
 				label={label(text.transaction.category)}
@@ -137,7 +141,7 @@ interface Props {
 	keeper: BudgetKeeper;
 }
 
-/** Brings in transactions from a bank's file. The file is read here and never sent anywhere. */
+/** Brings in transactions from a bank's file, and what Amazon charges paid for from Amazon's. The file is read here and never sent anywhere. */
 export function ImportPage({ connection, keeper }: Props) {
 	const { books } = useSyncExternalStore(keeper.subscribe, keeper.getState);
 	const [file, setFile] = useState<{ name: string; content: BankFile } | null>(null);
@@ -152,6 +156,17 @@ export function ImportPage({ connection, keeper }: Props) {
 	const [problem, setProblem] = useState<string | null>(null);
 	const [done, setDone] = useState<string | null>(null);
 	const accounts = accountsIn(books);
+	const device = connection?.device ?? text.budget.thisDevice;
+
+	/** Saves the items at once, because they change no amount until their charge is sorted. */
+	function rememberItems(items: OrderItem[]) {
+		const fresh = newItems(books, items, thisMonth());
+		if (fresh.length) keeper.edit({ kind: 'orders', items: fresh });
+		const after = keeper.getState().books;
+		const matched = new Set(chargesToSort(after).flatMap((charge) => charge.items.map(orderItemKey)));
+		const waiting = fresh.filter((item) => !matched.has(orderItemKey(item))).length;
+		setDone([fresh.length ? text.orders.saved(fresh.length) : text.orders.nothingNew, waiting && text.orders.waiting(waiting)].filter(Boolean).join(' '));
+	}
 
 	function chooseAccount(content: BankFile, id: string) {
 		setAccount(id);
@@ -168,17 +183,22 @@ export function ImportPage({ connection, keeper }: Props) {
 	async function open({ currentTarget: field }: ChangeEvent<HTMLInputElement>) {
 		const [chosen] = field.files ?? [];
 		if (!chosen) return;
-		const content = readBankFile(await chosen.text(), moneyIn(books.budget.currency, 'en-US'));
+		const written = await chosen.text();
+		const plain = moneyIn(books.budget.currency, 'en-US');
+		const items = readOrderFile(written, plain, books.budget.currency);
+		const isOrders = Array.isArray(items) || items.problem !== 'unknown-format';
+		const content = isOrders ? items : readBankFile(written, plain);
 		// The same file can be chosen again after a mistake.
 		field.value = '';
 		close();
 		setDone(null);
 		setProblem('problem' in content ? explain(content) : null);
+		scrollTo(0, 0);
 		if ('problem' in content) return;
+		if (Array.isArray(content)) return rememberItems(content);
 		setFile({ name: chosen.name, content });
 		const known = accounts.length ? likelyAccount(books, content)?.id : newId();
 		if (known) chooseAccount(content, known);
-		scrollTo(0, 0);
 	}
 
 	const chooser = (
@@ -198,10 +218,23 @@ export function ImportPage({ connection, keeper }: Props) {
 		</>
 	);
 
+	const charges = file ? [] : chargesToSort(books);
 	if (!file)
 		return (
 			<main className="page settings">
 				{top}
+				{charges.length > 0 && (
+					<ChargeSorter
+						books={books}
+						charges={charges}
+						device={device}
+						keeper={keeper}
+						onSave={(count) => {
+							setDone(text.orders.sorted(count));
+							scrollTo(0, 0);
+						}}
+					/>
+				)}
 				<section>
 					<ol>
 						{[words.step1, words.step2, words.step3].map((step) => (
@@ -218,6 +251,13 @@ export function ImportPage({ connection, keeper }: Props) {
 					)}
 					<p className="quiet">{words.computer}</p>
 					<p className="quiet">{words.stays}</p>
+				</section>
+				<section>
+					<h2>{text.orders.title}</h2>
+					<p>
+						<Rich links={AMAZON}>{text.orders.help}</Rich>
+					</p>
+					<p className="quiet">{text.orders.stays}</p>
 				</section>
 				{accounts.length > 0 && (
 					<section>
@@ -242,7 +282,7 @@ export function ImportPage({ connection, keeper }: Props) {
 		if (!review || account === null) return;
 		if (isNew) keeper.edit({ kind: 'account', id: account, name: newName.trim() });
 		for (const rule of review.rules) if (rule.payee.trim()) keeper.edit({ kind: 'rule', rule: { ...rule, payee: rule.payee.trim() } });
-		keeper.edit(importEdit(books, review.rows, connection?.device ?? text.budget.thisDevice));
+		keeper.edit(importEdit(books, review.rows, device));
 		const left = review.rows.filter(isUndecided);
 		setDone(added ? words.added(added) : text.notices.saved);
 		if (left.length) setReview({ ...review, rows: left, rules: [] });

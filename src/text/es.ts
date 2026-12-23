@@ -190,7 +190,7 @@ export const es: Text = {
 		computer: 'Tal vez necesites una computadora para esto, porque es posible que la app de tu banco para el teléfono no ofrezca el archivo.',
 		stays: 'El archivo se queda en este dispositivo. Tu presupuesto guarda la fecha, el monto y la descripción del banco de cada transacción, y el nombre que le des a la cuenta.',
 
-		unknownFormat: 'Este no es un archivo CSV con los movimientos de una cuenta de Chase o Capital One.',
+		unknownFormat: 'Este no es un archivo CSV con los movimientos de una cuenta de Chase o Capital One, ni con pedidos de Amazon.',
 		badRow: (row) => `BudgetTree no puede leer la fecha o el monto de la fila ${row} de este archivo, así que no importó nada.`,
 
 		accounts: 'Tus cuentas',
@@ -228,6 +228,23 @@ export const es: Text = {
 		undecided: (count) => (count === 1 ? 'Falta decidir 1' : `Falta decidir ${count}`),
 		add: (count) => `Agregar ${count}`,
 		added: (count) => (count === 1 ? 'Se agregó 1 transacción.' : `Se agregaron ${count} transacciones.`),
+	},
+
+	orders: {
+		title: 'Lo que compraste en Amazon',
+		help: 'Tu banco muestra solo lo que cobró Amazon. Amazon puede enviarte un archivo con lo que había en cada pedido. [Pídele tus datos a Amazon](amazon) y elige tus pedidos. Cuando el archivo esté listo, elige aquí el que se llama **Order History.csv**. Puedes importarlo antes o después del archivo de tu banco.',
+		stays: 'El archivo se queda en este dispositivo. Tu presupuesto guarda el nombre, el precio, la fecha de envío y el número de pedido de cada artículo. Nunca guarda las direcciones ni los mensajes de regalo.',
+		saved: (count) => (count === 1 ? 'Se guardó 1 artículo de Amazon.' : `Se guardaron ${count} artículos de Amazon.`),
+		nothingNew: 'Este archivo no trae nada nuevo.',
+		waiting: (count) =>
+			count === 1
+				? '1 todavía no tiene un cargo que coincida, así que no cambia tu presupuesto. Si lo pagaste con puntos o con una tarjeta de regalo, se queda así.'
+				: `${count} todavía no tienen un cargo que coincida, así que no cambian tu presupuesto. Los que pagaste con puntos o con una tarjeta de regalo se quedan así.`,
+		inCharge: (names) => `Con esto se pagó ${names}. Puedes clasificarlo después de agregarlo.`,
+		toSort: (count) => `Cargos de Amazon por clasificar (${count})`,
+		toSortHelp: 'Elige una categoría para cada artículo. Un cargo con más de una categoría se convierte en una transacción por cada una.',
+		save: (count) => (count ? `Clasificar ${count}` : 'Clasificar'),
+		sorted: (count) => (count === 1 ? 'Se clasificó 1 cargo.' : `Se clasificaron ${count} cargos.`),
 	},
 
 	connect: {
@@ -320,6 +337,8 @@ export const es: Text = {
 		history: 'GitHub guarda el historial de todos los cambios. Una transacción que eliminas sale del presupuesto, pero se queda en ese historial.',
 		bankFiles:
 			'Cuando importas un archivo de un banco, la página lo lee en tu dispositivo y nunca envía el archivo a ningún lado. Tu presupuesto guarda la fecha, el monto y la descripción del banco de cada transacción, y el nombre que le diste a la cuenta. Así sabe que no debe agregar una dos veces.',
+		orderFiles:
+			'Un archivo de pedidos de Amazon también se queda en tu dispositivo. Tu presupuesto guarda el nombre, el precio, la fecha de envío y el número de pedido de cada artículo, y nada más del archivo.',
 		keyTitle: 'Tu clave',
 		key: 'La clave abre solo el repositorio que elegiste. BudgetTree la guarda en este navegador y la envía a GitHub y a ningún otro lugar. Si la guardas en un administrador de contraseñas, ahí queda otra copia, que puede llegar a tus otros dispositivos. Si pierdes un dispositivo, elimina su clave en GitHub y ese dispositivo ya no podrá abrir el repositorio. Es posible que todavía muestre la copia que tiene.',
 		contactsTitle: 'Con qué se comunica esta página',

@@ -15,7 +15,7 @@ const HELP = `Run these in your budget folder, or name the folder last.
 const count = (number: number, noun: string) => `${number} ${noun}${number === 1 ? '' : 's'}`;
 
 function readFolder(folder: string): Record<string, string> {
-	const monthly = ['months', 'bank'].filter((name) => existsSync(join(folder, name)));
+	const monthly = ['months', 'bank', 'orders'].filter((name) => existsSync(join(folder, name)));
 	const rules = existsSync(join(folder, RULES_FILE)) ? [RULES_FILE] : [];
 	const paths = [BUDGET_FILE, ...rules, ...monthly.flatMap((name) => readdirSync(join(folder, name)).map((file) => `${name}/${file}`))];
 	return Object.fromEntries(paths.map((path) => [path, readFileSync(join(folder, path), 'utf8')]));

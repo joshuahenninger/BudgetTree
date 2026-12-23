@@ -128,6 +128,22 @@ For a new row, the app fills in the name and category from the last time that sh
 - **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.
 - A file that has one row the app can't read is refused, and the app names the row.
 
+### What you bought on Amazon
+
+A bank's file says only what Amazon charged. Amazon's own file, **Order History.csv**, says what was in each order. You choose it on the same import screen, before or after the bank's file, and the result is the same.
+
+Amazon's file never adds a transaction. The app saves the items at once, and they wait until a charge matches them. Only a real charge counts as spent, so an order that you paid for with points or a gift card changes nothing.
+
+- Items match a charge when they are from one order, add up to exactly the charge, and shipped within five days of it. The whole order and everything that shipped on one day come first. After that, the app tries the items one at a time, and in every combination when the order has six or fewer.
+- The charge has to be from a bank's file. One that you typed in waits until the bank's file has it too.
+- A row in a bank's file that matches items shows their names. It goes to **Unknown**, not to the category Amazon had last, unless its amount has a rule.
+- **Amazon charges to sort** on the import screen lists each matched charge with its items. You choose a category for each item. If the charge already has a category, the items start with it.
+- A charge with items in two categories becomes two transactions that add up to it. The names of the items go in the note.
+- If someone changed or deleted the charge on another device in the meantime, sorting it does nothing.
+- The app skips items that were cancelled, haven't shipped, or were paid for in another currency, and items from before the budget started.
+- It keeps each item's name, amount, ship date, and order number. It never keeps the file's addresses, gift messages, or payment details.
+- Refunds aren't in this file. They come from the bank's file like any other refund.
+
 ### Rules for exact amounts
 
 Some payees send or take money for more than one thing. Say that $100.00 from Kent is always for the phone bill, and any other amount from Kent is for eating out. A rule gives one exact amount from a payee its own category. The payee's other amounts get its usual category, which is the last one you used for an amount that has no rule.
@@ -204,6 +220,7 @@ budgettree-data/            your private repo
 	months/2026-12.json     that month's planned amounts and transactions
 	bank/2026-12.json       the bank rows from that month that you imported or left out
 	bank/accounts.json      the names you gave the accounts you import from
+	orders/2026-12.json     the items of Amazon orders that shipped in that month
 	rules.json              the category for exact amounts from a payee
 	AGENTS.md               written by the app, points agents to the guide
 	CLAUDE.md               written by the app, so Claude Code finds the guide too
@@ -268,6 +285,20 @@ interface AccountsFile {
 	accounts: { id: string; name: string }[]; // an account that isn't here goes by its id
 }
 
+// orders/2026-12.json
+interface OrdersFile {
+	items: OrderItem[];
+}
+
+interface OrderItem {
+	order: string; // the order's number
+	date: Day; // the day it shipped
+	amount: Amount; // with its tax, shipping, and discounts
+	name: string;
+	copy?: number; // 2 for the second item that is the same in everything above
+	transaction?: string; // the transaction it is part of, or left out while it waits
+}
+
 // rules.json
 interface RulesFile {
 	rules: { payee: string; type: 'spent' | 'received'; amount: Amount; line: string }[]; // the category for that exact amount
@@ -329,7 +360,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 - Automatic connections to banks and credit cards, and files from banks other than Chase and Capital One
 - App store or desktop apps. The website works on a phone, and you can add it to the home screen. Capacitor can package the same screens for the app stores later.
 - A **Sign in with GitHub** button, which needs a small server
-- Splitting one transaction across categories
+- Splitting one transaction across categories, except for an Amazon charge whose items are known
 - Repeating transactions
 - Reports and charts
 - Account balances, debt payoff, and savings goals

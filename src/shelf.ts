@@ -35,7 +35,7 @@ export interface Shelf {
 
     Reason: Never treat an older version's copy as complete.
 */
-const COPY_FORMAT = 3;
+const COPY_FORMAT = 4;
 const BudgetCopy = v.pipe(v.string(), v.parseJson(), v.object({ format: v.literal(COPY_FORMAT), head: v.nullable(v.string()), lacks: v.array(v.string()), files: v.record(v.string(), v.string()) }));
 /** Long enough for a slow backup, and short enough that a tab the phone froze in the middle of one can't block the others. */
 const LONGEST_TURN_MS = 60_000;

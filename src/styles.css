@@ -863,6 +863,16 @@ footer {
 	font-variant-numeric: tabular-nums;
 }
 
+.review + .actions {
+	margin-top: 0.75rem;
+}
+
+.review .item {
+	display: grid;
+	gap: 0.4rem;
+	margin-top: 0.4rem;
+}
+
 .review .add {
 	justify-self: start;
 	min-height: 2.25rem;

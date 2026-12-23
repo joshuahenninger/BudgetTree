@@ -22,7 +22,7 @@ function check(path: string) {
 	return { status, stderr };
 }
 
-test.each(['budget.json', 'rules.json', 'months/2026-12.json', 'bank/2026-12.json', 'bank/accounts.json', 'my-budget/bank/2026-12.json', 'statement.csv', 'Chase1234_Activity.CSV'])('%s is kept out of the public repo', (path) => {
+test.each(['budget.json', 'rules.json', 'months/2026-12.json', 'bank/2026-12.json', 'bank/accounts.json', 'orders/2026-12.json', 'my-budget/bank/2026-12.json', 'statement.csv', 'Chase1234_Activity.CSV'])('%s is kept out of the public repo', (path) => {
 	expect(check(path)).toEqual({ status: 1, stderr: `Private data can't go in this public repo:\n  ${path}: budget data belongs in a private repo\n` });
 });
 

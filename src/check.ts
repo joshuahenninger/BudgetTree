@@ -1,4 +1,10 @@
-import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, RULES_FILE, UNKNOWN, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks, ruleKey } from './files.ts';
+import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, RULES_FILE, UNKNOWN, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, orderFile, orderItemKey, readBooks, ruleKey } from './files.ts';
+
+/** One of each entry that is there more than once. */
+function twice<T>(entries: T[], keyOf: (entry: T) => string): T[] {
+	const keys = repeated(entries.map(keyOf));
+	return [...new Map(entries.filter((each) => keys.has(keyOf(each))).map((each) => [keyOf(each), each])).values()];
+}
 
 function repeated(ids: string[]): Set<string> {
 	const seen = new Set<string>();
@@ -6,7 +12,7 @@ function repeated(ids: string[]): Set<string> {
 }
 
 /** Finds mistakes that each file alone can't show, such as a transaction in a category that doesn't exist. */
-function checkBooks({ budget, months, bank, accounts, rules }: Books): Issue[] {
+function checkBooks({ budget, months, bank, accounts, orders, rules }: Books): Issue[] {
 	const issues: Issue[] = [];
 	const income = new Set(budget.income.map(({ id }) => id));
 	const categories = new Set(budget.categories.map(({ id }) => id));
@@ -48,9 +54,10 @@ function checkBooks({ budget, months, bank, accounts, rules }: Books): Issue[] {
 		if (ruled.has(ruleKey(rule))) issues.push({ file: RULES_FILE, at: `rules.${index}`, message: `Another rule is for the same amount from ${rule.payee}` });
 		ruled.add(ruleKey(rule));
 	});
-	const twice = repeated(bank.map(bankRowKey));
-	for (const row of new Map(bank.filter((each) => twice.has(bankRowKey(each))).map((each) => [bankRowKey(each), each])).values())
+	for (const row of twice(bank, bankRowKey))
 		issues.push({ file: bankFile(monthOfDay(row.date)), at: null, message: `The row "${row.text}" from ${row.date} is recorded twice. A second purchase that looks the same has "copy": 2` });
+	for (const item of twice(orders, orderItemKey))
+		issues.push({ file: orderFile(monthOfDay(item.date)), at: null, message: `The item "${item.name}" from ${item.date} is recorded twice. A second one that looks the same has "copy": 2` });
 	return issues;
 }
 
@@ -58,7 +65,7 @@ function checkBooks({ budget, months, bank, accounts, rules }: Books): Issue[] {
 export function checkFiles(files: Record<string, string>): Issue[] {
 	const result = readBooks(files);
 	const misnamed = Object.keys(files)
-		.filter((path) => /^(months|bank)\//.test(path) && !monthlyFile(path) && path !== ACCOUNTS_FILE)
-		.map((file) => ({ file, at: null, message: 'BudgetTree skips this file. A monthly file is named like months/2026-12.json or bank/2026-12.json' }));
+		.filter((path) => /^(months|bank|orders)\//.test(path) && !monthlyFile(path) && path !== ACCOUNTS_FILE)
+		.map((file) => ({ file, at: null, message: 'BudgetTree skips this file. A monthly file is named like months/2026-12.json, bank/2026-12.json, or orders/2026-12.json' }));
 	return [...misnamed, ...('issues' in result ? result.issues : checkBooks(result.books))];
 }

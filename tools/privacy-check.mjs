@@ -11,7 +11,7 @@ const RULES = [
 	{ what: 'a GitHub key', pattern: /\b(?:gh[a-z]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/g },
 	{ what: 'a private key', pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
 ];
-const BUDGET_DATA = /(^|\/)((budget|rules)\.json|(months|bank)\/[^/]+\.json|[^/]+\.csv)$/i;
+const BUDGET_DATA = /(^|\/)((budget|rules)\.json|(months|bank|orders)\/[^/]+\.json|[^/]+\.csv)$/i;
 const SAMPLE_DATA = /^(demo|test)\//;
 
 const paths = git(...(staged ? ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'] : ['ls-files', '-z'])).split('\0').filter(Boolean);
