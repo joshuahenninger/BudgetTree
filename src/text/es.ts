@@ -40,7 +40,7 @@ export const es: Text = {
 				: waiting === 1
 					? 'Hay un cambio que todavía no está en GitHub, y al desconectar se borra.'
 					: `Hay ${waiting} cambios que todavía no están en GitHub, y al desconectar se borran.`;
-		return `¿Desconectar este dispositivo? ${loss} Vas a necesitar una clave nueva para volver a conectarlo.`;
+		return `¿Desconectar este dispositivo? ${loss} Vas a necesitar una clave para volver a conectarlo.`;
 	},
 
 	backup: {
@@ -225,9 +225,12 @@ export const es: Text = {
 		intro:
 			'Tu presupuesto vive en un repositorio privado, que es una carpeta en tu propia cuenta gratuita de GitHub. BudgetTree no tiene servidor, así que solo lo pueden ver tú y las personas con quienes compartas ese repositorio. Empieza con categorías comunes y sin montos, y no se copia nada del ejemplo.',
 		introExisting:
-			'Esto abre el presupuesto que ya tienes, con todo lo que se guardó en GitHub. No se le agrega nada del ejemplo. Cada navegador necesita su propia clave, así que vas a crear una nueva en el paso 3.',
+			'Esto abre el presupuesto que ya tienes, con todo lo que se guardó en GitHub. No se le agrega nada del ejemplo.',
+		savedKey: 'Si guardaste tu clave en un administrador de contraseñas, toca la dirección en el paso 1 y elígela ahí. Se completan la dirección y la clave, y ya puedes conectar. Si no la guardaste, sigue los pasos para crear una clave nueva.',
 		iphoneFirst:
 			'**Agrega BudgetTree a tu pantalla de inicio antes de conectarlo.** Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**), y conéctalo en la app que aparece. Apple guarda la clave de esa app aparte de la de Safari, y Safari olvida una clave después de más o menos una semana sin visitas.',
+		duckDuckGo:
+			'**Pídele a DuckDuckGo que recuerde BudgetTree.** Abre el menú del navegador y elige **Activar a prueba de fuego para este sitio**. Si no, el botón para borrar datos elimina tu clave y los cambios que todavía no están en GitHub.',
 
 		repoTitle: 'Crea un lugar para tu presupuesto',
 		repoSteps:
@@ -241,18 +244,19 @@ export const es: Text = {
 		deviceHelp: 'Si compartes tu presupuesto, el nombre muestra quién registró cada compra.',
 
 		keyTitle: 'Crea una clave para este dispositivo',
-		keyHelp: 'La clave abre solo el repositorio de tu presupuesto, y se queda en este dispositivo.',
+		keyHelp: 'La clave abre solo el repositorio de tu presupuesto. BudgetTree la guarda en este dispositivo y la envía solo a GitHub.',
 		keySteps: '[Crea una clave en GitHub](newKey). La página está en inglés y casi todo ya está completado. Te faltan tres cosas:',
 		keyNeedsRepo: 'Escribe la dirección de tu repositorio en el paso 1 para ver el enlace.',
 		keyStep1: 'En **Repository access**, elige **Only select repositories** y selecciona el repositorio de tu presupuesto.',
 		keyStep2: 'En **Permissions**, revisa que **Contents** diga **Read and write**.',
 		keyStep3: 'Elige **Generate token** y copia la clave. GitHub la muestra una sola vez.',
 		yourKey: 'Tu clave',
+		saveKey: 'Si tu navegador te ofrece guardarla como contraseña, puedes aceptar. Así podrá completar la dirección y la clave la próxima vez que conectes.',
 
 		connect: 'Conectar',
 		connecting: 'Conectando…',
 		moreDevices:
-			'Crea una clave distinta para cada dispositivo. Para quitarle el acceso a uno, elimina su clave en GitHub. Tu pareja no necesita una cuenta de GitHub. Crea una segunda clave en la tuya y pégala en su dispositivo.',
+			'Si puedes, crea una clave distinta para cada dispositivo. Para quitarle el acceso a uno, elimina su clave en GitHub. Eso también se lo quita a cualquier otro dispositivo que use la misma clave. Tu pareja no necesita una cuenta de GitHub. Crea una segunda clave en la tuya y pégala en su dispositivo.',
 
 		notARepo: 'Eso no parece la dirección de un repositorio. Debe verse así: github.com/tunombre/budgettree-data',
 		notAKey: 'Eso no parece una clave de GitHub. Debe empezar con github_pat_',
@@ -303,7 +307,7 @@ export const es: Text = {
 		bankFiles:
 			'Cuando importas un archivo de un banco, la página lo lee en tu dispositivo y nunca envía el archivo a ningún lado. Tu presupuesto guarda la fecha, el monto y la descripción del banco de cada transacción, y el nombre que le diste a la cuenta. Así sabe que no debe agregar una dos veces.',
 		keyTitle: 'Tu clave',
-		key: 'La clave abre solo el repositorio que elegiste, y se queda en este navegador. La página la envía a GitHub y a ningún otro lugar. Si pierdes un dispositivo, elimina su clave en GitHub y ese dispositivo ya no podrá abrir el repositorio. Es posible que todavía muestre la copia que tiene.',
+		key: 'La clave abre solo el repositorio que elegiste. BudgetTree la guarda en este navegador y la envía a GitHub y a ningún otro lugar. Si la guardas en un administrador de contraseñas, ahí queda otra copia, que puede llegar a tus otros dispositivos. Si pierdes un dispositivo, elimina su clave en GitHub y ese dispositivo ya no podrá abrir el repositorio. Es posible que todavía muestre la copia que tiene.',
 		contactsTitle: 'Con qué se comunica esta página',
 		contacts:
 			'La página solo puede comunicarse con su propia dirección y con GitHub. No tiene anuncios, ni análisis de uso, ni código de otros sitios. GitHub aloja la página y ve las visitas, como cualquier servicio de alojamiento web. Eso lo cubre la [declaración de privacidad de GitHub](github).',

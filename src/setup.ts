@@ -34,6 +34,11 @@ export function isInIphoneBrowser(browser: Pick<Navigator, 'userAgent' | 'maxTou
 	return browser.standalone !== true && ['iPhone', 'iPad'].includes(guessDeviceName(browser));
 }
 
+/** True in DuckDuckGo's own browser, and false in another browser with its extension. */
+export function isInDuckDuckGo({ duckduckgo }: { userAgent: string; duckduckgo?: { platform?: string } }): boolean {
+	return ['android', 'ios', 'macos', 'windows'].includes(duckduckgo?.platform ?? '');
+}
+
 /** A first guess at what to call this device. */
 export function guessDeviceName({ userAgent, maxTouchPoints }: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): string {
 	if (/iPhone/.test(userAgent)) return 'iPhone';

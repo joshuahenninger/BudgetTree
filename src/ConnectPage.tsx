@@ -4,7 +4,7 @@ import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
 import { CONNECT_EXISTING } from './route.ts';
 import { githubHome } from './session.ts';
-import { NEW_REPO_LINK, YOUR_REPOS_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
+import { NEW_REPO_LINK, YOUR_REPOS_LINK, guessDeviceName, isInDuckDuckGo, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
 import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
 import { text } from './text.ts';
@@ -27,6 +27,7 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 	const [connecting, setConnecting] = useState(false);
 	const repo = repoFromAddress(address);
 	const words = text.connect;
+	const tip = isInIphoneBrowser(navigator) ? words.iphoneFirst : isInDuckDuckGo(navigator) ? words.duckDuckGo : null;
 
 	async function connect(event: FormEvent) {
 		event.preventDefault();
@@ -58,11 +59,16 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 			<form onSubmit={connect}>
 				<p>{connection ? <Rich>{words.newKeyFor(connection.repo)}</Rich> : existing ? words.introExisting : words.intro}</p>
 
-				{isInIphoneBrowser(navigator) && (
+				{!connection && existing && <p>{words.savedKey}</p>}
+
+				{tip && (
 					<p className="tip">
-						<Rich>{words.iphoneFirst}</Rich>
+						<Rich>{tip}</Rich>
 					</p>
 				)}
+
+				{/* A password manager reads this to know which saved key the new one replaces. */}
+				{connection && <input name="address" autoComplete="username" value={address} readOnly hidden />}
 
 				<ol className="steps">
 					{!connection && (
@@ -77,7 +83,9 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 									name="address"
 									value={address}
 									onChange={(event) => setAddress(event.currentTarget.value)}
+									onBlur={() => repo && setAddress(`github.com/${repo}`)}
 									placeholder={words.repoExample}
+									autoComplete="username"
 									autoCapitalize="off"
 									autoCorrect="off"
 									spellCheck={false}
@@ -93,7 +101,7 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 						<p>{words.deviceHelp}</p>
 						<label>
 							{text.deviceName}
-							<input name="device" value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} required />
+							<input name="device" value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} autoComplete="off" required />
 						</label>
 					</li>
 
@@ -120,12 +128,14 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 								name="key"
 								type="password"
 								value={key}
+								onFocus={(event) => event.currentTarget.select()}
 								onChange={(event) => setKey(event.currentTarget.value)}
 								placeholder="github_pat_…"
-								autoComplete="off"
+								autoComplete="current-password"
 								required
 							/>
 						</label>
+						<p className="quiet">{words.saveKey}</p>
 					</li>
 				</ol>
 

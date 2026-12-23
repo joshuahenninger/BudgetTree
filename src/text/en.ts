@@ -40,7 +40,7 @@ export const en = {
 				: waiting === 1
 					? 'One change is not on GitHub yet, and disconnecting deletes it.'
 					: `${waiting} changes are not on GitHub yet, and disconnecting deletes them.`;
-		return `Disconnect this device? ${loss} You will need a new key to connect again.`;
+		return `Disconnect this device? ${loss} You will need a key to connect again.`;
 	},
 
 	backup: {
@@ -229,9 +229,12 @@ export const en = {
 		intro:
 			'Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with can see it. It starts with common categories and no amounts, and nothing from the sample carries over.',
 		introExisting:
-			"This opens the budget you already have, with everything that was backed up to GitHub. Nothing from the sample is added to it. Each browser needs its own key, so you'll make a new one in step 3.",
+			"This opens the budget you already have, with everything that was backed up to GitHub. Nothing from the sample is added to it.",
+		savedKey: "If you saved your key in a password manager, tap the address in step 1 and pick it there. It fills in the address and the key, and you can connect. If you didn't, follow the steps to make a new key.",
 		iphoneFirst:
 			"**Add BudgetTree to your home screen before you connect.** Tap Share, then **Add to Home Screen**, and connect in the app that appears. Apple keeps that app's key apart from Safari's, and Safari forgets a key after about a week without a visit.",
+		duckDuckGo:
+			"**Tell DuckDuckGo to remember BudgetTree.** Open the browser's menu and choose **Fireproof This Site**. If you don't, the Fire Button erases your key, along with any changes that aren't on GitHub yet.",
 
 		repoTitle: 'Make a place for your budget',
 		repoSteps:
@@ -245,18 +248,19 @@ export const en = {
 		deviceHelp: 'If you share your budget, the name shows who entered each purchase.',
 
 		keyTitle: 'Make a key for this device',
-		keyHelp: "The key opens only your budget's repo, and it stays on this device.",
+		keyHelp: "The key opens only your budget's repo. BudgetTree keeps it on this device and sends it only to GitHub.",
 		keySteps: '[Make a key on GitHub](newKey). Most of the page is filled in. You do three things:',
 		keyNeedsRepo: "Enter your repo's address in step 1 to get the link.",
 		keyStep1: "Under **Repository access**, choose **Only select repositories** and pick your budget's repo.",
 		keyStep2: 'Under **Permissions**, check that **Contents** says **Read and write**.',
 		keyStep3: 'Select **Generate token** and copy the key. GitHub shows it only once.',
 		yourKey: 'Your key',
+		saveKey: 'If your browser offers to save this as a password, you can accept. Then it can fill in the address and the key the next time you connect.',
 
 		connect: 'Connect',
 		connecting: 'Connecting…',
 		moreDevices:
-			"Make a separate key for each device. To cut a device off, delete its key on GitHub. A spouse doesn't need a GitHub account. Make a second key in yours and paste it on their device.",
+			"Make a separate key for each device if you can. To cut a device off, delete its key on GitHub. That also cuts off any other device that uses the same key. A spouse doesn't need a GitHub account. Make a second key in yours and paste it on their device.",
 
 		notARepo: "That doesn't look like a repo's address. It should look like github.com/yourname/budgettree-data",
 		notAKey: "That doesn't look like a GitHub key. It should start with github_pat_",
@@ -308,7 +312,7 @@ export const en = {
 		bankFiles:
 			"When you import a bank's file, the page reads it on your device and never sends the file anywhere. Your budget keeps each transaction's date, amount, and description from the bank, and the name you gave the account. That is how it knows not to add one twice.",
 		keyTitle: 'Your key',
-		key: "The key opens only the repo you chose, and it stays in this browser. The page sends it to GitHub and nowhere else. If you lose a device, delete its key on GitHub and that device can't open the repo anymore. It may still show the copy it has.",
+		key: "The key opens only the repo you chose. BudgetTree keeps it in this browser and sends it to GitHub and nowhere else. If you save it in a password manager, that has a copy too, and may share it with your other devices. If you lose a device, delete its key on GitHub and that device can't open the repo anymore. It may still show the copy it has.",
 		contactsTitle: 'What this page contacts',
 		contacts:
 			"The page can contact only its own address and GitHub's. It has no ads, no analytics, and no code from other sites. GitHub hosts the page and sees visits to it, as any web host does. [GitHub's privacy statement](github) covers that.",

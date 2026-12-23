@@ -10,7 +10,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 |---|---|
 | App code | A public repo, hosted free on GitHub Pages |
 | Budget data | A separate private repo in each user's own GitHub account |
-| Connecting | A GitHub key (fine-grained access token) limited to that one repo, pasted once per device |
+| Connecting | A GitHub key (fine-grained access token) limited to that one repo, pasted once per device or filled in by a password manager |
 | Budgeting method | A monthly plan. What's left in each category carries over to the next month |
 | Sharing | One household budget on several devices. Each transaction shows which device entered it |
 | First visit | A sample budget opens right away and stays until the device connects to a repo |
@@ -140,6 +140,10 @@ Numbered steps link to GitHub's new-repo page and new-key page with the fields a
 A new repo starts with common categories and no amounts.
 
 **Connect to a budget you already have** is the same page for another device or browser. Its first step finds the repo instead of making one. If that repo has no budget, the app says so and changes nothing.
+
+A browser or password manager can save the connection like any other sign-in, with the repo's address as the username and the key as the password. On a new browser it fills in both, so you don't have to find the repo or make a key. The page to replace an expired key updates the same entry. Saving is up to the person, because a password manager that syncs can put one key on several devices, and deleting that key cuts them all off.
+
+[DuckDuckGo's Fire Button erases what a site keeps in the browser](https://duckduckgo.com/duckduckgo-help-pages/privacy/fire-tabs), unless the site is Fireproof. In that browser, **Connect** tells people to choose **Fireproof This Site**.
 
 The app refuses to connect to a public repo.
 
@@ -282,7 +286,7 @@ For a bank that **Import** can't read, you can hand an agent a statement and ask
 ## Privacy and security
 
 - The page is allowed to contact only its own address and `api.github.com`. It has no analytics, ads, or outside scripts.
-- The key stays in that device's browser. It opens one repo and expires after a year. Deleting it on GitHub cuts the device off.
+- The app keeps the key only in that device's browser. A password manager has a copy too, if the person saves one there. The key opens one repo and expires after a year. Deleting it on GitHub cuts off every device that uses it.
 - The files are not encrypted beyond what GitHub does. Anyone who can open the repo can read the budget. Never enter account numbers. An import saves the name you give the account and the bank's description of each row.
 - A deleted transaction stays in the repo's history.
 - An agent sends what it reads to the company that runs it. The privacy page says so.

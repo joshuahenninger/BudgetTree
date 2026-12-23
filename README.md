@@ -27,9 +27,11 @@ You need a free GitHub account. Select **Start your own budget** in the app, and
 2. Name your device.
 3. Make a key that opens only that repo, and paste it into the app.
 
-To open your budget on another device or browser, select **Connect to a budget you already have**. Each device and browser gets its own key. If you lose a device, delete its key on GitHub.
+To open your budget on another device or browser, select **Connect to a budget you already have**. If you saved your key in a password manager, it can fill in the connection for you. If you didn't, make another key there. If you lose a device, delete its key on GitHub. That cuts off every device that uses the same key.
 
 On an iPhone, add BudgetTree to your home screen first and connect from there. The home screen app keeps its own key, and Safari can delete a key after about a week without a visit.
+
+In DuckDuckGo, open the browser's menu and choose **Fireproof This Site**. If you don't, the Fire Button erases your key, along with any changes that aren't on GitHub yet.
 
 ## Use an AI agent with your budget
 
@@ -37,7 +39,7 @@ Your budget is plain JSON files, so an agent such as Claude Code or Codex can an
 
 ## Privacy
 
-Your key and a copy of your budget stay in your browser, and the page contacts only its own address and GitHub. The [privacy page](https://joshuahenninger.github.io/BudgetTree/#privacy) has the details.
+BudgetTree keeps your key and a copy of your budget in your browser, and the page contacts only its own address and GitHub. The [privacy page](https://joshuahenninger.github.io/BudgetTree/#privacy) has the details.
 
 ## Run your own copy
 

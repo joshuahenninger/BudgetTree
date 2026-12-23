@@ -50,6 +50,9 @@ async function connect(page: Page, repo = github) {
 	await page.getByText('Start with the income you expect.').waitFor();
 }
 
+/** The fields that a password manager fills in. */
+const savedLogin = (page: Page) => ({ name: page.locator('form [autocomplete=username]'), key: page.locator('form [autocomplete=current-password]') });
+
 async function openTab(context: BrowserContext): Promise<Page> {
 	const page = await context.newPage();
 	page.on('pageerror', (error) => crashes.push(error.message));
@@ -493,7 +496,12 @@ try {
 	await reopened.getByText('safe on this device').waitFor();
 	await reopened.getByRole('link', { name: 'Use a new key' }).click();
 	github.outage = null;
-	await reopened.getByLabel('Your key').fill('github_pat_new');
+	assert.equal(await savedLogin(reopened).name.inputValue(), `github.com/${github.repo}`, 'a password manager can tell which key is replaced');
+	await reopened.getByLabel('Your key').fill('github_pat_old');
+	await reopened.getByLabel('Device name').focus();
+	await reopened.getByLabel('Your key').click();
+	await reopened.keyboard.type('github_pat_new');
+	assert.equal(await reopened.getByLabel('Your key').inputValue(), 'github_pat_new', 'a new key takes the place of one that was filled in');
 	await reopened.getByRole('button', { name: 'Connect' }).click();
 	await reopened.getByText('Saved to GitHub').waitFor();
 	assert.equal(saved('Expired Key'), true);
@@ -640,12 +648,20 @@ try {
 		await page.goBack();
 		await page.goBack();
 		await page.getByRole('link', { name: 'Connect to a budget you already have' }).click();
-		await page.getByLabel("Your repo's address").fill(`https://github.com/${repo.repo}`);
-		await page.getByLabel('Your key').fill('github_pat_test');
+		await page.getByText('If you saved your key in a password manager').waitFor();
+		const { name, key } = savedLogin(page);
+		await name.fill(`https://github.com/${repo.repo}`);
+		await key.fill('github_pat_test');
+		assert.equal(await name.inputValue(), `github.com/${repo.repo}`, 'the address is written one way, so a password manager keeps one entry for it');
 		await page.getByRole('button', { name: 'Connect' }).click();
 	}
 	await wrong.getByText('There is no budget in').waitFor();
 	assert.deepEqual(lost.files, {});
+	const fireproof = wrong.getByText('Fireproof This Site');
+	assert.equal(await fireproof.count(), 0);
+	await wrong.addInitScript(() => Object.defineProperty(navigator, 'duckduckgo', { value: { platform: 'android' } }));
+	await wrong.reload();
+	await fireproof.waitFor();
 	console.log('ok: a budget that is already on GitHub opens from its own link, and a repo without one is left alone');
 	await couch.getByRole('link', { name: 'Transactions', exact: true }).click();
 	await transaction(couch, 0).click();
