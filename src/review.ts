@@ -239,6 +239,18 @@ export function changeRow(rows: ReviewRow[], key: string, change: Partial<Pick<R
 	});
 }
 
+/**
+ * True when the row only lacks a category. One that may be a purchase someone already entered
+ * lacks an answer to that instead, and adding it without one could count the purchase twice.
+ */
+export const lacksCategory = ({ choice, entered }: ReviewRow) => choice === null && entered === null;
+
+/**
+ * The rows with every one that lacks a category in Unknown. They stay unsettled, so choosing a
+ * category for one of them still fills in the others from that shop.
+ */
+export const restToUnknown = (rows: ReviewRow[]): ReviewRow[] => rows.map((row) => (lacksCategory(row) ? { ...row, choice: { kind: 'add', line: UNKNOWN } } : row));
+
 /** True while the row needs a choice or a name from a person. */
 export const isUndecided = ({ choice, payee }: ReviewRow) => choice === null || (choice.kind === 'add' && !payee.trim());
 

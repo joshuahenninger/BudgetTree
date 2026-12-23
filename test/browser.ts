@@ -553,6 +553,14 @@ try {
 	await desk.getByText('You already entered these (1)').waitFor();
 	await desk.getByText('Left out (1)').waitFor();
 	const coffees = desk.getByLabel('Category: COFFEE BAR 88');
+	const rest = desk.getByRole('button', { name: /^Set \d+ to Unknown$/ });
+	assert.equal(await rest.innerText(), 'Set 3 to Unknown');
+	await rest.click();
+	assert.deepEqual(await desk.locator('.review').first().locator('option:checked').allInnerTexts(), ['Unknown', 'Unknown', 'Unknown']);
+	assert.equal(await rest.count(), 0);
+	await desk.getByRole('button', { name: 'Add 3' }).waitFor();
+	await desk.getByRole('button', { name: 'Cancel' }).click();
+	await desk.getByLabel('Choose a file').setInputFiles({ name: 'activity.csv', mimeType: 'text/csv', buffer: Buffer.from(activity) });
 	await desk.getByLabel('Payee: COFFEE BAR 88').first().fill('Coffee');
 	await coffees.first().selectOption({ label: 'Eating out ($0.00 left)' });
 	assert.equal(await coffees.last().locator('option:checked').innerText(), 'Eating out ($0.00 left)', 'the same shop is chosen once');

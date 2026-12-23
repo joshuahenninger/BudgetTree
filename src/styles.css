@@ -811,6 +811,14 @@ footer {
 	cursor: pointer;
 }
 
+.review-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+}
+
 .review {
 	margin-top: 0.75rem;
 	padding: 0;

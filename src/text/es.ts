@@ -202,6 +202,7 @@ export const es: Text = {
 		nothingNew: 'No trae nada nuevo.',
 
 		toReview: (count) => `Por revisar (${count})`,
+		restToUnknown: (count) => `Pasar ${count} a Sin categoría`,
 		entered: (count) => `Ya registraste estas (${count})`,
 		enteredHelp: 'Conservan el nombre, la fecha y la categoría que les diste.',
 		leftOut: (count) => `Omitidas (${count})`,

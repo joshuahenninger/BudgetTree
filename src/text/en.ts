@@ -205,6 +205,8 @@ export const en = {
 		nothingNew: 'Nothing in it is new.',
 
 		toReview: (count: number) => `To review (${count})`,
+		/** Only for two or more. */
+		restToUnknown: (count: number) => `Set ${count} to Unknown`,
 		entered: (count: number) => `You already entered these (${count})`,
 		enteredHelp: 'They keep the name, date, and category you gave them.',
 		leftOut: (count: number) => `Left out (${count})`,

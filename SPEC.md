@@ -118,6 +118,7 @@ For a new row, the app fills in the name and category from the last time that sh
 
 - A debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the date they posted.
 - The category list has **+ New category** and **Unknown** here too.
+- When two or more rows have no category, one button sets them all to Unknown. It skips a row that asks whether you already entered it, because adding that one could count the purchase twice.
 - A row that you don't decide isn't saved, so the next import asks about it again.
 - **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.
 - A file that has one row the app can't read is refused, and the app names the row.

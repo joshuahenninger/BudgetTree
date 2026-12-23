@@ -4,7 +4,7 @@ import { applyEdit, describeEdits, findTransaction } from '../src/edits.ts';
 import { type Books, type Transaction, changedFiles, readBooks } from '../src/files.ts';
 import { viewMonth } from '../src/math.ts';
 import { moneyIn } from '../src/money.ts';
-import { type Choice, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, likelyAccount, reviewFile, tidyName } from '../src/review.ts';
+import { type Choice, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, likelyAccount, restToUnknown, reviewFile, tidyName } from '../src/review.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const TODAY = '2026-12-22';
@@ -210,6 +210,37 @@ describe('names and categories', () => {
 		['12345', '12345'],
 	])('start tidy: %s', (text, name) => {
 		expect(tidyName(text)).toBe(name);
+	});
+});
+
+describe('putting the undecided rows in Unknown', () => {
+	const typed = enter(sample, 'typed', { payee: 'Blue Door', amount: 4000 });
+	const { rows } = review(typed, ['14', 'Payment Thank You', '350.00', 'Payment'], ['15', 'TEA HOUSE 1', '-3.00'], ['16', 'TEA HOUSE 2', '-4.00'], ['17', 'BOOK NOOK', '-9.00'], ['18', 'BLUE DOOR', '-48.00'], ['20', 'CORNER MARKET', '-62.85']);
+	const sorted = restToUnknown(rows);
+
+	test('leaves the ones that are decided, and the ones that may already be entered', () => {
+		expect(shown(sorted)).toEqual([
+			['new', 'Corner Market', 'groceries'],
+			['new', 'Blue Door', null],
+			['new', 'Book Nook', 'unknown'],
+			['new', 'Tea House', 'unknown'],
+			['new', 'Tea House', 'unknown'],
+			['left-out', 'Payment Thank You', 'leave-out'],
+		]);
+	});
+
+	test('still lets one choice fill in the rest of a shop', () => {
+		const tea = sorted.find(({ row }) => row.text === 'TEA HOUSE 1')!.key;
+		expect(shown(changeRow(sorted, tea, { choice: add('eating-out') }, INCOME)).slice(2, 5)).toEqual([
+			['new', 'Book Nook', 'unknown'],
+			['new', 'Tea House', 'eating-out'],
+			['new', 'Tea House', 'eating-out'],
+		]);
+	});
+
+	test('saves them in Unknown', () => {
+		const books = applyEdit(typed, importEdit(typed, sorted, 'Laptop'));
+		expect(viewMonth(books, '2026-12', '2026-12').unknown).toEqual({ count: 3, left: -1600 });
 	});
 });
 

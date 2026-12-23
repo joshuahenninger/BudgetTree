@@ -8,7 +8,7 @@ import { type Account, type Month, bankRowKey, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, viewMonth } from './math.ts';
 import { type Money, moneyIn } from './money.ts';
-import { type Choice, type Review, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, likelyAccount, reviewFile } from './review.ts';
+import { type Choice, type Review, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, lacksCategory, likelyAccount, restToUnknown, reviewFile } from './review.ts';
 import { transactionsHash } from './route.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
@@ -255,6 +255,7 @@ export function ImportPage({ connection, keeper }: Props) {
 	const ready = rows.filter(isReady);
 	const added = ready.filter(({ choice }) => choice?.kind === 'add').length;
 	const undecided = rows.filter(isUndecided).length;
+	const uncategorized = rows.filter(lacksCategory).length;
 	const isIdle = ready.length + undecided === 0;
 	const counts = [review?.already && words.already(review.already), content.pending && words.pending(content.pending), review?.early && words.early(review.early)].filter(Boolean);
 
@@ -298,7 +299,14 @@ export function ImportPage({ connection, keeper }: Props) {
 			</section>
 			{fresh.length > 0 && (
 				<div>
-					<h2>{words.toReview(fresh.length)}</h2>
+					<div className="review-top">
+						<h2>{words.toReview(fresh.length)}</h2>
+						{uncategorized > 1 && (
+							<button type="button" onClick={() => setReview((before) => before && { ...before, rows: restToUnknown(before.rows) })}>
+								{words.restToUnknown(uncategorized)}
+							</button>
+						)}
+					</div>
 					{listOf(fresh)}
 				</div>
 			)}
