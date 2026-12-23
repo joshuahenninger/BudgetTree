@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { Amount, Books, Budget, MonthFile, Transaction } from '../src/files.ts';
-import { type MonthView, startMonth, viewMonth } from '../src/math.ts';
+import type { Amount, Budget, MonthFile, Transaction } from '../src/files.ts';
+import { type MonthView, type Plans, startMonth, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const budget: Budget = {
@@ -24,7 +24,7 @@ function month(name: string, planned: Record<string, Amount>, ...entries: Entry[
 }
 
 const categoriesOf = (view: MonthView) => view.groups.flatMap((group) => group.categories);
-const leftIn = (books: Books, name: string, id: string) => categoriesOf(viewMonth(books, name, name)).find((category) => category.id === id)?.left;
+const leftIn = (books: Plans, name: string, id: string) => categoriesOf(viewMonth(books, name, name)).find((category) => category.id === id)?.left;
 
 test('the sample month matches the example in the spec', () => {
 	const view = viewMonth(sampleBooks('2026-12'), '2026-12', '2026-12');
@@ -166,7 +166,7 @@ describe('starting a month', () => {
 
 describe('what a month shows', () => {
 	const archived: Budget = { ...budget, categories: [{ id: 'food', name: 'Groceries', group: 'all' }, { id: 'pet', name: 'Pet', group: 'all', archived: true }] };
-	const shown = (books: Books, name: string) => categoriesOf(viewMonth(books, name, name)).map((category) => category.name);
+	const shown = (books: Plans, name: string) => categoriesOf(viewMonth(books, name, name)).map((category) => category.name);
 
 	test('an archived category shows only in months where it holds money', () => {
 		const december = month('2026-12', { food: 100 });

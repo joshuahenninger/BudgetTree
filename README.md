@@ -1,6 +1,6 @@
 # BudgetTree
 
-BudgetTree is a zero-dollar budget that runs in your browser. You give every dollar of income a job, enter what you spend by hand, and see what's left in each category. Your budget is saved in a private repo in your own GitHub account, because BudgetTree has no server of its own.
+BudgetTree is a zero-dollar budget that runs in your browser. You give every dollar of income a job, enter or import what you spend, and see what's left in each category. Your budget is saved in a private repo in your own GitHub account, because BudgetTree has no server of its own.
 
 **[Open BudgetTree](https://joshuahenninger.github.io/BudgetTree/)**
 
@@ -12,11 +12,12 @@ It opens in a sample budget, so you can try everything before you connect a repo
 
 - **Plan a month.** Enter each paycheck you expect, then give each category an amount until **Left to budget** reaches $0. When a paycheck comes in, enter it on the line you planned for it, and **Left to budget** adjusts if the amount is different. The next month starts with a copy of the plan.
 - **Enter purchases quickly.** For a store you've used before, enter the amount, tap the store, and save. The category fills in by itself.
+- **Import from Chase.** Download an account's activity as a CSV file and choose it in the app. It skips what you already have, fills in the stores it knows, and shows you the rest before it adds anything. The file never leaves your device.
 - **Carry money over.** What's left in a category stays there next month, and overspending does too. Save for Christmas or car repairs that way, or move the money back to your budget.
 - **Share it with your household.** Connect each phone and computer to the same repo. Every transaction shows which device entered it.
 - **Work with no signal.** Changes are saved on your device first and backed up to GitHub when the signal returns.
 
-It doesn't connect to banks or credit cards yet, and it doesn't split a purchase across categories.
+It doesn't connect to your bank by itself, and it doesn't split a purchase across categories.
 
 ## Start your own budget
 

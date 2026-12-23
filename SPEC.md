@@ -2,7 +2,7 @@
 
 Approved December 22, 2026.
 
-BudgetTree is a web app for zero-dollar budgeting. You plan a month until every dollar of income has a job, then enter what you spend. It has no server. Your budget is a few plain files in a private GitHub repo that you own.
+BudgetTree is a web app for zero-dollar budgeting. You plan a month until every dollar of income has a job, then enter or import what you spend. It has no server. Your budget is a few plain files in a private GitHub repo that you own.
 
 ## Decisions so far
 
@@ -14,6 +14,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 | Budgeting method | A monthly plan. What's left in each category carries over to the next month |
 | Sharing | One household budget on several devices. Each transaction shows which device entered it |
 | First visit | A sample budget opens right away and stays until the device connects to a repo |
+| Bank transactions | A file that you download from Chase and import. Fixed rules sort it, and nothing connects to the bank |
 | AI agents | An agent can read and edit the budget files by following a published guide |
 | Stack | A website built with React, TypeScript, and Vite. Capacitor can package it as a phone app later |
 
@@ -83,6 +84,33 @@ A switch changes **Spent** to **Received**, for income and refunds. For a payee 
 
 This is the month's list, newest first, with a search box that finds a payee, note, category, device, or amount. Each one shows the device that entered it. Tap one to edit or delete it. Deleting offers **Undo**.
 
+**Import** beside the search box opens the import screen.
+
+### Import from Chase
+
+You download an account's activity from chase.com as a CSV file and choose that file here. The page reads it on your device and never sends it anywhere. Nothing is saved until you select **Add**.
+
+The app sorts the rows with fixed rules, in this order:
+
+1. **Pending.** These wait for a later file, because the bank can still change them.
+2. **From before your budget's first month.** The app only counts them, because adding one would start an earlier month.
+3. **Imported before.** The app skips them, even if you changed or deleted the transaction since. A row you left out stays under **Left out**, in case you want it after all.
+4. **Card payments.** These are left out, because they move money between your own accounts.
+5. **Already entered.** The amount is the same, the date is within five days, and the payee is the same. Your name, date, category, and note stay. If only the amount and date match, the row stays in the main list, set to **Same as** that purchase, so that you can see the guess.
+6. **Raised since you entered it.** The payee is the same and the bank's amount is up to half again as much, as with a tip. The app asks whether it is the same purchase. If it is, the amount changes to the bank's.
+7. **Left out every time before.** A shop or transfer whose rows were all left out is left out again.
+8. **New.** You check the name, choose a category, and add it.
+
+Rows in one file that look the same are separate purchases. The app numbers them, so if you buy two $5.00 coffees on one day, both are added, and importing that day again adds neither. If an earlier file had one and this file has two, it adds one. When you entered one yourself, it matches one row and the other is new.
+
+For a new row, the app fills in the name and category from the last time that shop was imported, or from a payee whose name is in the bank's text. Store numbers, dates, and order numbers don't count as part of the shop. A paycheck goes to the next income line that waits for one. When you name a shop or choose its category, the other new rows from that shop follow. Checks never do, because the bank doesn't say who they paid.
+
+- A debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the date they posted.
+- A row that you don't decide isn't saved, so the next import asks about it again.
+- **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.
+- The account's last four digits come from the name Chase gives the file, such as `Chase1234_Activity.CSV`. The app refuses a file without them, because it couldn't tell two accounts apart.
+- A file that has one row the app can't read is refused, and the app names the row.
+
 ### Sample budget
 
 A new visitor lands in a sample budget, with no setup screen first. A note at the top says that it is a sample and that changes stay in this browser. The note links to **Connect**.
@@ -131,6 +159,7 @@ On an iPhone, [Apple keeps a home screen app's storage apart from Safari's](http
 budgettree-data/            your private repo
 	budget.json             income sources, groups, and categories
 	months/2026-12.json     that month's planned amounts and transactions
+	bank/2026-12.json       the bank rows from that month that you imported or left out
 	AGENTS.md               written by the app, points agents to the guide
 	CLAUDE.md               written by the app, so Claude Code finds the guide too
 ```
@@ -174,6 +203,20 @@ interface Transaction {
 	by: string; // the device that entered it
 	edited: string; // the time of the last edit
 }
+
+// bank/2026-12.json
+interface BankFile {
+	rows: BankRow[];
+}
+
+interface BankRow {
+	account: string; // the last four digits
+	date: Day; // the bank's date, which can differ from the transaction's
+	amount: Amount; // below zero when money left the account
+	text: string; // what the bank wrote
+	copy?: number; // 2 for the second row that is the same in everything above
+	transaction?: string; // the transaction it became, or left out when you left it out
+}
 ```
 
 The files follow these rules:
@@ -183,6 +226,7 @@ The files follow these rules:
 - An income source or category with history can be archived but not deleted. It still shows in the months where it holds money.
 - A field that BudgetTree does not know is a mistake. The app refuses the file, because saving it would erase the field.
 - Money spent always belongs to a category. Money received belongs to an income source, or to a category when it is a refund.
+- A bank row stays when its transaction is deleted. That is how the app knows not to add it again. Two devices that import the same file add each row once.
 - `version` lets a later release upgrade old files when it opens them.
 
 ## Saving and syncing
@@ -209,13 +253,13 @@ The budget is plain files, so an agent such as Claude Code or Codex can clone th
 - The app writes a short `AGENTS.md` and `CLAUDE.md` into your data repo with its first backup, and never replaces ones that are already there. An agent that opens the folder finds the rules without a pasted prompt.
 - Two commands keep agents from doing the math themselves. `summary` prints a month's numbers with the same code the app uses. `validate` checks every file for mistakes. Both are in one file, `budgettree.mjs`, which the site serves. It needs only Node.
 
-Until bank connections exist, you can hand an agent a card statement and ask it to add the transactions you are missing.
+For a bank that **Import** can't read, you can hand an agent a statement and ask it to add the transactions you are missing.
 
 ## Privacy and security
 
 - The page is allowed to contact only its own address and `api.github.com`. It has no analytics, ads, or outside scripts.
 - The key stays in that device's browser. It opens one repo and expires after a year. Deleting it on GitHub cuts the device off.
-- The files are not encrypted beyond what GitHub does. Anyone who can open the repo can read the budget. Never enter account numbers.
+- The files are not encrypted beyond what GitHub does. Anyone who can open the repo can read the budget. Never enter account numbers. An import saves the last four digits of the account and the bank's description of each row.
 - A deleted transaction stays in the repo's history.
 - An agent sends what it reads to the company that runs it. The privacy page says so.
 - All GitHub Pages sites on one account share browser storage. Another site published under `joshuahenninger.github.io` could read a BudgetTree key, so publish only code you trust there, or give BudgetTree its own domain.
@@ -227,7 +271,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 
 ## Not in version 1
 
-- Bank and credit card connections
+- Automatic connections to banks and credit cards, and files from banks other than Chase
 - App store or desktop apps. The website works on a phone, and you can add it to the home screen. Capacitor can package the same screens for the app stores later.
 - A **Sign in with GitHub** button, which needs a small server
 - Splitting one transaction across categories
@@ -243,7 +287,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 - **React, TypeScript, and Vite.** React leaves two ways to make a phone app. Capacitor can package the same screens, or React Native can replace the screens and keep the budget math and syncing.
 - **Plain CSS, with no component library.** There are five screens. The app supports light and dark mode.
 - **Budget math in its own module.** It has no screen or network code, so the app, the agent commands, and the tests all use it.
-- **Browser local storage for the device's copy.** A year at 100 transactions a month should take about 300 KB (an estimate), and browsers allow about 5 MB. One small module does all the reading and writing, so a phone app can switch to the phone's secure storage without other changes.
+- **Browser local storage for the device's copy.** A year at 100 transactions a month should take about 300 KB, or 500 KB when they are all imported (both are estimates), and browsers allow about 5 MB. One small module does all the reading and writing, so a phone app can switch to the phone's secure storage without other changes.
 - **A service worker,** so the app opens in a store with no signal.
 - **GitHub Actions** runs the tests and publishes on every push to `main`.
 - **MIT license.**

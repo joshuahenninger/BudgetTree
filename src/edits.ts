@@ -2,7 +2,7 @@
 // be applied again on top of a newer copy of the budget.
 import * as v from 'valibot';
 import { decimalsOf } from './currency.ts';
-import { Amount, type Books, type Budget, Carryover, type Category, Currency, Id, Month, Text, Transaction, fields, inCurrency, monthOfDay } from './files.ts';
+import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, Text, Transaction, bankRowKey, fields, inCurrency, monthOfDay } from './files.ts';
 import { startMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName } from './words.ts';
@@ -24,6 +24,11 @@ export const Edit = v.variant('kind', [
 	/** Adds the transaction, or replaces the one with this id unless that one was edited later. */
 	fields({ kind: v.literal('transaction'), id: Id, transaction: Transaction }),
 	fields({ kind: v.literal('delete-transaction'), id: Id }),
+	/**
+	 * Records rows from a bank's file, with the transactions they add or change. A row that was
+	 * recorded before is skipped with its transaction, unless it was left out then and has one now.
+	 */
+	fields({ kind: v.literal('import'), rows: v.array(BankRow), transactions: v.record(Id, Transaction) }),
 	/** Puts an item right before another one in its list, or at the end when `before` is null. */
 	fields({ kind: v.literal('move'), list: v.picklist(['income', 'groups', 'categories']), id: Id, before: v.nullable(Id) }),
 	/** Deletes a line or group. One that turns out to be in use is kept. */
@@ -43,8 +48,9 @@ export function hasHistory({ months }: Books, id: string): boolean {
 }
 
 /** True when anything in the budget has an amount. */
-export function hasAmounts({ budget, months }: Books): boolean {
+export function hasAmounts({ budget, months, bank }: Books): boolean {
 	return (
+		bank.length > 0 ||
 		budget.categories.some(({ carryover }) => carryover?.opening) ||
 		Object.values(months).some(({ planned, transactions }) => Object.values(planned).some(Boolean) || Object.keys(transactions).length > 0)
 	);
@@ -122,6 +128,17 @@ function putTransaction(books: Books, id: string, transaction: Transaction): Boo
 	return { ...others, months: { ...others.months, [month]: { ...file, transactions: { ...file.transactions, [id]: transaction } } } };
 }
 
+function importRows(books: Books, { rows, transactions }: Extract<Edit, { kind: 'import' }>): Books {
+	const recorded = new Map(books.bank.map((row) => [bankRowKey(row), row]));
+	const fresh = rows.filter((row) => {
+		const before = recorded.get(bankRowKey(row));
+		return !before || (!before.transaction && row.transaction);
+	});
+	for (const row of fresh) recorded.set(bankRowKey(row), row);
+	const added = fresh.flatMap(({ transaction: id }) => (id && transactions[id] ? [[id, transactions[id]] as const] : []));
+	return added.reduce((before, [id, transaction]) => putTransaction(before, id, transaction), { ...books, bank: [...recorded.values()] });
+}
+
 function moveBack(books: Books, { month, line, amount }: Extract<Edit, { kind: 'move-back' }>): Books {
 	const { movedBack = {}, ...file } = startMonth(books, month);
 	const { [line]: _, ...others } = movedBack;
@@ -133,12 +150,12 @@ export function applyEdit(books: Books, edit: Edit): Books {
 	const { budget, months } = books;
 	switch (edit.kind) {
 		case 'start-month':
-			return months[edit.month] ? books : { budget, months: { ...months, [edit.month]: startMonth(books, edit.month) } };
+			return months[edit.month] ? books : { ...books, months: { ...months, [edit.month]: startMonth(books, edit.month) } };
 		case 'plan': {
 			const file = startMonth(books, edit.month);
 			const { [edit.line]: _, ...others } = file.planned;
 			const planned = edit.amount ? { ...file.planned, [edit.line]: edit.amount } : others;
-			return { budget, months: { ...months, [edit.month]: { ...file, planned } } };
+			return { ...books, months: { ...months, [edit.month]: { ...file, planned } } };
 		}
 		case 'move-back':
 			return moveBack(books, edit);
@@ -148,26 +165,28 @@ export function applyEdit(books: Books, edit: Edit): Books {
 				const archived = change.archived ?? before?.archived ?? false;
 				return { id, name: change.name ?? before?.name ?? 'New income', ...(archived ? { archived } : {}) };
 			});
-			return { months, budget: { ...budget, income } };
+			return { ...books, budget: { ...budget, income } };
 		}
 		case 'group': {
 			const { id, change } = edit;
-			return { months, budget: { ...budget, groups: put(budget.groups, id, (before) => ({ id, name: change.name ?? before?.name ?? 'New group' })) } };
+			return { ...books, budget: { ...budget, groups: put(budget.groups, id, (before) => ({ id, name: change.name ?? before?.name ?? 'New group' })) } };
 		}
 		case 'category': {
 			const { id, change } = edit;
-			return { months, budget: { ...budget, categories: put(budget.categories, id, (before) => changeCategory(before, id, change, budget.groups)) } };
+			return { ...books, budget: { ...budget, categories: put(budget.categories, id, (before) => changeCategory(before, id, change, budget.groups)) } };
 		}
 		case 'transaction':
 			return putTransaction(books, edit.id, edit.transaction);
 		case 'delete-transaction':
 			return withoutTransaction(books, edit.id);
+		case 'import':
+			return importRows(books, edit);
 		case 'move':
-			return { months, budget: { ...budget, [edit.list]: move<{ id: string }>(budget[edit.list], edit.id, edit.before) } };
+			return { ...books, budget: { ...budget, [edit.list]: move<{ id: string }>(budget[edit.list], edit.id, edit.before) } };
 		case 'delete':
 			return deleteItem(books, edit.id);
 		case 'currency':
-			return canUseCurrency(books, edit.currency) ? { months, budget: inCurrency(budget, edit.currency) } : books;
+			return canUseCurrency(books, edit.currency) ? { ...books, budget: inCurrency(budget, edit.currency) } : books;
 		default: {
 			const unreachable: never = edit;
 			return unreachable;
@@ -196,6 +215,10 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 		}
 		case 'delete-transaction':
 			return `Delete ${findTransaction(before, edit.id)?.payee ?? 'a transaction'}`;
+		case 'import': {
+			const added = Object.keys(edit.transactions).length;
+			return added ? `Import ${added} transaction${added === 1 ? '' : 's'}` : 'Remember rows from a bank file';
+		}
 		case 'move':
 			return `Move ${nameOf(edit.id)}`;
 		case 'delete':

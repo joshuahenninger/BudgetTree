@@ -4,8 +4,13 @@ import { CURRENCIES, DEFAULT_CURRENCY } from './currency.ts';
 
 export const BUDGET_FILE = 'budget.json';
 export const monthFile = (month: Month) => `months/${month}.json`;
-/** The month a file is for, or undefined when the path isn't a month file's. */
-export const monthOf = (path: string): Month | undefined => path.match(/^months\/(\d{4}-(?:0[1-9]|1[0-2]))\.json$/)?.[1];
+export const bankFile = (month: Month) => `bank/${month}.json`;
+const MONTHLY = /^(months|bank)\/(\d{4}-(?:0[1-9]|1[0-2]))\.json$/;
+/** The kind of monthly file and its month, or null when the path isn't one. */
+export function monthlyFile(path: string): { folder: 'months' | 'bank'; month: Month } | null {
+	const [, folder, month = ''] = path.match(MONTHLY) ?? [];
+	return folder === 'months' || folder === 'bank' ? { folder, month } : null;
+}
 
 export const Id = v.pipe(v.string(), v.minLength(1, 'This is empty'));
 export const Text = v.pipe(v.string(), v.trim(), v.minLength(1, 'This is empty'));
@@ -63,6 +68,23 @@ const MonthSchema = fields({
 	transactions: v.record(Id, Transaction),
 });
 
+/** One row of a bank's file, and what became of it. */
+export const BankRow = fields({
+	/** The last four digits of the account. */
+	account: Text,
+	date: Day,
+	/** Below zero when money left the account. */
+	amount: Amount,
+	/** What the bank wrote, with single spaces. */
+	text: Text,
+	/** 2 for the second of the rows that are the same in everything above, and so on. The first has none. */
+	copy: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(2, 'The first row has no copy number, and the second is 2'))),
+	/** The transaction it was added as or matched with, which may be deleted since. A row that was left out has none. */
+	transaction: v.exactOptional(Id),
+});
+
+const BankSchema = fields({ rows: v.array(BankRow) });
+
 /** A whole number of the currency's smallest unit, which is cents for dollars and yen for yen. */
 export type Amount = number;
 /** Such as "2026-12". Months sort and compare as text. */
@@ -73,6 +95,7 @@ export type Budget = v.InferOutput<typeof BudgetSchema>;
 export type Category = Budget['categories'][number];
 export type MonthFile = v.InferOutput<typeof MonthSchema>;
 export type Transaction = v.InferOutput<typeof Transaction>;
+export type BankRow = v.InferOutput<typeof BankRow>;
 
 /** The budget with its currency set. A budget in the default currency doesn't name it. */
 export function inCurrency({ version, currency: _, ...rest }: Budget, currency: string): Budget {
@@ -81,10 +104,15 @@ export function inCurrency({ version, currency: _, ...rest }: Budget, currency: 
 
 export const monthOfDay = (day: Day): Month => day.slice(0, 7);
 
+/** The same for two copies of one bank row, and different for any other two rows. */
+export const bankRowKey = ({ account, date, amount, text, copy = 1 }: BankRow): string => JSON.stringify([account, date, amount, text, copy]);
+
 /** Everything in a budget repo that BudgetTree reads. */
 export interface Books {
 	budget: Budget;
 	months: Record<Month, MonthFile>;
+	/** Every bank row that was imported, so that importing it again does nothing. */
+	bank: BankRow[];
 }
 
 /** Something wrong in a file. */
@@ -115,26 +143,33 @@ export const describeIssue = ({ file, at, message }: Issue) => `${file}${at ? ` 
 export function readBooks(files: Record<string, string>): { books: Books } | { issues: [Issue, ...Issue[]] } {
 	const issues: Issue[] = [];
 	const months: Books['months'] = {};
+	const bank: BankRow[] = [];
 	const budget = read(BUDGET_FILE, files[BUDGET_FILE] ?? '', BudgetSchema);
 	if ('issues' in budget) issues.push(...budget.issues);
 	for (const [path, text] of Object.entries(files)) {
-		const month = monthOf(path);
-		if (!month) continue;
-		const result = read(path, text, MonthSchema);
-		if ('issues' in result) issues.push(...result.issues);
-		else months[month] = result.data;
+		const file = monthlyFile(path);
+		if (file?.folder === 'months') {
+			const result = read(path, text, MonthSchema);
+			if ('issues' in result) issues.push(...result.issues);
+			else months[file.month] = result.data;
+		} else if (file) {
+			const result = read(path, text, BankSchema);
+			if ('issues' in result) issues.push(...result.issues);
+			else bank.push(...result.data.rows);
+		}
 	}
 	const [first, ...rest] = issues;
 	if (first) return { issues: [first, ...rest] };
 	if ('issues' in budget) return { issues: budget.issues };
-	return { books: { budget: budget.data, months } };
+	return { books: { budget: budget.data, months, bank } };
 }
 
-const format = (data: Budget | MonthFile) => `${JSON.stringify(data, null, 2)}\n`;
+const format = (data: Budget | MonthFile | v.InferOutput<typeof BankSchema>) => `${JSON.stringify(data, null, 2)}\n`;
 
-function allFiles({ budget, months }: Books): Record<string, string> {
+function allFiles({ budget, months, bank }: Books): Record<string, string> {
 	const files = Object.entries(months).map(([month, file]) => [monthFile(month), format(file)]);
-	return { [BUDGET_FILE]: format(budget), ...Object.fromEntries(files) };
+	const imported = [...new Set(bank.map(({ date }) => monthOfDay(date)))].map((month) => [bankFile(month), format({ rows: bank.filter(({ date }) => monthOfDay(date) === month) })]);
+	return { [BUDGET_FILE]: format(budget), ...Object.fromEntries([...files, ...imported]) };
 }
 
 /** The files to write to turn `before` into `after`, by path. Without `before`, that is every file. */

@@ -55,7 +55,14 @@ export function TransactionsView({ books, view, line, onOpen, onEditLine }: Prop
 					</button>
 				</header>
 			)}
-			<input type="search" aria-label={text.list.searchLabel} placeholder={text.list.search(monthName(month))} value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
+			<div className="field">
+				<input type="search" aria-label={text.list.searchLabel} placeholder={text.list.search(monthName(month))} value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
+				{line === undefined && (
+					<a className="button" href="#import">
+						{text.list.import}
+					</a>
+				)}
+			</div>
 			{found.length === 0 && (
 				<p className="quiet empty">
 					{all.length ? text.list.noMatch(monthName(month)) : line === undefined ? text.list.empty(monthName(month)) : text.list.emptyFor(nameOf(line), monthName(month))}

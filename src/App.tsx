@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BudgetPage } from './BudgetPage.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
+import { ImportPage } from './ImportPage.tsx';
 import { PrivacyPage } from './PrivacyPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { BudgetKeeper } from './keeper.ts';
@@ -137,5 +138,6 @@ export function App() {
 		};
 		return <SettingsPage connection={connection} keeper={keeper} onRename={rename} onDisconnect={disconnect} />;
 	}
+	if (hash === '#import') return <ImportPage connection={connection} keeper={keeper} />;
 	return <BudgetPage connection={connection} keeper={keeper} onReset={resetSample} />;
 }

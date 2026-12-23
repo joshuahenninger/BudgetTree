@@ -759,6 +759,89 @@ footer {
 	overflow-wrap: anywhere;
 }
 
+.transactions .button {
+	flex: none;
+}
+
+.settings ol {
+	display: grid;
+	gap: 0.6rem;
+	padding-left: 1.4rem;
+}
+
+.choose {
+	position: relative;
+	font-size: 1rem;
+	color: var(--on-accent);
+	background: var(--accent);
+	border-color: transparent;
+}
+
+.choose:has(:focus-visible) {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.choose input {
+	position: absolute;
+	inset: 0;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.review {
+	margin-top: 0.75rem;
+	padding: 0;
+	list-style: none;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+}
+
+.review li {
+	display: grid;
+	gap: 0.4rem;
+	padding: 0.9rem;
+}
+
+.review li + li {
+	border-top: 1px solid var(--line);
+}
+
+.review small {
+	overflow-wrap: anywhere;
+}
+
+.review .ask {
+	color: var(--text);
+}
+
+.review .what {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem;
+}
+
+.review .what > :first-child {
+	flex: 1;
+	min-width: 0;
+}
+
+.review .what > :last-child {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.settings details {
+	margin: 0;
+}
+
+[role='status'] > .tip {
+	margin-top: 1rem;
+}
+
 .empty {
 	padding: 2rem 0;
 	text-align: center;

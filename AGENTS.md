@@ -1,6 +1,6 @@
 # BudgetTree: agent guide
 
-BudgetTree is a zero-dollar budgeting web app. Every dollar of expected income gets a job, and the person enters each purchase by hand. The app is a static page. A person's budget is plain JSON files in their own private GitHub repo.
+BudgetTree is a zero-dollar budgeting web app. Every dollar of expected income gets a job, and the person enters each purchase by hand or imports it from a bank's file. The app is a static page. A person's budget is plain JSON files in their own private GitHub repo.
 
 Use the first part of this guide to work on someone's budget. Use the last part to change the app.
 
@@ -35,6 +35,7 @@ node ~/budgettree.mjs validate           # exits 1 when a file has a mistake
 ```
 budget.json             income sources, groups, and categories
 months/2026-12.json     that month's planned amounts and transactions
+bank/2026-12.json       the rows of bank files that were imported, for that month
 ```
 
 Money is a whole number of the currency's smallest unit. That is cents for dollars, so `$12.50` is `1250`. Yen have no decimals, so `¥1,250` is `1250`. Kuwaiti dinars have three, so `1.250` is `1250`. Dates look like `2026-12-22`. An id is any text that nothing else uses. The app makes ids of eight lowercase letters and digits. Never change an id, because other files point to it.
@@ -91,9 +92,27 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 - A field that isn't listed here is a mistake, and the app won't open the file.
 - The files hold no totals. Don't add any.
 
+`bank/2026-12.json`, which exists once someone imports a bank's file:
+
+```json
+{
+  "rows": [
+    { "account": "1234", "date": "2026-12-20", "amount": -4210, "text": "CORNER MARKET 0412", "transaction": "b2n8f5ux" },
+    { "account": "1234", "date": "2026-12-20", "amount": -4210, "text": "CORNER MARKET 0412", "copy": 2 }
+  ]
+}
+```
+
+- The app writes these files so that importing the same days again adds nothing. Don't change them. When you change or delete a transaction, leave its row as it is.
+- `account` is the last four digits. `amount` is below zero when money left the account.
+- `transaction` is the transaction that the row was added as or matched with. It may be deleted since. A row without one was left out.
+- `copy` numbers rows that are the same in everything else. They are separate purchases.
+
 To start a month that has no file, copy `planned` from the latest month before it, leave out archived lines, and start `transactions` as `{}`. Don't copy `movedBack`.
 
 ### Add purchases from a card statement
+
+For a CSV file from Chase, suggest **Import** on the app's Transactions screen first. It does this without an agent. For anything else:
 
 1. Compare the statement with the transactions in the months it covers. The same amount within three days is probably the same purchase.
 2. Show the person the ones that are missing, with the category you would pick for each. Use the category that the payee had last time.
@@ -112,7 +131,7 @@ npm run test:browser  # drives the built app in Chrome
 `SPEC.md` says what the app does and why. The code in `src/` splits like this:
 
 - `currency.ts` has the currencies and how many decimals each one has. `money.ts` reads and writes amounts. Use them instead of assuming dollars, cents, or a period before the decimals.
-- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. These are pure. Put new rules there and test them there.
+- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `chase.ts` reads a bank's file, and `review.ts` decides what each row is. These are pure. Put new rules there and test them there.
 - `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
 - The `.tsx` files are the screens.
 - `text/` has every word the screens show, with one file for each language. Never put text in a screen. When you change the text in `en.ts`, change it in the other files too.

@@ -153,11 +153,50 @@ export const es: Text = {
 		left: (amount) => `Queda ${amount}`,
 		received: (amount) => `${amount} recibido`,
 		edit: 'Editar',
+		import: 'Importar',
 		searchLabel: 'Buscar en este mes',
 		search: (month) => `Buscar en ${month}`,
 		noMatch: (month) => `Nada coincide en ${month}.`,
 		empty: (month) => `Todavía no hay transacciones en ${month}.`,
 		emptyFor: (name, month) => `Todavía no hay transacciones de ${name} en ${month}.`,
+	},
+
+	import: {
+		title: 'Importar de Chase',
+		back: 'Volver a tus transacciones',
+		step1: 'En [chase.com](chase), abre una cuenta y elige el botón de descarga que está arriba de los movimientos.',
+		step2: 'Elige **CSV** como tipo de archivo, luego las fechas, y descárgalo. No importa si repites fechas que ya importaste, porque nada se agrega dos veces.',
+		step3: 'Elige ese archivo aquí. Déjale el nombre que le puso Chase, porque ese nombre dice de qué cuenta es.',
+		choose: 'Elegir un archivo',
+		another: 'Elegir otro archivo',
+		computer: 'Tal vez necesites una computadora para esto, porque es posible que la app de Chase para el teléfono no ofrezca el archivo.',
+		stays: 'El archivo se queda en este dispositivo. Tu presupuesto guarda la fecha, el monto y la descripción del banco de cada transacción, y los últimos cuatro dígitos de la cuenta.',
+
+		notChase: 'Este no es un archivo CSV con los movimientos de una cuenta de Chase.',
+		noAccount: 'BudgetTree no puede saber de qué cuenta es este archivo. Usa el nombre que le puso Chase, como Chase1234_Activity.CSV.',
+		badRow: (row) => `BudgetTree no puede leer la fecha o el monto de la fila ${row} de este archivo, así que no importó nada.`,
+
+		inFile: (count, account) => `Este archivo tiene ${count === 1 ? '1 transacción' : `${count} transacciones`} de la cuenta que termina en ${account}.`,
+		already: (count) => (count === 1 ? '1 ya se había importado.' : `${count} ya se habían importado.`),
+		pending: (count) => (count === 1 ? '1 sigue pendiente, así que vendrá en otro archivo más adelante.' : `${count} siguen pendientes, así que vendrán en otro archivo más adelante.`),
+		early: (count) => (count === 1 ? '1 es de antes de que empezara tu presupuesto.' : `${count} son de antes de que empezara tu presupuesto.`),
+		nothingNew: 'No trae nada nuevo.',
+
+		toReview: (count) => `Por revisar (${count})`,
+		entered: (count) => `Ya registraste estas (${count})`,
+		enteredHelp: 'Conservan el nombre, la fecha y la categoría que les diste.',
+		leftOut: (count) => `Omitidas (${count})`,
+		leftOutHelp: 'Son pagos de la tarjeta, o se parecen a otras que ya omitiste. Para agregar una, elígele una categoría.',
+
+		youEntered: (purchase, day) => `Registraste ${purchase} el ${day}.`,
+		changesTo: (amount) => `Si es la misma compra, ese monto cambia a ${amount}.`,
+		alike: (count) => `${count} se ven iguales en este archivo. Cada una es una compra distinta.`,
+		same: (purchase) => `La misma que ${purchase}`,
+		leaveOut: 'Omitir',
+
+		undecided: (count) => (count === 1 ? 'Falta decidir 1' : `Falta decidir ${count}`),
+		add: (count) => `Agregar ${count}`,
+		added: (count) => (count === 1 ? 'Se agregó 1 transacción.' : `Se agregaron ${count} transacciones.`),
 	},
 
 	connect: {
@@ -238,6 +277,8 @@ export const es: Text = {
 		where:
 			'Tu presupuesto está en un repositorio privado en tu propia cuenta de GitHub, con una copia en este navegador. Cualquier persona que pueda abrir ese repositorio puede leerlo. Los archivos no tienen más cifrado que el de GitHub, así que nunca escribas números de cuenta ni contraseñas.',
 		history: 'GitHub guarda el historial de todos los cambios. Una transacción que eliminas sale del presupuesto, pero se queda en ese historial.',
+		bankFiles:
+			'Cuando importas un archivo de un banco, la página lo lee en tu dispositivo y nunca envía el archivo a ningún lado. Tu presupuesto guarda la fecha, el monto y la descripción del banco de cada transacción, y los últimos cuatro dígitos de la cuenta. Así sabe que no debe agregar una dos veces.',
 		keyTitle: 'Tu clave',
 		key: 'La clave abre solo el repositorio que elegiste, y se queda en este navegador. La página la envía a GitHub y a ningún otro lugar. Si pierdes un dispositivo, elimina su clave en GitHub y ese dispositivo ya no podrá abrir el repositorio. Es posible que todavía muestre la copia que tiene.',
 		contactsTitle: 'Con qué se comunica esta página',

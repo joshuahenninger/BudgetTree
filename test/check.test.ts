@@ -41,6 +41,15 @@ describe('mistakes', () => {
 		expect(mistakesAfter(change)).toEqual([message]);
 	});
 
+	test('a bank row that is recorded twice, or is in a file with the wrong name', () => {
+		const row = { account: '1234', date: '2026-12-18', amount: -500, text: 'COFFEE' };
+		const check = (path: string, ...rows: object[]) => checkFiles({ ...changedFiles(null, sampleBooks('2026-12')), [path]: JSON.stringify({ rows }) }).map(describeIssue);
+		expect(check('bank/2026-12.json', row, { ...row, copy: 2 })).toEqual([]);
+		expect(check('bank/2026-12.json', row, row, row)).toEqual(['bank/2026-12.json: The row "COFFEE" from 2026-12-18 is recorded twice. A second purchase that looks the same has "copy": 2']);
+		expect(check('bank/december.json')).toEqual(['bank/december.json: BudgetTree skips this file. A monthly file is named like months/2026-12.json or bank/2026-12.json']);
+		expect(check('bank/2026-12.json', { ...row, copy: 1 })).toEqual(['bank/2026-12.json at rows.0.copy: The first row has no copy number, and the second is 2']);
+	});
+
 	test('every broken file is listed, not only the first', () => {
 		const files = { 'budget.json': '{', 'months/2026-11.json': '{"planned":{}}', 'months/december.json': '{}' };
 		expect(checkFiles(files).map((issue) => issue.file)).toEqual(['months/december.json', 'budget.json', 'months/2026-11.json']);
@@ -48,7 +57,7 @@ describe('mistakes', () => {
 });
 
 test("the agent guide's examples are files the app accepts", () => {
-	const [budget = '', month = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
-	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month })).toEqual([]);
+	const [budget = '', month = '', bank = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
+	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month, 'bank/2026-12.json': bank })).toEqual([]);
 	expect(checkFiles({ 'budget.json': budget, 'months/2026-11.json': month })).toHaveLength(1);
 });

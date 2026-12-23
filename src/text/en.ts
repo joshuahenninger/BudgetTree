@@ -154,11 +154,51 @@ export const en = {
 		left: (amount: string) => `${amount} left`,
 		received: (amount: string) => `${amount} received`,
 		edit: 'Edit',
+		import: 'Import',
 		searchLabel: 'Search this month',
 		search: (month: string) => `Search ${month}`,
 		noMatch: (month: string) => `Nothing in ${month} matches.`,
 		empty: (month: string) => `No transactions in ${month} yet.`,
 		emptyFor: (name: string, month: string) => `No ${name} transactions in ${month} yet.`,
+	},
+
+	/** Bringing in transactions from a bank's file. */
+	import: {
+		title: 'Import from Chase',
+		back: 'Back to your transactions',
+		step1: 'On [chase.com](chase), open an account and select the download button above its activity.',
+		step2: 'Choose **CSV** as the file type, then the dates, and download it. Dates you already imported are fine, because nothing is added twice.',
+		step3: 'Choose that file here. Keep the name Chase gave it, because the name says which account it is from.',
+		choose: 'Choose a file',
+		another: 'Choose another file',
+		computer: "You may need a computer for this, because Chase's phone app may not offer the file.",
+		stays: "The file stays on this device. Your budget keeps each transaction's date, amount, and description from the bank, and the last four digits of the account.",
+
+		notChase: "This isn't a CSV file of account activity from Chase.",
+		noAccount: "BudgetTree can't tell which account this file is from. Use the name Chase gave it, such as Chase1234_Activity.CSV.",
+		badRow: (row: number) => `BudgetTree can't read the date or amount in row ${row} of this file, so it imported nothing.`,
+
+		inFile: (count: number, account: string) => `This file has ${count === 1 ? '1 transaction' : `${count} transactions`} from the account ending in ${account}.`,
+		already: (count: number) => (count === 1 ? '1 was imported before.' : `${count} were imported before.`),
+		pending: (count: number) => (count === 1 ? '1 is still pending, so it will be in a later file.' : `${count} are still pending, so they will be in a later file.`),
+		early: (count: number) => (count === 1 ? '1 is from before your budget started.' : `${count} are from before your budget started.`),
+		nothingNew: 'Nothing in it is new.',
+
+		toReview: (count: number) => `To review (${count})`,
+		entered: (count: number) => `You already entered these (${count})`,
+		enteredHelp: 'They keep the name, date, and category you gave them.',
+		leftOut: (count: number) => `Left out (${count})`,
+		leftOutHelp: 'These are card payments, or they are like ones you left out before. To add one, choose a category for it.',
+
+		youEntered: (purchase: string, day: string) => `You entered ${purchase} on ${day}.`,
+		changesTo: (amount: string) => `If this is the same purchase, that amount changes to ${amount}.`,
+		alike: (count: number) => `${count} look the same in this file. Each one is its own purchase.`,
+		same: (purchase: string) => `Same as ${purchase}`,
+		leaveOut: 'Leave out',
+
+		undecided: (count: number) => (count === 1 ? '1 needs your choice' : `${count} need your choice`),
+		add: (count: number) => `Add ${count}`,
+		added: (count: number) => (count === 1 ? 'Added 1 transaction.' : `Added ${count} transactions.`),
 	},
 
 	connect: {
@@ -240,6 +280,8 @@ export const en = {
 		where:
 			'Your budget is in a private repo in your own GitHub account, with a copy in this browser. Anyone who can open that repo can read it. The files are not encrypted beyond what GitHub does, so never enter account numbers or passwords.',
 		history: 'GitHub keeps the history of every change. A transaction you delete leaves the budget but stays in that history.',
+		bankFiles:
+			"When you import a bank's file, the page reads it on your device and never sends the file anywhere. Your budget keeps each transaction's date, amount, and description from the bank, and the last four digits of the account. That is how it knows not to add one twice.",
 		keyTitle: 'Your key',
 		key: "The key opens only the repo you chose, and it stays in this browser. The page sends it to GitHub and nowhere else. If you lose a device, delete its key on GitHub and that device can't open the repo anymore. It may still show the copy it has.",
 		contactsTitle: 'What this page contacts',

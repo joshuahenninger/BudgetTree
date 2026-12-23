@@ -1,8 +1,9 @@
 import { type FormEvent, useRef, useState } from 'react';
+import { LineOptions, linesFor } from './LineOptions.tsx';
 import { Sheet } from './Sheet.tsx';
 import { applyEdit, editTime, findTransaction, newId } from './edits.ts';
 import { type Books, type Transaction, monthOfDay } from './files.ts';
-import { type IncomeView, viewMonth } from './math.ts';
+import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { likelyIncome, suggestPayees } from './payees.ts';
 import { text } from './text.ts';
@@ -38,19 +39,13 @@ export function TransactionDialog({ books, id, open, device, onSave, onDelete, o
 
 	const month = monthOfDay(date || today());
 	const view = viewMonth(applyEdit(books, { kind: 'start-month', month }), month, thisMonth());
-	const offered = <T extends { id: string; archived: boolean }>(lines: T[]) => lines.filter((line) => !line.archived || line.id === existing?.line);
-	const income = type === 'received' ? offered(view.income) : [];
-	const groups = view.groups.map((group) => ({ ...group, categories: offered(group.categories) })).filter(({ categories }) => categories.length);
+	const { income, groups } = linesFor(view, type, existing?.line);
 
 	const suggestions = suggestPayees(books, type, payee, today());
 	const same = suggestions.find(({ name }) => name.toLowerCase() === payee.trim().toLowerCase());
 	const typed = money.parse(amount);
 	const paysIncome = books.budget.income.some((source) => source.id === same?.line);
 	const likely = paysIncome ? likelyIncome(books, payee, typed ?? 0, income) : null;
-	const nameOf = ({ name, planned, received }: IncomeView) => {
-		if (received) return text.transaction.incomeReceived(name, money.format(received));
-		return planned ? text.transaction.incomeExpected(name, money.format(planned)) : name;
-	};
 	const choices = new Set([...income, ...groups.flatMap(({ categories }) => categories)].map((each) => each.id));
 	const line = [picked, likely, same?.line].find((each) => each && choices.has(each)) ?? '';
 
@@ -146,24 +141,7 @@ export function TransactionDialog({ books, id, open, device, onSave, onDelete, o
 						<option value="" disabled>
 							{text.transaction.chooseCategory}
 						</option>
-						{income.length > 0 && (
-							<optgroup label={text.income}>
-								{income.map((each) => (
-									<option key={each.id} value={each.id}>
-										{nameOf(each)}
-									</option>
-								))}
-							</optgroup>
-						)}
-						{groups.map((group) => (
-							<optgroup key={group.id} label={group.id ? group.name : text.plan.other}>
-								{group.categories.map((each) => (
-									<option key={each.id} value={each.id}>
-										{text.transaction.categoryLeft(each.name, money.format(each.left))}
-									</option>
-								))}
-							</optgroup>
-						))}
+						<LineOptions income={income} groups={groups} money={money} />
 					</select>
 				</label>
 

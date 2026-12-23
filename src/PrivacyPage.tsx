@@ -16,6 +16,7 @@ export function PrivacyPage() {
 				<h2>{words.whereTitle}</h2>
 				<p>{words.where}</p>
 				<p>{words.history}</p>
+				<p>{words.bankFiles}</p>
 			</section>
 
 			<section>

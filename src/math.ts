@@ -1,6 +1,9 @@
 // The budget math. Pure: the app, the commands, and the tests all get their numbers here.
 import type { Amount, Books, Category, Month, MonthFile } from './files.ts';
 
+/** The parts of the books that the numbers come from. */
+export type Plans = Pick<Books, 'budget' | 'months'>;
+
 export interface IncomeView {
 	id: string;
 	name: string;
@@ -50,7 +53,7 @@ function netSpending(file: MonthFile): Map<string, Amount> {
  * Works out every number for one month.
  * @param now The month it is today. In a month before it, income that never came doesn't count.
  */
-export function viewMonth({ budget, months }: Books, month: Month, now: Month): MonthView {
+export function viewMonth({ budget, months }: Plans, month: Month, now: Month): MonthView {
 	const ledger = Object.entries(months)
 		.filter(([each]) => each <= month)
 		.map(([each, { planned, movedBack = {} }]) => ({ month: each, planned, movedBack, net: netSpending(months[each]!) }));
@@ -114,7 +117,7 @@ export function viewMonth({ budget, months }: Books, month: Month, now: Month): 
 export const mostToMoveBack = ({ carriedIn, movedBack, left }: CategoryView): Amount => Math.max(0, Math.min(carriedIn, left + movedBack));
 
 /** The latest month before this one, whose plan a new month copies. Null when there is none. */
-export function planSource({ months }: Books, month: Month): Month | null {
+export function planSource({ months }: Pick<Books, 'months'>, month: Month): Month | null {
 	const before = Object.keys(months).filter((each) => each < month);
 	return before.sort().at(-1) ?? null;
 }
@@ -123,7 +126,7 @@ export function planSource({ months }: Books, month: Month): Month | null {
  * The file a new month starts with: the planned amounts from the latest month before it, without
  * archived lines. A month that has already started comes back unchanged.
  */
-export function startMonth(books: Books, month: Month): MonthFile {
+export function startMonth(books: Plans, month: Month): MonthFile {
 	const { budget, months } = books;
 	const existing = months[month];
 	if (existing) return existing;
