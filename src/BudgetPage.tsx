@@ -62,7 +62,15 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const [moving, setMoving] = useState<Movable | null>(null);
 	// It stays for the whole visit, so the page doesn't jump when the first amount goes in.
 	const [isNew] = useState(() => !hasAmounts(books));
-	const list = readTransactionsHash(useHash());
+	const address = readTransactionsHash(useHash());
+	const lines: (Item & { id: string })[] = [
+		...books.budget.income.map(({ id }) => ({ kind: 'income', id }) as const),
+		...books.budget.categories.map(({ id, group }) => ({ kind: 'category', id, group }) as const),
+	];
+	/** The category or income source whose transactions are open. */
+	const open = lines.find(({ id }) => id === address?.line) ?? null;
+	// An address for a line that is gone shows the budget.
+	const list = open !== null || (address !== null && address.line === undefined);
 
 	useEffect(() => {
 		if (!notice) return;
@@ -77,7 +85,12 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const known = [thisMonth(), ...Object.keys(books.months)].sort();
 	const { edit } = keeper;
 	const close = () => setDialog(null);
-	const openItem = (item: Item) => setDialog({ kind: 'item', item });
+
+	function openItem(item: Item) {
+		if (item.id === null || item.kind === 'group') return setDialog({ kind: 'item', item });
+		location.hash = transactionsHash(item.id);
+	}
+
 	const selected = list || waitingToStart ? null : moving;
 
 	function saveTransaction(id: string, transaction: Transaction) {
@@ -167,7 +180,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 			)}
 
 			{list ? (
-				<TransactionsView books={books} month={month} line={list.line} onOpen={(id) => setDialog({ kind: 'transaction', id })} />
+				<TransactionsView key={`transactions of ${open?.id}`} books={books} view={view} line={open?.id} onOpen={(id) => setDialog({ kind: 'transaction', id })} onEditLine={() => open && setDialog({ kind: 'item', item: open })} />
 			) : waitingToStart ? (
 				<section className="start">
 					<p>{text.budget.notStarted(monthName(month), monthName(source))}</p>
@@ -223,13 +236,13 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					<MoveBar view={view} item={selected} onEdit={edit} onDone={() => setMoving(null)} />
 				) : (
 					<nav aria-label={text.budget.views}>
-						<a href="#" aria-current={list ? undefined : 'page'}>
+						<a href="#" aria-current={open ? 'true' : list ? undefined : 'page'}>
 							{text.budget.budget}
 						</a>
 						<button type="button" className="primary" aria-label={text.budget.addTransaction} onClick={() => setDialog({ kind: 'transaction', id: null })}>
 							{text.budget.plusAdd}
 						</button>
-						<a href={transactionsHash()} aria-current={list ? 'page' : undefined}>
+						<a href={transactionsHash()} aria-current={list && !open ? 'page' : undefined}>
 							{text.budget.transactions}
 						</a>
 					</nav>
@@ -243,19 +256,20 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					month={month}
 					item={dialog.item}
 					onEdit={edit}
-					onShow={(line) => {
-						location.hash = transactionsHash(line);
-						close();
-					}}
-					onMove={(item) => {
-						setMoving(item);
-						close();
-					}}
+					onMove={
+						waitingToStart
+							? null
+							: (item) => {
+									location.hash = '';
+									setMoving(item);
+									close();
+								}
+					}
 					onClose={close}
 				/>
 			)}
 			{dialog?.kind === 'transaction' && (
-				<TransactionDialog key={dialog.id} books={books} id={dialog.id} open={list?.line ?? null} device={connection?.device ?? text.budget.thisDevice} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
+				<TransactionDialog key={dialog.id} books={books} id={dialog.id} open={open?.id ?? null} device={connection?.device ?? text.budget.thisDevice} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
 			)}
 		</main>
 	);

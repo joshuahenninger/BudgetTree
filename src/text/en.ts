@@ -114,7 +114,6 @@ export const en = {
 		newIncome: 'New income',
 		newGroup: 'New group',
 		newCategory: 'New category',
-		seeTransactions: 'See its transactions',
 		moveUpOrDown: 'Move up or down',
 		name: 'Name',
 		incomeHelp: 'Add one for each paycheck you expect. It counts as planned until you enter what came in.',
@@ -152,8 +151,9 @@ export const en = {
 
 	list: {
 		noCategory: 'No category',
-		only: 'Only',
-		showAll: 'Show all',
+		left: (amount: string) => `${amount} left`,
+		received: (amount: string) => `${amount} received`,
+		edit: 'Edit',
 		searchLabel: 'Search this month',
 		search: (month: string) => `Search ${month}`,
 		noMatch: (month: string) => `Nothing in ${month} matches.`,

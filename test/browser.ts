@@ -65,6 +65,13 @@ async function plan(page: Page, name: string, amount: string) {
 }
 
 const row = (page: Page, name: string) => page.getByRole('row').filter({ has: page.getByRole('button', { name, exact: false }) });
+/** Opens the details of a category or income source from the budget. */
+async function editLine(page: Page, name: string) {
+	await row(page, name).getByRole('button').click();
+	await page.getByRole('button', { name: 'Edit', exact: true }).click();
+}
+
+const backToBudget = (page: Page) => page.getByRole('link', { name: 'Budget', exact: true }).click();
 const leftToBudget = (page: Page, amount: string) => page.locator('.left-to-budget strong').filter({ hasText: new RegExp(`^${amount.replace(/[$.]/g, '\\$&')}$`) }).waitFor();
 
 const transaction = (page: Page, index: number) => page.locator('.transactions li button').nth(index);
@@ -134,38 +141,44 @@ try {
 	await phone.getByLabel('Planned for Coffee').press('Escape');
 	assert.equal(await phone.getByLabel('Planned for Coffee').inputValue(), '$149.50');
 
-	await row(phone, 'Coffee').getByRole('button').click();
-	assert.equal(await focused(phone), 'H2', "opening a category doesn't open the keyboard");
+	await editLine(phone, 'Coffee');
+	assert.equal(await focused(phone), 'H2', "opening a category's details doesn't open the keyboard");
 	await phone.getByLabel('Group').selectOption({ label: 'Saving up' });
 	await phone.getByLabel(/Already saved before/).fill('20');
 	await phone.getByRole('button', { name: 'Save' }).click();
+	await phone.getByRole('heading', { name: 'Coffee $169.50 left' }).waitFor();
+	await backToBudget(phone);
 	assert.match(await phone.getByRole('region', { name: 'Saving up' }).innerText(), /Coffee\s+\$20\.00 carried in\s+\$169\.50/);
-	await row(phone, 'Coffee').getByRole('button').click();
+	await editLine(phone, 'Coffee');
 	await phone.getByRole('button', { name: 'Archive' }).click();
+	await backToBudget(phone);
 	await row(phone, 'Coffee').getByText('archived').waitFor();
 	console.log('ok: a category can be moved, given an amount already saved, and archived');
 
 	const moveBack = phone.getByLabel(/^Move back to your budget in /);
-	await row(phone, 'Christmas').getByRole('button').click();
+	await editLine(phone, 'Christmas');
 	await moveBack.fill('360.01');
 	await phone.getByRole('button', { name: 'Save' }).click();
 	assert.equal(await moveBack.evaluate((field) => field === document.activeElement && field.getAttribute('aria-invalid')), 'true', "more than was carried in isn't saved");
 	await moveBack.fill('360');
 	await phone.getByRole('button', { name: 'Save' }).click();
+	await backToBudget(phone);
 	await leftToBudget(phone, '$360.00');
 	assert.match(await row(phone, 'Christmas').innerText(), /\$360\.00 moved back\s+\$100\.00$/);
-	await row(phone, 'Christmas').getByRole('button').click();
+	await editLine(phone, 'Christmas');
 	await moveBack.fill('0');
 	await phone.getByRole('button', { name: 'Save' }).click();
+	await backToBudget(phone);
 	await leftToBudget(phone, '$0.00');
 	assert.match(await row(phone, 'Christmas').innerText(), /\$360\.00 carried in\s+\$460\.00$/);
-	await row(phone, 'Rent').getByRole('button').click();
+	await editLine(phone, 'Rent');
 	assert.equal(await moveBack.count(), 0, 'a category that carried in nothing has nothing to move back');
 	await phone.keyboard.press('Escape');
+	await backToBudget(phone);
 	console.log('ok: money that carried over moves back to the budget, and can be put back');
 
 	const namesIn = (name: string) => phone.getByRole('region', { name }).locator('tbody th button').evaluateAll((buttons) => buttons.map((button) => button.firstChild?.textContent));
-	await row(phone, 'Christmas').getByRole('button').click();
+	await editLine(phone, 'Christmas');
 	await phone.getByRole('button', { name: 'Move up or down' }).click();
 	await phone.getByText('1 of 3').waitFor();
 	const down = phone.getByRole('button', { name: 'Down', exact: true });
@@ -240,9 +253,22 @@ try {
 		assert.equal(await phone.locator('.transactions li').count(), found, `searching for ${text}`);
 	}
 	await search.fill('');
-	await phone.getByRole('link', { name: 'Budget', exact: true }).click();
+	await backToBudget(phone);
+	await phone.evaluate(() => scrollTo(0, 300));
+	for (const back of [() => phone.goBack(), () => backToBudget(phone)]) {
+		// A trial click does the scrolling that a real one would.
+		await row(phone, 'Groceries').getByRole('button').click({ trial: true });
+		const place = await phone.evaluate(() => scrollY);
+		assert.ok(place > 0);
+		await row(phone, 'Groceries').getByRole('button').click();
+		await phone.getByRole('heading', { name: 'Groceries $138.00 left' }).waitFor();
+		assert.equal(await phone.evaluate(() => scrollY), 0);
+		await back();
+		await phone.locator('.plan').waitFor();
+		assert.equal(await phone.evaluate(() => scrollY), place, 'the budget is where it was left');
+	}
 	await row(phone, 'Groceries').getByRole('button').click();
-	await phone.getByRole('button', { name: 'See its transactions' }).click();
+	await phone.getByRole('heading', { name: 'Groceries $138.00 left' }).waitFor();
 	assert.equal(await phone.locator('.transactions li').count(), 4);
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
 	const chosen = phone.getByLabel('Category').locator('option:checked');
@@ -252,13 +278,13 @@ try {
 	await phone.keyboard.press('Escape');
 	await phone.goBack();
 	await row(phone, 'Paycheck 1').getByRole('button').click();
-	await phone.getByRole('button', { name: 'See its transactions' }).click();
+	await phone.getByRole('heading', { name: 'Paycheck 1 $1,700.00 received' }).waitFor();
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
 	assert.equal(await chosen.innerText(), 'Paycheck 1 ($1,700.00 received)');
 	await phone.keyboard.press('Escape');
 	await phone.goBack();
 	await leftToBudget(phone, '$0.00');
-	console.log('ok: search and a category both narrow the list, a new transaction starts in the open one, and Back returns to the budget');
+	console.log('ok: search narrows the list, a category opens its own, a new transaction starts in the open one, and the budget stays where it was');
 
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
 	await phone.keyboard.press('Escape');

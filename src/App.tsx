@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BudgetPage } from './BudgetPage.tsx';
 import { ConnectPage } from './ConnectPage.tsx';
 import { PrivacyPage } from './PrivacyPage.tsx';
@@ -41,10 +41,25 @@ function useBackups(keeper: BudgetKeeper | null) {
 	}, [keeper]);
 }
 
+/** Opens each view at its top, except the budget, which comes back to where it was left. */
+function useScrollPlace(hash: string) {
+	const budget = useRef(0);
+	useLayoutEffect(() => {
+		scrollTo(0, hash ? 0 : budget.current);
+		if (hash) return;
+		const remember = () => {
+			budget.current = scrollY;
+		};
+		addEventListener('scroll', remember);
+		return () => removeEventListener('scroll', remember);
+	}, [hash]);
+}
+
 export function App() {
 	const [screen, setScreen] = useState<Screen>({ kind: 'opening' });
 	const hash = useHash();
 	useBackups(screen.kind === 'budget' ? screen.keeper : null);
+	useScrollPlace(hash);
 
 	const open = useCallback(async () => {
 		setScreen({ kind: 'opening' });
@@ -60,10 +75,6 @@ export function App() {
 		void open();
 		return onConnectionChange(() => location.reload());
 	}, [open]);
-
-	useEffect(() => {
-		scrollTo(0, 0);
-	}, [hash]);
 
 	async function disconnect() {
 		const waiting = screen.kind === 'budget' ? screen.keeper.getState().waiting : 0;

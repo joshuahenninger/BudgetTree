@@ -744,11 +744,19 @@ footer {
 	color: var(--accent);
 }
 
-.filter {
+.transactions header {
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
-	margin-bottom: 0.75rem;
+	margin: 0 0.25rem 0.75rem;
+}
+
+.transactions h2 {
+	min-width: 0;
+	font-size: 1.15rem;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
 }
 
 .empty {

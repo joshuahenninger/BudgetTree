@@ -113,7 +113,6 @@ export const es: Text = {
 		newIncome: 'Ingreso nuevo',
 		newGroup: 'Grupo nuevo',
 		newCategory: 'Categoría nueva',
-		seeTransactions: 'Ver transacciones',
 		moveUpOrDown: 'Subir o bajar',
 		name: 'Nombre',
 		incomeHelp: 'Agrega uno por cada pago que esperas. Cuenta como planeado hasta que registras lo que llegó.',
@@ -151,8 +150,9 @@ export const es: Text = {
 
 	list: {
 		noCategory: 'Sin categoría',
-		only: 'Solo',
-		showAll: 'Ver todas',
+		left: (amount) => `Queda ${amount}`,
+		received: (amount) => `${amount} recibido`,
+		edit: 'Editar',
 		searchLabel: 'Buscar en este mes',
 		search: (month) => `Buscar en ${month}`,
 		noMatch: (month) => `Nada coincide en ${month}.`,

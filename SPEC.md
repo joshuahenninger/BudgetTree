@@ -64,7 +64,9 @@ This is the home screen. It shows one month.
       Budget            ( + Add )          Transactions
 ```
 
-Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see its transactions, rename it, move it, archive it, enter an amount you had already saved, or move money back to the budget. **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category moves. Income sources and groups move the same way. The order is the same in every month.
+Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see what it has left and its transactions, where **+ Add** starts a new one in that category. **Edit** there renames the category, moves it, archives it, enters an amount you had already saved, or moves money back to the budget. Income sources work the same way. Tap a group name to rename it or move it.
+
+**Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category, income source, or group moves. The order is the same in every month.
 
 ### Add a transaction
 

@@ -16,16 +16,14 @@ interface Props {
 	month: Month;
 	item: Item;
 	onEdit: (edit: Edit) => void;
-	/** Shows a category's or income source's transactions. */
-	onShow: (line: string) => void;
-	/** Starts moving the item up and down its list. */
-	onMove: (item: Movable) => void;
+	/** Starts moving the item up and down its list. Null when the month has no list to move it in. */
+	onMove: ((item: Movable) => void) | null;
 	onClose: () => void;
 }
 
 const NEW = { income: text.item.newIncome, group: text.item.newGroup, category: text.item.newCategory };
 
-export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose }: Props) {
+export function ItemDialog({ books, month, item, onEdit, onMove, onClose }: Props) {
 	const { currency, income, groups, categories } = books.budget;
 	const money = moneyIn(currency);
 	const category = item.kind === 'category' ? categories.find(({ id }) => id === item.id) : undefined;
@@ -81,18 +79,11 @@ export function ItemDialog({ books, month, item, onEdit, onShow, onMove, onClose
 	return (
 		<Sheet title={existing ? existing.name : NEW[item.kind]} typing={!existing} onClose={onClose}>
 			<form onSubmit={submit}>
-				{existing && (
+				{existing && !archived && onMove && (
 					<div className="choices">
-						{item.kind !== 'group' && (
-							<button type="button" onClick={() => onShow(existing.id)}>
-								{text.item.seeTransactions}
-							</button>
-						)}
-						{!archived && (
-							<button type="button" onClick={() => onMove({ kind: item.kind, id: existing.id })}>
-								{text.item.moveUpOrDown}
-							</button>
-						)}
+						<button type="button" onClick={() => onMove({ kind: item.kind, id: existing.id })}>
+							{text.item.moveUpOrDown}
+						</button>
 					</div>
 				)}
 				<label>
