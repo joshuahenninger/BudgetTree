@@ -44,3 +44,12 @@ export function guessDeviceName({ userAgent, maxTouchPoints }: Pick<Navigator, '
 	if (/Windows/.test(userAgent)) return text.devices.windows;
 	return text.devices.other;
 }
+
+/** The device name field's id and label, which let a password manager keep one name for each kind of device. */
+export function deviceField(browser: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): { id: string; label: string } {
+	const guess = guessDeviceName(browser);
+	// With "phone" in its id or label, the field would look like it wants a phone number.
+	if (['iPhone', text.devices.androidPhone].includes(guess)) return { id: 'device-handheld', label: text.connect.phoneName };
+	if (['iPad', text.devices.androidTablet].includes(guess)) return { id: 'device-tablet', label: text.connect.tabletName };
+	return { id: 'device-computer', label: text.connect.computerName };
+}

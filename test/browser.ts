@@ -498,7 +498,7 @@ try {
 	github.outage = null;
 	assert.equal(await savedLogin(reopened).name.inputValue(), `github.com/${github.repo}`, 'a password manager can tell which key is replaced');
 	await reopened.getByLabel('Your key').fill('github_pat_old');
-	await reopened.getByLabel('Device name').focus();
+	await reopened.getByLabel('What to call this computer').focus();
 	await reopened.getByLabel('Your key').click();
 	await reopened.keyboard.type('github_pat_new');
 	assert.equal(await reopened.getByLabel('Your key').inputValue(), 'github_pat_new', 'a new key takes the place of one that was filled in');
@@ -640,6 +640,18 @@ try {
 	console.log('ok: a bank file adds what is new, matches what was entered, and keeps two purchases that look the same');
 
 	const lost = new FakeGitHub();
+	for (const [userAgent, label, id, name] of [
+		['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'What to call this computer', 'device-computer', 'Windows computer'],
+		['Mozilla/5.0 (Linux; Android 16; Pixel 10) Mobile Safari/537.36', 'What to call this device', 'device-handheld', 'Android phone'],
+	] as const) {
+		const page = await openTab(await browser.newContext({ locale: 'en-US', userAgent }));
+		await page.getByRole('link', { name: 'Start your own budget' }).click();
+		const device = page.getByLabel(label);
+		assert.deepEqual([await device.getAttribute('id'), await device.getAttribute('name'), await device.inputValue()], [id, id, name]);
+		await page.context().close();
+	}
+	console.log('ok: a password manager can keep one device name for a computer and another for a phone');
+
 	const wrong = await openDevice('en-US', lost);
 	for (const [page, repo] of [[wrong, lost], [couch, bank]] as const) {
 		await page.getByRole('link', { name: 'Start your own budget' }).click();

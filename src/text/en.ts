@@ -244,6 +244,9 @@ export const en = {
 
 		deviceTitle: 'Name this device',
 		deviceHelp: 'If you share your budget, the name shows who entered each purchase.',
+		phoneName: 'What to call this device',
+		tabletName: 'What to call this tablet',
+		computerName: 'What to call this computer',
 
 		keyTitle: 'Make a key for this device',
 		keyHelp: "The key opens only your budget's repo. BudgetTree keeps it on this device and sends it only to GitHub.",
