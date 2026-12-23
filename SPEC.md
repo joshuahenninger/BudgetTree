@@ -14,7 +14,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 | Budgeting method | A monthly plan. What's left in each category carries over to the next month |
 | Sharing | One household budget on several devices. Each transaction shows which device entered it |
 | First visit | A sample budget opens right away and stays until the device connects to a repo |
-| Bank transactions | A file that you download from Chase and import. Fixed rules sort it, and nothing connects to the bank |
+| Bank transactions | A file that you download from Chase or Capital One and import. Fixed rules sort it, and nothing connects to the bank |
 | AI agents | An agent can read and edit the budget files by following a published guide |
 | Stack | A website built with React, TypeScript, and Vite. Capacitor can package it as a phone app later |
 
@@ -94,9 +94,9 @@ This is the month's list, newest first, with a search box that finds a payee, no
 
 **Import** beside the search box opens the import screen.
 
-### Import from Chase
+### Import from your bank
 
-You download an account's activity from chase.com as a CSV file, choose that file here, and say which account it is from. The page reads it on your device and never sends it anywhere. Nothing is saved until you select **Add**.
+You download an account's activity from chase.com or capitalone.com as a CSV file, choose that file here, and say which account it is from. Card, checking, and savings files work, and the app tells them apart by their column names. The page reads it on your device and never sends it anywhere. Nothing is saved until you select **Add**.
 
 You name an account the first time you import from it, and pick it from a list after that. **Your accounts** on this screen renames one. The file's name doesn't matter.
 
@@ -119,7 +119,8 @@ Rows in one file that look the same are separate purchases. The app numbers them
 
 For a new row, the app fills in the name and category from the last time that shop was imported, or from a payee whose name is in the bank's text. Store numbers, dates, and order numbers don't count as part of the shop. A paycheck goes to the next income line that waits for one. When you name a shop or choose its category, the other new rows from that shop follow. Checks never do, because the bank doesn't say who they paid.
 
-- A debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the date they posted.
+- A Chase debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the bank's date.
+- Capital One 360 starts a row's text with how the money moved, such as "Debit Card Purchase - ". That isn't part of the shop's name.
 - The category list has **+ New category** and **Unknown** here too.
 - **Add a note** on a row opens a field for one. A note belongs to that purchase, so the other rows from the shop don't get it. A row that matches a purchase you already entered keeps the note you wrote then.
 - When two or more rows have no category, one button sets them all to Unknown. It skips a row that asks whether you already entered it, because adding that one could count the purchase twice.
@@ -299,7 +300,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 
 ## Not in version 1
 
-- Automatic connections to banks and credit cards, and files from banks other than Chase
+- Automatic connections to banks and credit cards, and files from banks other than Chase and Capital One
 - App store or desktop apps. The website works on a phone, and you can add it to the home screen. Capacitor can package the same screens for the app stores later.
 - A **Sign in with GitHub** button, which needs a small server
 - Splitting one transaction across categories

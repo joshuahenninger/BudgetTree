@@ -1,5 +1,5 @@
 // Decides what each row of a bank's file is, and turns the decisions into an edit. Fixed rules only.
-import type { BankFile, FileRow } from './chase.ts';
+import type { BankFile, FileRow } from './bank.ts';
 import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
 import { type Account, type BankRow, type Books, type Day, type Month, type Transaction, UNKNOWN, bankLineKey, bankRowKey, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
@@ -64,18 +64,21 @@ const mentions = (text: string, name: string) => ` ${wordsIn(text).join(' ')} `.
 
 const isCheck = (text: string) => /^check #?\d+$/i.test(text);
 
+/** The text without how the money moved, such as "Debit Card Purchase - " or "Deposit from ". */
+const withoutMethod = (text: string) => text.replace(/^((debit|digital) card purchase - |(withdrawal|deposit) from )/i, '');
+
 /**
  * The part of a bank's text that stays the same each time. Words with digits in them are store
  * numbers, dates, and order numbers. Every check is its own, because its payee isn't in the text.
  */
 function shopOf(text: string): string {
-	return isCheck(text) ? text.toUpperCase() : wordsIn(text).filter((word, index) => index === 0 || !/\d/.test(word)).join(' ');
+	return isCheck(text) ? text.toUpperCase() : wordsIn(withoutMethod(text)).filter((word, index) => index === 0 || !/\d/.test(word)).join(' ');
 }
 
 /** A first guess at a payee's name, such as "Blue Door" from "SQ *BLUE DOOR 1234 AUSTIN TX". */
 export function tidyName(text: string): string {
 	if (isCheck(text)) return `${text.charAt(0).toUpperCase()}${text.slice(1).toLowerCase()}`;
-	const words = text
+	const words = withoutMethod(text)
 		.replace(/^(sq|tst|sp|py|paypal)\s*\*\s*/i, '')
 		.replace(/ (ppd|web|ccd|ctx|tel) id:.*$/i, '')
 		.split(' ')

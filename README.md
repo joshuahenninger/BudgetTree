@@ -12,7 +12,7 @@ It opens in a sample budget, so you can try everything before you connect a repo
 
 - **Plan a month.** Enter each paycheck you expect, then give each category an amount until **Left to budget** reaches $0. When a paycheck comes in, enter it on the line you planned for it, and **Left to budget** adjusts if the amount is different. The next month starts with a copy of the plan.
 - **Enter purchases quickly.** For a store you've used before, enter the amount, tap the store, and save. The category fills in by itself. You can make a new category on the spot, or choose **Unknown** and sort it out later.
-- **Import from Chase.** Download an account's activity as a CSV file and choose it in the app. It skips what you already have, fills in the stores it knows, and shows you the rest before it adds anything. The file never leaves your device.
+- **Import from Chase or Capital One.** Download an account's activity as a CSV file and choose it in the app. It skips what you already have, fills in the stores it knows, and shows you the rest before it adds anything. The file never leaves your device.
 - **Carry money over.** What's left in a category stays there next month, and overspending does too. Save for Christmas or car repairs that way, or move the money back to your budget.
 - **Share it with your household.** Connect each phone and computer to the same repo. Every transaction shows which device entered it.
 - **Work with no signal.** Changes are saved on your device first and backed up to GitHub when the signal returns.

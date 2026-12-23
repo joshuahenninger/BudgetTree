@@ -168,17 +168,17 @@ export const es: Text = {
 	},
 
 	import: {
-		title: 'Importar de Chase',
+		title: 'Importar de tu banco',
 		back: 'Volver a tus transacciones',
-		step1: 'En [chase.com](chase), abre una cuenta y elige el botón de descarga que está arriba de los movimientos.',
+		step1: 'En [chase.com](chase) o [capitalone.com](capitalOne), abre una cuenta y elige el botón para descargar los movimientos.',
 		step2: 'Elige **CSV** como tipo de archivo, luego las fechas, y descárgalo. No importa si repites fechas que ya importaste, porque nada se agrega dos veces.',
 		step3: 'Elige ese archivo aquí y di de qué cuenta es. Luego revisa las transacciones antes de agregarlas.',
 		choose: 'Elegir un archivo',
 		another: 'Elegir otro archivo',
-		computer: 'Tal vez necesites una computadora para esto, porque es posible que la app de Chase para el teléfono no ofrezca el archivo.',
+		computer: 'Tal vez necesites una computadora para esto, porque es posible que la app de tu banco para el teléfono no ofrezca el archivo.',
 		stays: 'El archivo se queda en este dispositivo. Tu presupuesto guarda la fecha, el monto y la descripción del banco de cada transacción, y el nombre que le des a la cuenta.',
 
-		notChase: 'Este no es un archivo CSV con los movimientos de una cuenta de Chase.',
+		unknownFormat: 'Este no es un archivo CSV con los movimientos de una cuenta de Chase o Capital One.',
 		badRow: (row) => `BudgetTree no puede leer la fecha o el monto de la fila ${row} de este archivo, así que no importó nada.`,
 
 		accounts: 'Tus cuentas',

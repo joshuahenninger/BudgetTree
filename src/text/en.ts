@@ -171,17 +171,17 @@ export const en = {
 
 	/** Bringing in transactions from a bank's file. */
 	import: {
-		title: 'Import from Chase',
+		title: 'Import from your bank',
 		back: 'Back to your transactions',
-		step1: 'On [chase.com](chase), open an account and select the download button above its activity.',
+		step1: 'On [chase.com](chase) or [capitalone.com](capitalOne), open an account and select the button that downloads its transactions.',
 		step2: 'Choose **CSV** as the file type, then the dates, and download it. Dates you already imported are fine, because nothing is added twice.',
 		step3: 'Choose that file here and say which account it is from. Then check the transactions before you add them.',
 		choose: 'Choose a file',
 		another: 'Choose another file',
-		computer: "You may need a computer for this, because Chase's phone app may not offer the file.",
+		computer: "You may need a computer for this, because your bank's phone app may not offer the file.",
 		stays: "The file stays on this device. Your budget keeps each transaction's date, amount, and description from the bank, and the name you give the account.",
 
-		notChase: "This isn't a CSV file of account activity from Chase.",
+		unknownFormat: "This isn't a CSV file of account activity from Chase or Capital One.",
 		badRow: (row: number) => `BudgetTree can't read the date or amount in row ${row} of this file, so it imported nothing.`,
 
 		accounts: 'Your accounts',

@@ -2,7 +2,7 @@ import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from
 import { ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
 import { Rich } from './Rich.tsx';
-import { type BankFile, type FileProblem, readChase } from './chase.ts';
+import { type BankFile, type FileProblem, readBankFile } from './bank.ts';
 import { applyEdit, newId } from './edits.ts';
 import { type Account, type Month, bankRowKey, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
@@ -21,12 +21,15 @@ const SAME = ':same';
 const LEAVE_OUT = ':leave-out';
 const NEW_ACCOUNT = ':new';
 
+const outside = (href: string) => ({ href, target: '_blank', rel: 'noreferrer' });
+const BANKS = { chase: outside('https://www.chase.com'), capitalOne: outside('https://www.capitalone.com') };
+
 const isTaken = (name: string, others: string[]) => others.some((each) => each.toLowerCase() === name.trim().toLowerCase());
 
 function explain(problem: FileProblem): string {
 	switch (problem.problem) {
-		case 'not-chase':
-			return words.notChase;
+		case 'unknown-format':
+			return words.unknownFormat;
 		case 'bad-row':
 			return words.badRow(problem.number);
 	}
@@ -132,7 +135,7 @@ interface Props {
 	keeper: BudgetKeeper;
 }
 
-/** Brings in transactions from a file that Chase made. The file is read here and never sent anywhere. */
+/** Brings in transactions from a bank's file. The file is read here and never sent anywhere. */
 export function ImportPage({ connection, keeper }: Props) {
 	const { books } = useSyncExternalStore(keeper.subscribe, keeper.getState);
 	const [file, setFile] = useState<{ name: string; content: BankFile } | null>(null);
@@ -161,7 +164,7 @@ export function ImportPage({ connection, keeper }: Props) {
 	async function open({ currentTarget: field }: ChangeEvent<HTMLInputElement>) {
 		const [chosen] = field.files ?? [];
 		if (!chosen) return;
-		const content = readChase(await chosen.text(), moneyIn(books.budget.currency, 'en-US'));
+		const content = readBankFile(await chosen.text(), moneyIn(books.budget.currency, 'en-US'));
 		// The same file can be chosen again after a mistake.
 		field.value = '';
 		close();
@@ -199,7 +202,7 @@ export function ImportPage({ connection, keeper }: Props) {
 					<ol>
 						{[words.step1, words.step2, words.step3].map((step) => (
 							<li key={step}>
-								<Rich links={{ chase: { href: 'https://www.chase.com', target: '_blank', rel: 'noreferrer' } }}>{step}</Rich>
+								<Rich links={BANKS}>{step}</Rich>
 							</li>
 						))}
 					</ol>

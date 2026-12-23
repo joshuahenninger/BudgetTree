@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type BankFile, readChase } from '../src/chase.ts';
+import { type BankFile, readBankFile } from '../src/bank.ts';
 import { applyEdit, describeEdits, findTransaction } from '../src/edits.ts';
 import { type Books, type Transaction, changedFiles, readBooks } from '../src/files.ts';
 import { viewMonth } from '../src/math.ts';
@@ -19,7 +19,7 @@ function card(lines: Line[]): BankFile {
 		const date = `${day.includes('/') ? day : `12/${day}`}/2026`;
 		return `${date},${date},${text},,${type},${amount},`;
 	});
-	return readChase(['Transaction Date,Post Date,Description,Category,Type,Amount,Memo', ...rows].join('\n'), moneyIn('USD', 'en-US')) as BankFile;
+	return readBankFile(['Transaction Date,Post Date,Description,Category,Type,Amount,Memo', ...rows].join('\n'), moneyIn('USD', 'en-US')) as BankFile;
 }
 
 const review = (books: Books, ...lines: Line[]) => reviewFile(books, card(lines), 'card', TODAY);
@@ -207,6 +207,14 @@ describe('names and categories', () => {
 		]);
 	});
 
+	test('are the same shop however the card was used', () => {
+		const books = importLines(sample, [['18', 'Debit Card Purchase - TEA HOUSE 12', '-4.00']]);
+		expect(shown(review(books, ['19', 'Digital Card Purchase - TEA HOUSE 12', '-5.00'], ['20', 'Debit Card Purchase - BOOK NOOK', '-9.00']).rows)).toEqual([
+			['new', 'Book Nook', null],
+			['new', 'Tea House', 'eating-out'],
+		]);
+	});
+
 	test('of a check are its own, because the bank does not say who it paid', () => {
 		const books = importLines(sample, [['18', 'CHECK 1043', '-120.00']]);
 		expect(shown(review(books, ['20', 'CHECK 1044', '-80.00']).rows)).toEqual([['new', 'Check 1044', null]]);
@@ -220,6 +228,9 @@ describe('names and categories', () => {
 		['7-ELEVEN 33201', '7-Eleven'],
 		['Zelle payment to Sam JPM99a1b2', 'Zelle payment to Sam'],
 		['12345', '12345'],
+		['Debit Card Purchase - SQ *BLUE DOOR 1165 AUSTIN TX', 'Blue Door Austin'],
+		['Deposit from ACME CORP PAYROLL', 'Acme Corp Payroll'],
+		['Withdrawal from CITY POWER', 'City Power'],
 	])('start tidy: %s', (text, name) => {
 		expect(tidyName(text)).toBe(name);
 	});
@@ -276,7 +287,7 @@ describe('rows to leave out', () => {
 test('paychecks in one file go to one income line each', () => {
 	const started = applyEdit(sample, { kind: 'start-month', month: '2027-01' });
 	const text = ['Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #', ...['01/15', '01/01', '01/29'].map((day) => `CREDIT,${day}/2027,NORTHSIDE DENTAL PAYROLL PPD ID: 1,1700.00,ACH_CREDIT,1.00,`)].join('\n');
-	const { rows } = reviewFile(started, readChase(text, moneyIn('USD', 'en-US')) as BankFile, 'checking', '2027-01-30');
+	const { rows } = reviewFile(started, readBankFile(text, moneyIn('USD', 'en-US')) as BankFile, 'checking', '2027-01-30');
 	expect(rows.map(({ date, choice }) => [date, choice])).toEqual([
 		['2027-01-29', null],
 		['2027-01-15', add('paycheck-2')],

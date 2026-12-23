@@ -124,7 +124,7 @@ To start a month that has no file, copy `planned` from the latest month before i
 
 ### Add purchases from a card statement
 
-For a CSV file from Chase, suggest **Import** on the app's Transactions screen first. It does this without an agent. For anything else:
+For a CSV file from Chase or Capital One, suggest **Import** on the app's Transactions screen first. It does this without an agent. For anything else:
 
 1. Compare the statement with the transactions in the months it covers. The same amount within three days is probably the same purchase.
 2. Show the person the ones that are missing, with the category you would pick for each. Use the category that the payee had last time.
@@ -143,7 +143,7 @@ npm run test:browser  # drives the built app in Chrome
 `SPEC.md` says what the app does and why. The code in `src/` splits like this:
 
 - `currency.ts` has the currencies and how many decimals each one has. `money.ts` reads and writes amounts. Use them instead of assuming dollars, cents, or a period before the decimals.
-- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `chase.ts` reads a bank's file, and `review.ts` decides what each row is. These are pure. Put new rules there and test them there.
+- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `bank.ts` reads a bank's file, with one entry in `FORMATS` for each kind, and `review.ts` decides what each row is. These are pure. Put new rules there and test them there.
 - `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
 - The `.tsx` files are the screens.
 - `text/` has every word the screens show, with one file for each language. Never put text in a screen. When you change the text in `en.ts`, change it in the other files too.
