@@ -141,6 +141,7 @@ export const es: Text = {
 		category: 'Categoría',
 		chooseCategory: 'Elige una categoría',
 		plusCategory: '+ Categoría nueva',
+		searchCategories: 'Buscar categorías',
 		expecting: (amount) => `se espera ${amount}`,
 		date: 'Fecha',
 		note: 'Nota (opcional)',

@@ -1034,8 +1034,18 @@ label.side {
 
 .options {
 	display: grid;
+	align-content: start;
 	gap: 1.1rem;
-	margin: 0.75rem 0 1.25rem;
+	margin: 0 0 1.25rem;
+}
+
+/* The search box stays in reach while a long list scrolls behind it. */
+.options .find {
+	position: sticky;
+	top: -1.25rem;
+	margin: 0 -1.25rem -0.75rem;
+	padding: 0.75rem 1.25rem;
+	background: var(--card);
 }
 
 .options h3 {
@@ -1068,7 +1078,7 @@ label.side {
 	background: none;
 	border: 0;
 	border-radius: 0;
-	scroll-margin-bottom: 5rem;
+	scroll-margin-block: 5rem;
 }
 
 .options li:first-child button {

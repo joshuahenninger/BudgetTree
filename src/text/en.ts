@@ -143,6 +143,7 @@ export const en = {
 		category: 'Category',
 		chooseCategory: 'Choose a category',
 		plusCategory: '+ New category',
+		searchCategories: 'Search categories',
 		expecting: (amount: string) => `expecting ${amount}`,
 		date: 'Date',
 		note: 'Note (optional)',

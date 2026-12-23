@@ -82,9 +82,11 @@ This is the screen that has to be excellent. It opens as a sheet from the bottom
 4. Add a note if you want one.
 5. Save. The date is today unless you change it.
 
-The category field opens a list that looks like the budget. Each group is a heading over its own box, and each category shows what it has left. It isn't a standard list field, because phones draw those their own way, and the groups there look like more categories. From a keyboard, the arrow keys move through it and a letter goes to the next category that starts with it.
+The category field opens a list that looks like the budget. Each group is a heading over its own box, and each category shows what it has left. It isn't a standard list field, because phones draw those their own way, and the groups there look like more categories.
 
-The list starts with two choices that are always there. **+ New category** asks for a name and a group, and then goes back to the transaction with that category chosen. **Unknown** is for when you don't know yet. The app never suggests Unknown, even for a payee that is in it.
+A search box stays at the top of the list. It narrows the list to names that contain what you type, without regard to capitals or accents, and Enter picks the first one. From a keyboard, the arrow keys move through the list, and typing goes to the search box from anywhere in it. On a phone the keyboard stays closed until you tap the box, because it would cover most of the list.
+
+The list starts with **+ New category** and **Unknown**. **+ New category** also shows when a search finds nothing. It asks for a name and a group, and then goes back to the transaction with that category chosen. **Unknown** is for when you don't know yet. The app never suggests Unknown, even for a payee that is in it.
 
 A switch changes **Spent** to **Received**, for income and refunds. For a payee that has paid you before, the app picks the income line that hasn't come in yet and expects about that much. The list shows what each one expects.
 
