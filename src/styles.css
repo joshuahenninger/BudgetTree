@@ -266,6 +266,27 @@ input {
 	border-radius: 0.9rem;
 }
 
+.unknown {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-top: 1.25rem;
+	padding: 0.6rem 0.9rem;
+	font-weight: 500;
+	line-height: 1.3;
+	color: var(--text);
+	text-decoration: none;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.unknown strong {
+	white-space: nowrap;
+}
+
 .left-to-budget strong {
 	font-size: 1.4rem;
 	font-variant-numeric: tabular-nums;

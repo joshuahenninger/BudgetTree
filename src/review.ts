@@ -1,7 +1,7 @@
 // Decides what each row of a bank's file is, and turns the decisions into an edit. Fixed rules only.
 import type { BankFile, FileRow } from './chase.ts';
 import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
-import { type Account, type BankRow, type Books, type Day, type Month, type Transaction, bankLineKey, bankRowKey, monthOfDay } from './files.ts';
+import { type Account, type BankRow, type Books, type Day, type Month, type Transaction, UNKNOWN, bankLineKey, bankRowKey, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
 import { type Payee, likelyIncome, suggestPayees } from './payees.ts';
 
@@ -91,7 +91,7 @@ function learnShops({ bank, months }: Books): Map<string, Payee | null> {
 	for (const { text, amount, transaction: id } of bank.toSorted((a, b) => a.date.localeCompare(b.date))) {
 		const shop = `${amount < 0 ? 'spent' : 'received'} ${shopOf(text)}`;
 		const transaction = id === undefined ? undefined : transactions[id];
-		if (transaction) shops.set(shop, { name: transaction.payee, line: transaction.line });
+		if (transaction) shops.set(shop, { name: transaction.payee, line: transaction.line === UNKNOWN ? (shops.get(shop)?.line ?? null) : transaction.line });
 		else if (id === undefined && !shops.has(shop)) shops.set(shop, null);
 	}
 	return shops;

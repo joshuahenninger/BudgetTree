@@ -1,5 +1,5 @@
 // The budget math. Pure: the app, the commands, and the tests all get their numbers here.
-import type { Amount, Books, Category, Month, MonthFile } from './files.ts';
+import type { Amount, Books, Category, Month, MonthFile, Transaction } from './files.ts';
 
 /** The parts of the books that the numbers come from. */
 export type Plans = Pick<Books, 'budget' | 'months'>;
@@ -38,6 +38,8 @@ export interface MonthView {
 	leftToBudget: Amount;
 	income: IncomeView[];
 	groups: { id: string; name: string; categories: CategoryView[] }[];
+	/** What has no category yet, in this month and every one before it. `left` is below zero when it is mostly spending. */
+	unknown: { count: number; left: Amount };
 }
 
 const total = (amounts: Amount[]) => amounts.reduce((sum, amount) => sum + amount, 0);
@@ -47,6 +49,17 @@ function netSpending(file: MonthFile): Map<string, Amount> {
 	const net = new Map<string, Amount>();
 	for (const { line, type, amount } of Object.values(file.transactions)) net.set(line, (net.get(line) ?? 0) + (type === 'spent' ? amount : -amount));
 	return net;
+}
+
+/**
+ * The transactions with no category, by id, through the end of this month. One whose category was
+ * deleted on another device counts too, so its money is never lost from the numbers.
+ */
+export function uncategorized({ budget, months }: Plans, month: Month): [string, Transaction][] {
+	const known = new Set([...budget.income, ...budget.categories].map(({ id }) => id));
+	return Object.entries(months)
+		.filter(([each]) => each <= month)
+		.flatMap(([, { transactions }]) => Object.entries(transactions).filter(([, { line }]) => !known.has(line)));
 }
 
 /**
@@ -103,6 +116,8 @@ export function viewMonth({ budget, months }: Plans, month: Month, now: Month): 
 	const lost = shownIn((group) => !known.has(group));
 	if (lost.length) groups.push({ id: '', name: 'Other', categories: lost });
 
+	const unsorted = uncategorized({ budget, months }, month).map(([, { type, amount }]) => (type === 'spent' ? -amount : amount));
+
 	return {
 		month,
 		started: current !== undefined,
@@ -110,6 +125,7 @@ export function viewMonth({ budget, months }: Plans, month: Month, now: Month): 
 		leftToBudget: carriedIn + (current ? withoutJob(current) : 0),
 		income: income.filter(({ archived, planned, received }) => !archived || planned || received),
 		groups,
+		unknown: { count: unsorted.length, left: total(unsorted) },
 	};
 }
 

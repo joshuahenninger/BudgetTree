@@ -164,6 +164,28 @@ describe('starting a month', () => {
 	});
 });
 
+describe('unknown', () => {
+	const planned = { pay: 100000, food: 95000 };
+	const months = {
+		...month('2026-11', planned, ['received', 100000, 'pay'], ['spent', 4000, 'unknown']),
+		...month('2026-12', planned, ['received', 100000, 'pay'], ['spent', 30000, 'food'], ['spent', 2500, 'a-deleted-category'], ['received', 1000, 'unknown']),
+	};
+	const view = (name: string) => viewMonth({ budget, months }, name, '2026-12');
+
+	test('holds what has no category, or one that is gone, until it is sorted', () => {
+		expect(view('2026-11').unknown).toEqual({ count: 1, left: -4000 });
+		expect(view('2026-12').unknown).toEqual({ count: 3, left: -5500 });
+		expect(viewMonth({ budget, months: month('2026-12', planned, ['spent', 30000, 'food']) }, '2026-12', '2026-12').unknown).toEqual({ count: 0, left: 0 });
+	});
+
+	test('makes the numbers add up to the money that is really there', () => {
+		const { leftToBudget, unknown } = view('2026-12');
+		const inCategories = categoriesOf(view('2026-12')).reduce((sum, { left }) => sum + left, 0);
+		const opening = 5000;
+		expect(leftToBudget + inCategories + unknown.left).toBe(opening + 100000 + 100000 + 1000 - 4000 - 30000 - 2500);
+	});
+});
+
 describe('what a month shows', () => {
 	const archived: Budget = { ...budget, categories: [{ id: 'food', name: 'Groceries', group: 'all' }, { id: 'pet', name: 'Pet', group: 'all', archived: true }] };
 	const shown = (books: Plans, name: string) => categoriesOf(viewMonth(books, name, name)).map((category) => category.name);

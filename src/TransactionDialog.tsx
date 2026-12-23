@@ -1,8 +1,9 @@
 import { type FormEvent, useRef, useState } from 'react';
-import { LineOptions, linesFor } from './LineOptions.tsx';
+import { ItemDialog } from './ItemDialog.tsx';
+import { LineOptions, NEW_CATEGORY, linesFor } from './LineOptions.tsx';
 import { Sheet } from './Sheet.tsx';
-import { applyEdit, editTime, findTransaction, newId } from './edits.ts';
-import { type Books, type Transaction, monthOfDay } from './files.ts';
+import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
+import { type Books, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { likelyIncome, suggestPayees } from './payees.ts';
@@ -17,6 +18,8 @@ interface Props {
 	open: string | null;
 	/** The name to put on a new transaction. */
 	device: string;
+	/** Makes a new category, which happens before the transaction is saved. */
+	onEdit: (edit: Edit) => void;
 	onSave: (id: string, transaction: Transaction) => void;
 	onDelete: (id: string, transaction: Transaction) => void;
 	onClose: () => void;
@@ -24,14 +27,16 @@ interface Props {
 
 const MOST_CHIPS = 5;
 
-export function TransactionDialog({ books, id, open, device, onSave, onDelete, onClose }: Props) {
+export function TransactionDialog({ books, id, open, device, onEdit, onSave, onDelete, onClose }: Props) {
 	const money = moneyIn(books.budget.currency);
 	const existing = id === null ? undefined : findTransaction(books, id);
+	const isLine = (line: string) => [...books.budget.income, ...books.budget.categories].some((each) => each.id === line);
 	const [type, setType] = useState<Transaction['type']>(existing?.type ?? (books.budget.income.some((source) => source.id === open) ? 'received' : 'spent'));
 	const [amount, setAmount] = useState(existing ? money.format(existing.amount) : '');
 	const [payee, setPayee] = useState(existing?.payee ?? '');
 	// Null until someone picks a category. Until then, the payee decides it.
-	const [picked, setPicked] = useState(existing?.line ?? open);
+	const [picked, setPicked] = useState(existing ? (isLine(existing.line) ? existing.line : UNKNOWN) : open);
+	const [isAdding, setIsAdding] = useState(false);
 	const [date, setDate] = useState(existing?.date ?? today());
 	const [note, setNote] = useState(existing?.note ?? '');
 	const [problem, setProblem] = useState<{ field: string; message: string } | null>(null);
@@ -47,7 +52,7 @@ export function TransactionDialog({ books, id, open, device, onSave, onDelete, o
 	const paysIncome = books.budget.income.some((source) => source.id === same?.line);
 	const likely = paysIncome ? likelyIncome(books, payee, typed ?? 0, income) : null;
 	const choices = new Set([...income, ...groups.flatMap(({ categories }) => categories)].map((each) => each.id));
-	const line = [picked, likely, same?.line].find((each) => each && choices.has(each)) ?? '';
+	const line = picked === UNKNOWN ? UNKNOWN : ([picked, likely, same?.line].find((each) => each && choices.has(each)) ?? '');
 
 	function firstGap() {
 		if (!typed) return { field: 'amount', message: text.transaction.needsAmount(money.format(1250)) };
@@ -75,7 +80,7 @@ export function TransactionDialog({ books, id, open, device, onSave, onDelete, o
 
 	const invalid = (field: string) => problem?.field === field;
 
-	return (
+	const sheet = (
 		<Sheet title={existing ? existing.payee : text.transaction.new} typing={!existing} onClose={onClose}>
 			<form ref={form} className="entry" onSubmit={submit} onChange={() => setProblem(null)} noValidate>
 				<label>
@@ -137,11 +142,11 @@ export function TransactionDialog({ books, id, open, device, onSave, onDelete, o
 
 				<label>
 					{text.transaction.category}
-					<select name="line" value={line} aria-invalid={invalid('line')} onChange={(event) => setPicked(event.currentTarget.value)}>
+					<select name="line" value={line} aria-invalid={invalid('line')} onChange={({ currentTarget: { value } }) => (value === NEW_CATEGORY ? setIsAdding(true) : setPicked(value))}>
 						<option value="" disabled>
 							{text.transaction.chooseCategory}
 						</option>
-						<LineOptions income={income} groups={groups} money={money} />
+						<LineOptions income={income} groups={groups} money={money} canAdd={books.budget.groups.length > 0} />
 					</select>
 				</label>
 
@@ -178,5 +183,24 @@ export function TransactionDialog({ books, id, open, device, onSave, onDelete, o
 				{existing && <p className="quiet">{text.transaction.enteredOn(existing.by)}</p>}
 			</form>
 		</Sheet>
+	);
+
+	return (
+		<>
+			{sheet}
+			{isAdding && (
+				<ItemDialog
+					books={books}
+					month={month}
+					item={{ kind: 'category', id: null, group: '' }}
+					onEdit={(edit) => {
+						onEdit(edit);
+						if (edit.kind === 'category') setPicked(edit.id);
+					}}
+					onMove={null}
+					onClose={() => setIsAdding(false)}
+				/>
+			)}
+		</>
 	);
 }

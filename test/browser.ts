@@ -88,7 +88,8 @@ async function buy(page: Page, amount: string, payee: string) {
 	await page.getByRole('button', { name: 'Add transaction' }).click();
 	await page.getByLabel('Amount').fill(amount);
 	await page.getByLabel('Payee', { exact: true }).fill(payee);
-	await page.getByLabel('Category').selectOption({ index: 1 });
+	// After the prompt, New category, and Unknown.
+	await page.getByLabel('Category').selectOption({ index: 3 });
 	await page.getByRole('button', { name: 'Save' }).click();
 }
 
@@ -247,6 +248,50 @@ try {
 	assert.match(await transaction(phone, 0).innerText(), /Birthday cake[\s\S]*\$50\.00$/);
 	console.log('ok: a transaction can be changed, deleted, and brought back');
 
+	const entry = async (amount: string, payee: string) => {
+		await phone.getByRole('button', { name: 'Add transaction' }).click();
+		await phone.getByLabel('Amount').fill(amount);
+		await phone.getByLabel('Payee', { exact: true }).fill(payee);
+	};
+	const category = phone.locator('select[name=line]');
+	await entry('30', 'Little Sprouts');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await phone.getByText('Choose a category, or Unknown.').waitFor();
+	await category.selectOption({ label: '+ New category' });
+	await phone.getByRole('dialog', { name: 'New category' }).getByLabel('Name').fill('Child care');
+	await phone.getByRole('button', { name: 'Add', exact: true }).click();
+	await phone.getByRole('dialog', { name: 'New category' }).waitFor();
+	await phone.getByLabel('Group').selectOption({ label: 'Housing' });
+	await phone.getByRole('button', { name: 'Add', exact: true }).click();
+	await phone.getByRole('dialog', { name: 'New category' }).waitFor({ state: 'detached' });
+	assert.equal(await category.locator('option:checked').innerText(), 'Child care ($0.00 left)');
+	assert.deepEqual([await phone.getByLabel('Amount').inputValue(), await phone.getByLabel('Payee', { exact: true }).inputValue()], ['30', 'Little Sprouts'], 'what was typed is still there');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await phone.getByText('Child care: -$30.00 left').waitFor();
+	console.log('ok: a new category can be made while adding a transaction');
+
+	await entry('12.50', 'Mystery Shop');
+	await category.selectOption({ label: 'Unknown' });
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await phone.getByText('1 transaction needs a category').waitFor();
+	await backToBudget(phone);
+	await leftToBudget(phone, '$0.00');
+	const unknown = phone.locator('a.unknown');
+	assert.match(await unknown.innerText(), /Unknown\s+1 transaction needs a category\s+-\$12\.50/);
+	await phone.getByRole('button', { name: 'Next month' }).click();
+	await unknown.click();
+	assert.equal(await phone.getByRole('button', { name: 'Edit', exact: true }).count(), 0, 'Unknown has nothing to edit, archive, or delete');
+	await transaction(phone, 0).click();
+	assert.equal(await category.locator('option:checked').innerText(), 'Unknown');
+	await category.selectOption({ label: 'Eating out (-$13.00 left)' });
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await phone.getByText('Every transaction has a category.').waitFor();
+	await backToBudget(phone);
+	assert.equal(await unknown.count(), 0);
+	await phone.getByRole('button', { name: 'Previous month' }).click();
+	await phone.getByRole('link', { name: 'Transactions' }).click();
+	console.log('ok: a transaction can wait in Unknown, which shows until it has a category, even a month later');
+
 	const search = phone.getByLabel('Search this month');
 	for (const [text, found] of [['birthday', 1], ['corner', 4], ['1,700', 2], ['1700', 2], ["alex's", 4], ['zzz', 0]] as const) {
 		await search.fill(text);
@@ -297,7 +342,7 @@ try {
 	assert.equal(await phone.evaluate(() => document.activeElement?.getAttribute('name')), 'payee', 'Enter goes on to the payee');
 	await phone.getByLabel('Payee', { exact: true }).fill('northside dental');
 	await phone.getByRole('button', { name: 'Save' }).click();
-	await phone.getByText('Choose a category.').waitFor();
+	await phone.getByText('Choose a category, or Unknown.').waitFor();
 	await phone.getByText('Received', { exact: true }).last().click();
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await phone.getByText('Paycheck 2: $1,720.00 received').waitFor();
@@ -518,7 +563,15 @@ try {
 	await desk.getByRole('button', { name: 'Add 2' }).click();
 	await desk.getByText('Added 2 transactions.').waitFor();
 	await desk.getByRole('heading', { name: 'To review (1)' }).waitFor();
-	await desk.getByLabel('Category: TEA HOUSE').selectOption({ label: 'Leave out' });
+	const tea = desk.getByLabel('Category: TEA HOUSE');
+	await tea.selectOption({ label: '+ New category' });
+	await desk.getByLabel('Name', { exact: true }).fill('Tea');
+	await desk.getByLabel('Group').selectOption({ label: 'Food' });
+	await desk.getByRole('button', { name: 'Add', exact: true }).click();
+	assert.equal(await tea.locator('option:checked').innerText(), 'Tea ($0.00 left)');
+	await tea.selectOption({ label: 'Unknown' });
+	await desk.getByRole('button', { name: 'Add 1' }).waitFor();
+	await tea.selectOption({ label: 'Leave out' });
 	await desk.getByRole('button', { name: 'Save' }).click();
 	await desk.getByRole('link', { name: 'Back to your transactions' }).click();
 	await transaction(desk, 2).waitFor();

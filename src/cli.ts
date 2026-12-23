@@ -29,7 +29,7 @@ function table(title: string, headings: string[], rows: [string, ...string[]][])
 function summary(files: Record<string, string>, month: string): string {
 	const result = readBooks(files);
 	if ('issues' in result) throw new Error(`These files have mistakes:\n${result.issues.map(describeIssue).join('\n')}`);
-	const { started, carriedIn: unplanned, leftToBudget, income, groups } = viewMonth(result.books, month, thisMonth());
+	const { started, carriedIn: unplanned, leftToBudget, income, groups, unknown } = viewMonth(result.books, month, thisMonth());
 	const { format } = moneyIn(result.books.budget.currency, 'en-US');
 	const differs = income.some(({ planned, counted }) => counted !== planned);
 	const parts = [
@@ -55,6 +55,7 @@ function summary(files: Record<string, string>, month: string): string {
 			);
 		}),
 	];
+	if (unknown.count) parts.push(`Unknown: ${format(unknown.left)}. ${count(unknown.count, 'transaction')} through this month ${unknown.count === 1 ? 'needs' : 'need'} a category.`);
 	if (!started) parts.splice(1, 0, "This month hasn't been started, so nothing is planned yet.");
 	const mistakes = checkFiles(files).length;
 	if (mistakes) parts.push(`Warning: these numbers may be wrong. validate finds ${count(mistakes, 'mistake')} in the files.`);

@@ -1,4 +1,4 @@
-import type { Transaction } from './files.ts';
+import { type Transaction, UNKNOWN } from './files.ts';
 import type { IncomeView, MonthView } from './math.ts';
 import type { Money } from './money.ts';
 import { text } from './text.ts';
@@ -14,14 +14,25 @@ export function linesFor({ income, groups }: MonthView, type: Transaction['type'
 	};
 }
 
+/** The value of the choice that makes a category. The app's own ids never have the mark. */
+export const NEW_CATEGORY = ':new-category';
+
+interface OptionsProps extends Lines {
+	money: Money;
+	/** False when the budget has no group to put a new category in. */
+	canAdd: boolean;
+}
+
 /** The choices for a category field, with what each one has left or expects. */
-export function LineOptions({ income, groups, money }: Lines & { money: Money }) {
+export function LineOptions({ income, groups, money, canAdd }: OptionsProps) {
 	const nameOf = ({ name, planned, received }: IncomeView) => {
 		if (received) return text.transaction.incomeReceived(name, money.format(received));
 		return planned ? text.transaction.incomeExpected(name, money.format(planned)) : name;
 	};
 	return (
 		<>
+			{canAdd && <option value={NEW_CATEGORY}>{text.transaction.plusCategory}</option>}
+			<option value={UNKNOWN}>{text.unknown}</option>
 			{income.length > 0 && (
 				<optgroup label={text.income}>
 					{income.map((each) => (

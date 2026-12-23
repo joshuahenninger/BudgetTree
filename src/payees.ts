@@ -1,10 +1,10 @@
-import type { Amount, Books, Day, Transaction } from './files.ts';
+import { type Amount, type Books, type Day, type Transaction, UNKNOWN } from './files.ts';
 import type { IncomeView } from './math.ts';
 
 export interface Payee {
 	name: string;
-	/** The income source or category it was last used with. */
-	line: string;
+	/** The income source or category it was last used with, or null when it never had one. */
+	line: string | null;
 }
 
 const RECENT_DAYS = 90;
@@ -18,15 +18,19 @@ function daysBefore(day: Day, count: number): Day {
 /** Every payee used with this type, the most used in the last 90 days first, and then the last used. */
 function rankPayees({ months }: Books, type: Transaction['type'], today: Day): Payee[] {
 	const since = daysBefore(today, RECENT_DAYS);
-	const found = new Map<string, Payee & { uses: number; last: string }>();
+	const found = new Map<string, Payee & { uses: number; last: string; lastSorted: string }>();
 	for (const { transactions } of Object.values(months)) {
 		for (const each of Object.values(transactions)) {
 			if (each.type !== type) continue;
 			const key = each.payee.toLowerCase();
-			const before = found.get(key);
+			const before = found.get(key) ?? { name: each.payee, line: null, uses: 0, last: '', lastSorted: '' };
 			const last = `${each.date} ${each.edited}`;
-			const latest = before && before.last > last ? before : { name: each.payee, line: each.line, last };
-			found.set(key, { ...latest, uses: (before?.uses ?? 0) + (each.date >= since ? 1 : 0) });
+			found.set(key, {
+				...before,
+				...(last >= before.last ? { name: each.payee, last } : {}),
+				...(each.line !== UNKNOWN && last >= before.lastSorted ? { line: each.line, lastSorted: last } : {}),
+				uses: before.uses + (each.date >= since ? 1 : 0),
+			});
 		}
 	}
 	return [...found.values()].sort((a, b) => b.uses - a.uses || b.last.localeCompare(a.last));

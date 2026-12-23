@@ -86,6 +86,7 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 - `movedBack` is optional and goes by category id, such as `"movedBack": { "h4j6y1es": 36000 }`. It is how much of what a category carried in goes back to **Left to budget** that month. Never move back more than the category carried in.
 - `type` is `"spent"` or `"received"`. `amount` is always more than zero.
 - `line` is the income or category id. Money spent belongs to a category. Money received belongs to an income source, or to a category when it is a refund.
+- `"line": "unknown"` is for a transaction that has no category yet. The app calls it **Unknown** and shows what is in it until someone picks a category. Use it when you can't tell the category and the person doesn't say. It is built in, so never add it to `budget.json` or plan money for it.
 - `note` is optional. Leave it out when there is none.
 - `by` says who entered it. Use your own name, such as `"Claude"`. Keep the old `by` when you change a transaction.
 - `edited` is the time of the change in UTC. Set it to now each time you add or change a transaction. The app uses it to pick the later of two changes.

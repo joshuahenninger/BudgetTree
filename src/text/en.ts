@@ -24,6 +24,10 @@ export const en = {
 	spent: 'Spent',
 	left: 'Left',
 
+	/** The category of every transaction that has none yet. */
+	unknown: 'Unknown',
+	needCategory: (count: number) => (count === 1 ? '1 transaction needs a category' : `${count} transactions need a category`),
+
 	opening: {
 		opening: 'Opening your budget…',
 		failed: "Your budget didn't open",
@@ -119,6 +123,7 @@ export const en = {
 		name: 'Name',
 		incomeHelp: 'Add one for each paycheck you expect. It counts as planned until you enter what came in.',
 		group: 'Group',
+		chooseGroup: 'Choose a group',
 		savedBefore: (month: string) => `Already saved before ${month}`,
 		moveBack: (month: string) => `Move back to your budget in ${month}`,
 		moveBackHelp: (most: string) => `Up to ${most}. It adds to Left to budget, so you can give it another job.`,
@@ -137,6 +142,7 @@ export const en = {
 		usedPayees: 'Payees you have used',
 		category: 'Category',
 		chooseCategory: 'Choose a category',
+		plusCategory: '+ New category',
 		categoryLeft: (name: string, amount: string) => `${name} (${amount} left)`,
 		incomeExpected: (name: string, amount: string) => `${name} (expecting ${amount})`,
 		incomeReceived: (name: string, amount: string) => `${name} (${amount} received)`,
@@ -145,20 +151,22 @@ export const en = {
 		needsAmount: (example: string) => `Enter an amount, such as ${example}`,
 		needsPayee: 'Enter who you paid.',
 		needsPayer: 'Enter who paid you.',
-		needsCategory: 'Choose a category.',
+		needsCategory: 'Choose a category, or Unknown.',
 		needsDate: 'Choose a date.',
 		enteredOn: (device: string) => `Entered on ${device}.`,
 	},
 
 	list: {
-		noCategory: 'No category',
 		left: (amount: string) => `${amount} left`,
 		received: (amount: string) => `${amount} received`,
 		edit: 'Edit',
 		import: 'Import',
 		searchLabel: 'Search this month',
 		search: (month: string) => `Search ${month}`,
+		searchThese: 'Search these transactions',
 		noMatch: (month: string) => `Nothing in ${month} matches.`,
+		noneMatch: 'None of these match.',
+		allSorted: 'Every transaction has a category.',
 		empty: (month: string) => `No transactions in ${month} yet.`,
 		emptyFor: (name: string, month: string) => `No ${name} transactions in ${month} yet.`,
 	},

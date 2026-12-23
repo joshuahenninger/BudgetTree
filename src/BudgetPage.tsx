@@ -8,7 +8,7 @@ import { Rich } from './Rich.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
 import { type Edit, applyEdit, editTime, hasAmounts } from './edits.ts';
-import { type Books, type Month, type Transaction, monthOfDay } from './files.ts';
+import { type Books, type Month, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, planSource, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
@@ -45,7 +45,8 @@ function advice({ leftToBudget, income }: MonthView): string {
 function standing(books: Books, { date, line }: Transaction, shown: Month): string {
 	const month = monthOfDay(date);
 	const money = moneyIn(books.budget.currency);
-	const { income, groups } = viewMonth(books, month, thisMonth());
+	const { income, groups, unknown } = viewMonth(books, month, thisMonth());
+	if (line === UNKNOWN) return text.needCategory(unknown.count);
 	const source = income.find(({ id }) => id === line);
 	const category = groups.flatMap(({ categories }) => categories).find(({ id }) => id === line);
 	const { received, left, saved, inMonth } = text.notices;
@@ -69,8 +70,9 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	];
 	/** The category or income source whose transactions are open. */
 	const open = lines.find(({ id }) => id === address?.line) ?? null;
+	const openId = address?.line === UNKNOWN ? UNKNOWN : open?.id;
 	// An address for a line that is gone shows the budget.
-	const list = open !== null || (address !== null && address.line === undefined);
+	const list = openId !== undefined || (address !== null && address.line === undefined);
 
 	useEffect(() => {
 		if (!notice) return;
@@ -180,8 +182,18 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				</p>
 			)}
 
+			{!list && view.unknown.count > 0 && (
+				<a className="unknown" href={transactionsHash(UNKNOWN)} onClick={() => setMoving(null)}>
+					<span>
+						{text.unknown}
+						<small>{text.needCategory(view.unknown.count)}</small>
+					</span>
+					<strong className={view.unknown.left < 0 ? 'over' : undefined}>{money.format(view.unknown.left)}</strong>
+				</a>
+			)}
+
 			{list ? (
-				<TransactionsView key={`transactions of ${open?.id}`} books={books} view={view} line={open?.id} onOpen={(id) => setDialog({ kind: 'transaction', id })} onEditLine={() => open && setDialog({ kind: 'item', item: open })} />
+				<TransactionsView key={`transactions of ${openId}`} books={books} view={view} line={openId} onOpen={(id) => setDialog({ kind: 'transaction', id })} onEditLine={() => open && setDialog({ kind: 'item', item: open })} />
 			) : waitingToStart ? (
 				<section className="start">
 					<p>{text.budget.notStarted(monthName(month), monthName(source))}</p>
@@ -237,13 +249,13 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					<MoveBar view={view} item={selected} onEdit={edit} onDone={() => setMoving(null)} />
 				) : (
 					<nav aria-label={text.budget.views}>
-						<a href="#" aria-current={open ? 'true' : list ? undefined : 'page'}>
+						<a href="#" aria-current={openId ? 'true' : list ? undefined : 'page'}>
 							{text.budget.budget}
 						</a>
 						<button type="button" className="primary" aria-label={text.budget.addTransaction} onClick={() => setDialog({ kind: 'transaction', id: null })}>
 							{text.budget.plusAdd}
 						</button>
-						<a href={transactionsHash()} aria-current={list && !open ? 'page' : undefined}>
+						<a href={transactionsHash()} aria-current={list && !openId ? 'page' : undefined}>
 							{text.budget.transactions}
 						</a>
 					</nav>
@@ -270,7 +282,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				/>
 			)}
 			{dialog?.kind === 'transaction' && (
-				<TransactionDialog key={dialog.id} books={books} id={dialog.id} open={open?.id ?? null} device={connection?.device ?? text.budget.thisDevice} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
+				<TransactionDialog key={dialog.id} books={books} id={dialog.id} open={openId ?? null} device={connection?.device ?? text.budget.thisDevice} onEdit={edit} onSave={saveTransaction} onDelete={deleteTransaction} onClose={close} />
 			)}
 		</main>
 	);

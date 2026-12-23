@@ -35,6 +35,12 @@ describe('payee suggestions', () => {
 		expect(suggestPayees(books, 'spent', 'corner', TODAY)).toEqual([{ name: 'corner market', line: 'eating-out' }]);
 	});
 
+	test('remember the last real category, not Unknown', () => {
+		const books = withPayee(withPayee(sample, 'new', '2026-12-20', 'Corner Market', 'unknown'), 'other', '2026-12-20', 'Tea House', 'unknown');
+		expect(suggestPayees(books, 'spent', 'corner', TODAY)).toEqual([{ name: 'Corner Market', line: 'groceries' }]);
+		expect(suggestPayees(books, 'spent', 'tea', TODAY)).toEqual([{ name: 'Tea House', line: null }]);
+	});
+
 	test('for money received, offer stores only once something is typed', () => {
 		expect(names(sample, 'received', '')).toEqual(['Northside Dental', 'Corner Market']);
 		expect(suggestPayees(sample, 'received', 'toy', TODAY)).toEqual([{ name: 'Toy Shop', line: 'christmas' }]);

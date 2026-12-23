@@ -33,12 +33,18 @@ describe('mistakes', () => {
 		['money moved back from income', ({ december }) => (december.movedBack = { 'paycheck-1': 100 }), 'months/2026-12.json at movedBack.paycheck-1: No category has the id "paycheck-1"'],
 		['spending from income', ({ december }) => (december.transactions['2026-12-2'].line = 'paycheck-1'), 'months/2026-12.json at transactions.2026-12-2.line: Money spent belongs to a category, and "paycheck-1" is an income source'],
 		['one transaction in two months', ({ december }) => (december.transactions['2026-11-1'] = december.transactions['2026-12-1']), 'months/2026-12.json at transactions.2026-11-1: This transaction is in months/2026-11.json too'],
+		['a category that takes the id of Unknown', ({ budget }) => budget.categories.push({ ...budget.categories[0], id: 'unknown' }), 'budget.json: The id "unknown" is only for transactions that have no category yet, so nothing in this file can use it'],
 		['two categories with one id', ({ budget }) => budget.categories.push({ ...budget.categories[0], name: 'Offering' }), 'budget.json: More than one income source or category has the id "tithe"'],
 		['a category in a missing group', ({ budget }) => (budget.categories[0].group = 'gone'), 'budget.json at categories.0.group: Tithe is in the group "gone", which doesn\'t exist'],
 		['an unknown field', ({ december }) => (december.transactions['2026-12-1'].notes = 'bonus'), 'months/2026-12.json at transactions.2026-12-1.notes: BudgetTree doesn\'t have a field called "notes"'],
 		['a missing field', ({ december }) => delete december.transactions['2026-12-1'].payee, 'months/2026-12.json at transactions.2026-12-1.payee: The field "payee" is missing'],
 	])('%s', (_, change, message) => {
 		expect(mistakesAfter(change)).toEqual([message]);
+	});
+
+	test('a transaction in Unknown is not one, but a plan for Unknown is', () => {
+		expect(mistakesAfter(({ december }) => (december.transactions['2026-12-2'].line = 'unknown'))).toEqual([]);
+		expect(mistakesAfter(({ december }) => (december.planned.unknown = 100))).toEqual(['months/2026-12.json at planned.unknown: No income source or category has the id "unknown"']);
 	});
 
 	test('a bank row that is recorded twice, or is in a file with the wrong name', () => {

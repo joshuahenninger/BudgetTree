@@ -109,6 +109,12 @@ export function inCurrency({ version, currency: _, ...rest }: Budget, currency: 
 
 export const monthOfDay = (day: Day): Month => day.slice(0, 7);
 
+/**
+ * The `line` of a transaction that has no category yet. Every budget has it, and no file lists it,
+ * so it can't be renamed, archived, or deleted.
+ */
+export const UNKNOWN = 'unknown';
+
 /** What a row says, for finding it in any account. Two accounts can have rows that say the same. */
 export const bankLineKey = ({ date, amount, text, copy = 1 }: Omit<BankRow, 'account'>): string => JSON.stringify([date, amount, text, copy]);
 /** The same for two copies of one bank row, and different for any other two rows. */

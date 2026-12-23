@@ -27,6 +27,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 - **Everything carries over.** Money left in a category stays there, and so does overspending. If you overspend by $13.00, next month has $13.00 less until you plan extra to cover it. There is nothing to turn on, and nothing you have to do when a month ends.
 - **Moving money back** is optional. To use what a category carried in for something else, move some or all of it back to your budget. That raises **Left to budget** this month, and you give the money another job.
 - **Money you saved before you started** goes on the category as an opening amount.
+- **Unknown** is a built-in category for transactions that don't have one yet. What's in it counts as spent, so the totals stay right, but no money can be planned for it.
 - **Starting a month** copies the planned amounts from the month before. You then adjust them.
 - **Each income line is one paycheck you expect.** You plan every paycheck up front, such as Paycheck 1 and Paycheck 2. Each counts as planned until you enter what came in, and then the real amount counts right away. The app shows the difference under it, such as `$20.00 extra` or `$50.00 short`.
 - **Income that never came** stops counting when the month ends.
@@ -67,6 +68,8 @@ This is the home screen. It shows one month.
 
 Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see what it has left and its transactions, where **+ Add** starts a new one in that category. **Edit** there renames the category, moves it, archives it, enters an amount you had already saved, or moves money back to the budget. Income sources work the same way. Tap a group name to rename it or move it.
 
+**Unknown** shows above the income while any transaction needs a category, with how many there are and their total. Tap it to see them, including the ones from earlier months, and give each one a category. It goes away when none are left. It can't be renamed, archived, or deleted. A transaction whose category was deleted on another device lands here too.
+
 **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category, income source, or group moves. The order is the same in every month.
 
 ### Add a transaction
@@ -77,6 +80,8 @@ This is the screen that has to be excellent. It opens as a sheet from the bottom
 2. Enter the payee. The app suggests payees you have used before.
 3. Choose the category. The app fills in the one you last used for that payee, or the one whose transactions you have open.
 4. Save. The date is today unless you change it.
+
+The category list starts with two choices that are always there. **+ New category** asks for a name and a group, and then goes back to the transaction with that category chosen. **Unknown** is for when you don't know yet. The app never suggests Unknown, even for a payee that is in it.
 
 A switch changes **Spent** to **Received**, for income and refunds. For a payee that has paid you before, the app picks the income line that hasn't come in yet and expects about that much. The list shows what each one expects.
 
@@ -112,6 +117,7 @@ Rows in one file that look the same are separate purchases. The app numbers them
 For a new row, the app fills in the name and category from the last time that shop was imported, or from a payee whose name is in the bank's text. Store numbers, dates, and order numbers don't count as part of the shop. A paycheck goes to the next income line that waits for one. When you name a shop or choose its category, the other new rows from that shop follow. Checks never do, because the bank doesn't say who they paid.
 
 - A debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the date they posted.
+- The category list has **+ New category** and **Unknown** here too.
 - A row that you don't decide isn't saved, so the next import asks about it again.
 - **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.
 - A file that has one row the app can't read is refused, and the app names the row.
@@ -205,7 +211,7 @@ interface Transaction {
 	type: 'spent' | 'received';
 	date: Day;
 	amount: Amount; // always positive
-	line: string; // the income or category id
+	line: string; // the income or category id, or "unknown"
 	payee: string;
 	note?: string;
 	by: string; // the device that entered it

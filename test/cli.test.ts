@@ -65,6 +65,15 @@ Christmas       $900.00     $300.00  $100.00  $640.00   $60.00
 Car repairs     $450.00              $150.00    $0.00  $600.00`);
 });
 
+test('summary counts what still needs a category', () => {
+	const file = join(folder, 'months/2026-12.json');
+	const december = JSON.parse(readFileSync(file, 'utf8'));
+	december.transactions['2026-12-9'].line = 'unknown';
+	writeFileSync(file, JSON.stringify(december));
+	expect(run('summary', '2026-12').said).toMatch(/\n\nUnknown: -\$94\.00\. 1 transaction through this month needs a category\.$/);
+	expect(run('validate').code).toBe(0);
+});
+
 test('summary says when a month has not started, and still shows what carries over', () => {
 	const { said } = run('summary', '2027-01');
 	expect(said).toMatch(/^January 2027\nLeft to budget: \$0\.00\n\nThis month hasn't been started/);

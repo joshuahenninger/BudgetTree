@@ -167,6 +167,15 @@ describe('names and categories', () => {
 		expect(shown(review(moved, ['20', 'BLUE DOOR', '-12.00']).rows)).toEqual([['new', 'Blue Door', 'christmas']]);
 	});
 
+	test('are asked for again after Unknown, unless the shop had a category before', () => {
+		const unknown = (rows: ReviewRow[]) => rows.map((row) => ({ ...row, choice: add('unknown') }));
+		const books = importLines(sample, [['18', 'BLUE DOOR 1', '-31.00']], unknown);
+		expect(findTransaction(books, books.bank[0]!.transaction!)).toMatchObject({ payee: 'Blue Door', line: 'unknown' });
+		expect(shown(review(books, ['20', 'BLUE DOOR 2', '-12.00']).rows)).toEqual([['new', 'Blue Door', null]]);
+		const sorted = importLines(importLines(sample, [['18', 'BLUE DOOR 1', '-31.00']]), [['19', 'BLUE DOOR 2', '-5.00']], unknown);
+		expect(shown(review(sorted, ['20', 'BLUE DOOR 3', '-12.00']).rows)).toEqual([['new', 'Blue Door', 'eating-out']]);
+	});
+
 	test('are asked for when the category was archived', () => {
 		const books = applyEdit(sample, { kind: 'category', id: 'groceries', change: { archived: true } });
 		expect(shown(review(books, ['20', 'CORNER MARKET', '-62.85']).rows)).toEqual([['new', 'Corner Market', null]]);

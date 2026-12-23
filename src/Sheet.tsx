@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 interface Props {
 	title: string;
@@ -12,6 +12,7 @@ interface Props {
 export function Sheet({ title, typing, onClose, children }: Props) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
+	const titleId = useId();
 
 	useEffect(() => {
 		const element = dialog.current;
@@ -49,8 +50,8 @@ export function Sheet({ title, typing, onClose, children }: Props) {
 	}, []);
 
 	return (
-		<dialog ref={dialog} aria-labelledby="sheet-title" onClose={onClose}>
-			<h2 id="sheet-title" ref={heading} tabIndex={-1}>
+		<dialog ref={dialog} aria-labelledby={titleId} onClose={onClose}>
+			<h2 id={titleId} ref={heading} tabIndex={-1}>
 				{title}
 			</h2>
 			{children}

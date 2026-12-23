@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from 'react';
-import { LineOptions, linesFor } from './LineOptions.tsx';
+import { ItemDialog } from './ItemDialog.tsx';
+import { LineOptions, NEW_CATEGORY, linesFor } from './LineOptions.tsx';
 import { Rich } from './Rich.tsx';
 import { type BankFile, type FileProblem, readChase } from './chase.ts';
 import { applyEdit, newId } from './edits.ts';
@@ -40,16 +41,20 @@ interface RowProps {
 	money: Money;
 	/** How many rows in the file look the same as this one, itself included. */
 	alike: number;
+	canAdd: boolean;
 	onChange: (change: Change) => void;
+	/** Makes a new category for the row. */
+	onAdd: () => void;
 }
 
-function Row({ view, money, row: { row, type, payee, date, section, choice, entered }, alike, onChange }: RowProps) {
+function Row({ view, money, row: { row, type, payee, date, section, choice, entered }, alike, canAdd, onChange, onAdd }: RowProps) {
 	const amount = money.format(Math.abs(row.amount));
 	const adding = choice === null || choice.kind === 'add';
 	const label = (field: string) => `${field}: ${row.text}`;
 	const before = entered && `${entered.transaction.payee} ${money.format(entered.transaction.amount)}`;
 
 	function choose({ currentTarget: { value } }: ChangeEvent<HTMLSelectElement>) {
+		if (value === NEW_CATEGORY) return onAdd();
 		const next: Choice = value === LEAVE_OUT ? { kind: 'leave-out' } : value === SAME && entered ? { kind: 'same', id: entered.id } : { kind: 'add', line: value };
 		onChange({ choice: next });
 	}
@@ -80,7 +85,7 @@ function Row({ view, money, row: { row, type, payee, date, section, choice, ente
 				</option>
 				{before && <option value={SAME}>{words.same(before)}</option>}
 				<option value={LEAVE_OUT}>{words.leaveOut}</option>
-				<LineOptions {...linesFor(view, type)} money={money} />
+				<LineOptions {...linesFor(view, type)} money={money} canAdd={canAdd} />
 			</select>
 		</li>
 	);
@@ -129,6 +134,8 @@ export function ImportPage({ connection, keeper }: Props) {
 	const [account, setAccount] = useState<string | null>(null);
 	const [newName, setNewName] = useState('');
 	const [review, setReview] = useState<Review | null>(null);
+	/** The row that is waiting for its new category. */
+	const [adding, setAdding] = useState<ReviewRow | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [done, setDone] = useState<string | null>(null);
 	const accounts = accountsIn(books);
@@ -223,7 +230,7 @@ export function ImportPage({ connection, keeper }: Props) {
 		if (isNew) keeper.edit({ kind: 'account', id: account, name: newName.trim() });
 		keeper.edit(importEdit(books, review.rows, connection?.device ?? text.budget.thisDevice));
 		const left = review.rows.filter(isUndecided);
-		setDone(adding ? words.added(adding) : text.notices.saved);
+		setDone(added ? words.added(added) : text.notices.saved);
 		if (left.length) setReview({ ...review, rows: left });
 		else close();
 		scrollTo(0, 0);
@@ -240,13 +247,13 @@ export function ImportPage({ connection, keeper }: Props) {
 	const listOf = (shown: ReviewRow[]) => (
 		<ul className="review">
 			{shown.map((row) => (
-				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} onChange={(changed) => change(row.key, changed)} />
+				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} canAdd={books.budget.groups.length > 0} onChange={(changed) => change(row.key, changed)} onAdd={() => setAdding(row)} />
 			))}
 		</ul>
 	);
 	const [fresh, entered, leftOut] = [list('new'), list('entered'), list('left-out')];
 	const ready = rows.filter(isReady);
-	const adding = ready.filter(({ choice }) => choice?.kind === 'add').length;
+	const added = ready.filter(({ choice }) => choice?.kind === 'add').length;
 	const undecided = rows.filter(isUndecided).length;
 	const isIdle = ready.length + undecided === 0;
 	const counts = [review?.already && words.already(review.already), content.pending && words.pending(content.pending), review?.early && words.early(review.early)].filter(Boolean);
@@ -317,10 +324,23 @@ export function ImportPage({ connection, keeper }: Props) {
 							{text.cancel}
 						</button>
 						<button type="button" className="primary" disabled={!ready.length || needsName} onClick={save}>
-							{adding ? words.add(adding) : text.save}
+							{added ? words.add(added) : text.save}
 						</button>
 					</div>
 				</div>
+			)}
+			{adding && (
+				<ItemDialog
+					books={books}
+					month={monthOfDay(adding.date)}
+					item={{ kind: 'category', id: null, group: '' }}
+					onEdit={(edit) => {
+						keeper.edit(edit);
+						if (edit.kind === 'category') change(adding.key, { choice: { kind: 'add', line: edit.id } });
+					}}
+					onMove={null}
+					onClose={() => setAdding(null)}
+				/>
 			)}
 		</main>
 	);

@@ -8,7 +8,7 @@ import { moneyIn } from './money.ts';
 import { text } from './text.ts';
 import { monthName, thisMonth } from './words.ts';
 
-/** What the dialog is for. A null id adds a new one. */
+/** What the dialog is for. A null id adds a new one. With an empty group, a new category asks only for its name and group. */
 export type Item = { kind: 'income'; id: string | null } | { kind: 'group'; id: string | null } | { kind: 'category'; id: string | null; group: string };
 
 interface Props {
@@ -30,6 +30,7 @@ export function ItemDialog({ books, month, item, onEdit, onMove, onClose }: Prop
 	const existing = category ?? (item.kind === 'income' ? income : item.kind === 'group' ? groups : []).find(({ id }) => id === item.id);
 	const archived = existing !== undefined && 'archived' in existing && existing.archived === true;
 
+	const isQuick = item.kind === 'category' && !item.group;
 	const [name, setName] = useState(existing?.name ?? '');
 	const [group, setGroup] = useState(category?.group ?? (item.kind === 'category' ? item.group : ''));
 	const openingBefore = category?.carryover?.opening ?? 0;
@@ -96,7 +97,12 @@ export function ItemDialog({ books, month, item, onEdit, onMove, onClose }: Prop
 					<>
 						<label>
 							{text.item.group}
-							<select name="group" value={group} onChange={(event) => setGroup(event.currentTarget.value)}>
+							<select name="group" value={group} required onChange={(event) => setGroup(event.currentTarget.value)}>
+								{!group && (
+									<option value="" disabled>
+										{text.item.chooseGroup}
+									</option>
+								)}
 								{groups.map(({ id, name: groupName }) => (
 									<option key={id} value={id}>
 										{groupName}
@@ -104,18 +110,20 @@ export function ItemDialog({ books, month, item, onEdit, onMove, onClose }: Prop
 								))}
 							</select>
 						</label>
-						<label>
-							{text.item.savedBefore(monthName(openingFrom))}
-							<input
-								name="opening"
-								value={opening}
-								aria-invalid={openingAmount === null}
-								inputMode="decimal"
-								autoComplete="off"
-								onFocus={(event) => event.currentTarget.select()}
-								onChange={(event) => setOpening(event.currentTarget.value)}
-							/>
-						</label>
+						{!isQuick && (
+							<label>
+								{text.item.savedBefore(monthName(openingFrom))}
+								<input
+									name="opening"
+									value={opening}
+									aria-invalid={openingAmount === null}
+									inputMode="decimal"
+									autoComplete="off"
+									onFocus={(event) => event.currentTarget.select()}
+									onChange={(event) => setOpening(event.currentTarget.value)}
+								/>
+							</label>
+						)}
 						{canMoveBack && (
 							<label>
 								{text.item.moveBack(monthName(month))}

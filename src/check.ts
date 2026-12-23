@@ -1,4 +1,4 @@
-import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks } from './files.ts';
+import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, UNKNOWN, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks } from './files.ts';
 
 function repeated(ids: string[]): Set<string> {
 	const seen = new Set<string>();
@@ -14,6 +14,7 @@ function checkBooks({ budget, months, bank, accounts }: Books): Issue[] {
 
 	for (const id of repeated([...budget.income, ...budget.categories].map((line) => line.id)))
 		issues.push({ file: BUDGET_FILE, at: null, message: `More than one income source or category has the id "${id}"` });
+	if (income.has(UNKNOWN) || categories.has(UNKNOWN)) issues.push({ file: BUDGET_FILE, at: null, message: `The id "${UNKNOWN}" is only for transactions that have no category yet, so nothing in this file can use it` });
 	for (const id of repeated(budget.groups.map((group) => group.id))) issues.push({ file: BUDGET_FILE, at: null, message: `More than one group has the id "${id}"` });
 	budget.categories.forEach(({ name, group }, index) => {
 		if (!groups.has(group)) issues.push({ file: BUDGET_FILE, at: `categories.${index}.group`, message: `${name} is in the group "${group}", which doesn't exist` });
@@ -31,7 +32,7 @@ function checkBooks({ budget, months, bank, accounts }: Books): Issue[] {
 		}
 		for (const [id, { type, date, line }] of Object.entries(transactions)) {
 			const at = `transactions.${id}`;
-			if (!income.has(line) && !categories.has(line)) issues.push({ file, at: `${at}.line`, message: `No income source or category has the id "${line}"` });
+			if (line !== UNKNOWN && !income.has(line) && !categories.has(line)) issues.push({ file, at: `${at}.line`, message: `No income source or category has the id "${line}"` });
 			if (type === 'spent' && income.has(line)) issues.push({ file, at: `${at}.line`, message: `Money spent belongs to a category, and "${line}" is an income source` });
 			if (!date.startsWith(`${month}-`)) issues.push({ file, at: `${at}.date`, message: `${date} belongs in another month's file` });
 			const first = firstMonthWith.get(id);
