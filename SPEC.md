@@ -92,7 +92,7 @@ A switch changes **Spent** to **Received**, for income and refunds. For a payee 
 
 ### Transactions
 
-This is the month's list, newest first, with a search box that finds a payee, note, category, device, or amount. Each one shows the device that entered it. Tap one to edit or delete it. Deleting offers **Undo**.
+This is the month's list, newest first, with a search box that finds a payee, note, category, device, or amount. Each one shows the device that entered it. Tap one to edit or delete it. Deleting offers **Undo**. One that a bank file added or matched also shows its account when you open it. Every part of a split Amazon charge shows the account that was charged.
 
 **Import** beside the search box opens the import screen.
 

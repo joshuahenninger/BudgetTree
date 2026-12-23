@@ -172,6 +172,19 @@ export function accountsIn({ accounts, bank }: Books): Account[] {
 	return [...accounts, ...unnamed.map((id) => ({ id, name: id }))];
 }
 
+/** The account that a transaction was imported from or matched in. Null when no bank file has it. */
+export function accountOf(books: Books, id: string): Account | null {
+	const accountsWith = (ids: Set<string | undefined>) => new Set(books.bank.filter(({ transaction }) => transaction !== undefined && ids.has(transaction)).map(({ account }) => account));
+	let found = accountsWith(new Set([id]));
+	if (!found.size) {
+		// The bank's row points to only one part of a charge that was split, and all of them are from one order.
+		const orders = new Set(books.orders.filter(({ transaction }) => transaction === id).map(({ order }) => order));
+		found = accountsWith(new Set(books.orders.filter(({ order }) => orders.has(order)).map(({ transaction }) => transaction)));
+	}
+	const [only] = found;
+	return found.size === 1 ? (accountsIn(books).find((account) => account.id === only) ?? null) : null;
+}
+
 /**
  * The account that already has the most rows from this file, or null when none has any. Files for
  * the same account often overlap, so this is most likely the account the file is from.

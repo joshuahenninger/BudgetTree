@@ -996,6 +996,21 @@ label.side {
 	align-items: center;
 }
 
+.account {
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+.account strong {
+	min-width: 0;
+	font-size: 1rem;
+	font-weight: 400;
+	overflow-wrap: anywhere;
+}
+
 .picker {
 	display: flex;
 	align-items: center;

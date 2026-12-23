@@ -810,6 +810,15 @@ try {
 	await sortedParts.nth(1).waitFor();
 	const parts = (await sortedParts.allInnerTexts()).join(' ');
 	for (const each of ['$30.00', 'Castle Set', '$12.50', 'Dish Soap']) assert.ok(parts.includes(each), each);
+	for (const index of [0, 1]) {
+		await sortedParts.nth(index).getByRole('button').click();
+		assert.equal(await shownIn(couch.locator('.account')), 'Account Card', 'each part shows the account that was charged');
+		await couch.keyboard.press('Escape');
+	}
+	await couch.locator('.transactions li').filter({ hasText: /zelle from kent/ }).getByRole('button').click();
+	await couch.getByLabel('Amount').waitFor();
+	assert.equal(await couch.locator('.account').count(), 0, 'one that was typed in has no account');
+	await couch.keyboard.press('Escape');
 	const savedOrders = () => Object.entries(bank.files).find(([path]) => path.startsWith('orders/'))?.[1] ?? '';
 	await waitUntil(() => (savedOrders().match(/"transaction"/g) ?? []).length === 2);
 	assert.doesNotMatch(savedOrders(), /Main St|birthday/, 'addresses and gift messages are never kept');

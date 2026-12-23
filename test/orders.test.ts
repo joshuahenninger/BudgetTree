@@ -5,7 +5,7 @@ import { type Edit, applyEdit, describeEdits, findTransaction } from '../src/edi
 import { type Books, type OrderItem, type Transaction, changedFiles, describeIssue, readBooks } from '../src/files.ts';
 import { moneyIn } from '../src/money.ts';
 import { chargesToSort, itemizeEdit, newItems, readOrderFile, shortName } from '../src/orders.ts';
-import { importEdit, reviewFile } from '../src/review.ts';
+import { accountOf, importEdit, reviewFile } from '../src/review.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const TODAY = '2026-12-22';
@@ -47,6 +47,17 @@ const fromAmazon = (books: Books) =>
 const AMAZON: Line = ['11', 'AMAZON MKTPL*1A2B3C4D5', '-42.50'];
 const LEGO = { name: 'Lego Castle', total: '30.00' };
 const SOAP = { name: 'Dish Soap', total: '12.50' };
+
+test('every part of a split charge is from the account that was charged', () => {
+	const imported = applyEdit(importCard(importOrders(sample, LEGO, SOAP), AMAZON), { kind: 'account', id: 'card', name: 'Visa' });
+	const [charge] = chargesToSort(imported);
+	const [lego, soap] = sample.budget.categories;
+	const split = applyEdit(imported, itemizeEdit(charge!, [lego!.id, soap!.id], 'Laptop'));
+	const parts = Object.values(split.months).flatMap(({ transactions }) => Object.entries(transactions)).filter(([, { payee }]) => payee.startsWith('Amazon'));
+	expect(parts.map(([id, { amount }]) => [amount, accountOf(split, id)?.name])).toEqual([[3000, 'Visa'], [1250, 'Visa']]);
+	const [typedIn] = Object.keys(sample.months['2026-12']!.transactions);
+	expect(accountOf(split, typedIn!)).toBeNull();
+});
 
 describe("Amazon's file", () => {
 	test('gives the name, total, ship date, and order number of each item, and nothing else', () => {
