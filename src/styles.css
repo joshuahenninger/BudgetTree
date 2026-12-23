@@ -37,7 +37,7 @@ ol {
 .page {
 	max-width: 40rem;
 	margin: 0 auto;
-	padding: max(1.25rem, env(safe-area-inset-top)) 1rem 6rem;
+	padding: 1.25rem 1rem 6rem;
 }
 
 .center {
