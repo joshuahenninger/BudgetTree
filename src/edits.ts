@@ -2,7 +2,7 @@
 // be applied again on top of a newer copy of the budget.
 import * as v from 'valibot';
 import { decimalsOf } from './currency.ts';
-import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, Text, Transaction, bankRowKey, fields, inCurrency, monthOfDay } from './files.ts';
+import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, Rule, Text, Transaction, bankRowKey, fields, inCurrency, monthOfDay, ruleKey } from './files.ts';
 import { startMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName } from './words.ts';
@@ -31,9 +31,12 @@ export const Edit = v.variant('kind', [
 	fields({ kind: v.literal('import'), rows: v.array(BankRow), transactions: v.record(Id, Transaction) }),
 	/** Names a bank account. It adds the account when the id is new. */
 	fields({ kind: v.literal('account'), id: Id, name: Text }),
+	/** Adds the rule, or replaces the one for the same amount from the payee. */
+	fields({ kind: v.literal('rule'), rule: Rule }),
+	fields({ kind: v.literal('delete-rule'), rule: Rule }),
 	/** Puts an item right before another one in its list, or at the end when `before` is null. */
 	fields({ kind: v.literal('move'), list: v.picklist(['income', 'groups', 'categories']), id: Id, before: v.nullable(Id) }),
-	/** Deletes a line or group. One that turns out to be in use is kept. */
+	/** Deletes a line or group, and the rules for it. One that turns out to be in use is kept. */
 	fields({ kind: v.literal('delete'), id: Id }),
 	/** Changes the currency without converting any amount. See `canUseCurrency`. */
 	fields({ kind: v.literal('currency'), currency: Currency }),
@@ -92,10 +95,10 @@ function move<T extends { id: string }>(list: T[], id: string, before: string | 
 }
 
 function deleteItem(books: Books, id: string): Books {
-	const { budget } = books;
+	const { budget, rules } = books;
 	if (hasHistory(books, id) || budget.categories.some(({ group }) => group === id)) return books;
 	const without = <T extends { id: string }>(list: T[]) => list.filter((item) => item.id !== id);
-	return { ...books, budget: { ...budget, income: without(budget.income), groups: without(budget.groups), categories: without(budget.categories) } };
+	return { ...books, budget: { ...budget, income: without(budget.income), groups: without(budget.groups), categories: without(budget.categories) }, rules: rules.filter(({ line }) => line !== id) };
 }
 
 /** The transaction with this id, in whichever month it is. */
@@ -139,6 +142,12 @@ function importRows(books: Books, { rows, transactions }: Extract<Edit, { kind: 
 	for (const row of fresh) recorded.set(bankRowKey(row), row);
 	const added = fresh.flatMap(({ transaction: id }) => (id && transactions[id] ? [[id, transactions[id]] as const] : []));
 	return added.reduce((before, [id, transaction]) => putTransaction(before, id, transaction), { ...books, bank: [...recorded.values()] });
+}
+
+/** The rules with this one in them. It takes the place of one for the same amount from the payee. */
+export function putRule(rules: Rule[], rule: Rule): Rule[] {
+	const place = rules.findIndex((each) => ruleKey(each) === ruleKey(rule));
+	return place < 0 ? [...rules, rule] : rules.toSpliced(place, 1, rule);
 }
 
 function moveBack(books: Books, { month, line, amount }: Extract<Edit, { kind: 'move-back' }>): Books {
@@ -187,6 +196,10 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			const { id, name } = edit;
 			return { ...books, accounts: put(books.accounts, id, () => ({ id, name })) };
 		}
+		case 'rule':
+			return { ...books, rules: putRule(books.rules, edit.rule) };
+		case 'delete-rule':
+			return { ...books, rules: books.rules.filter((each) => ruleKey(each) !== ruleKey(edit.rule)) };
 		case 'move':
 			return { ...books, budget: { ...budget, [edit.list]: move<{ id: string }>(budget[edit.list], edit.id, edit.before) } };
 		case 'delete':
@@ -227,6 +240,10 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 			const added = Object.keys(edit.transactions).length;
 			return added ? `Import ${added} transaction${added === 1 ? '' : 's'}` : 'Remember rows from a bank file';
 		}
+		case 'rule':
+			return `Always put ${edit.rule.payee} ${money.format(edit.rule.amount)} in ${nameOf(edit.rule.line)}`;
+		case 'delete-rule':
+			return `Delete the rule for ${edit.rule.payee} ${money.format(edit.rule.amount)}`;
 		case 'move':
 			return `Move ${nameOf(edit.id)}`;
 		case 'delete':

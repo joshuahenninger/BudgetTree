@@ -2,14 +2,16 @@ import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from
 import { ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
 import { Rich } from './Rich.tsx';
+import { RuleDialog } from './RuleDialog.tsx';
 import { type BankFile, type FileProblem, readBankFile } from './bank.ts';
 import { applyEdit, newId } from './edits.ts';
 import { type Account, type Month, bankRowKey, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, viewMonth } from './math.ts';
 import { type Money, moneyIn } from './money.ts';
-import { type Choice, type Review, type ReviewRow, type RowChange, accountsIn, changeRow, importEdit, isReady, isUndecided, lacksCategory, likelyAccount, restToUnknown, reviewFile } from './review.ts';
+import { type Choice, type Review, type ReviewRow, type RowChange, accountsIn, changeReview, importEdit, isReady, isUndecided, lacksCategory, likelyAccount, questionAbout, restToUnknown, reviewFile } from './review.ts';
 import { transactionsHash } from './route.ts';
+import type { Answer, Question } from './rules.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
 import { dayName, thisMonth, today } from './words.ts';
@@ -145,6 +147,8 @@ export function ImportPage({ connection, keeper }: Props) {
 	const [review, setReview] = useState<Review | null>(null);
 	/** The row that is waiting for its new category. */
 	const [adding, setAdding] = useState<ReviewRow | null>(null);
+	/** The change that waits for an answer before the row gets it. */
+	const [asking, setAsking] = useState<{ key: string; change: RowChange; question: Question } | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [done, setDone] = useState<string | null>(null);
 	const accounts = accountsIn(books);
@@ -237,10 +241,11 @@ export function ImportPage({ connection, keeper }: Props) {
 	function save() {
 		if (!review || account === null) return;
 		if (isNew) keeper.edit({ kind: 'account', id: account, name: newName.trim() });
+		for (const rule of review.rules) if (rule.payee.trim()) keeper.edit({ kind: 'rule', rule: { ...rule, payee: rule.payee.trim() } });
 		keeper.edit(importEdit(books, review.rows, connection?.device ?? text.budget.thisDevice));
 		const left = review.rows.filter(isUndecided);
 		setDone(added ? words.added(added) : text.notices.saved);
-		if (left.length) setReview({ ...review, rows: left });
+		if (left.length) setReview({ ...review, rows: left, rules: [] });
 		else close();
 		scrollTo(0, 0);
 	}
@@ -249,10 +254,15 @@ export function ImportPage({ connection, keeper }: Props) {
 	const money = moneyIn(books.budget.currency);
 	const viewOf = (month: Month): MonthView => viewMonth(applyEdit(books, { kind: 'start-month', month }), month, thisMonth());
 	const views = new Map([...new Set(rows.map(({ date }) => monthOfDay(date)))].map((month) => [month, viewOf(month)]));
-	const income = new Set(books.budget.income.map(({ id }) => id));
 	const looks = (row: ReviewRow) => bankRowKey({ ...row.row, copy: 1 });
 	const list = (section: ReviewRow['section']) => rows.filter((row) => row.section === section);
-	const change = (key: string, change: RowChange) => setReview((before) => before && { ...before, rows: changeRow(before.rows, key, change, income) });
+	const apply = (key: string, change: RowChange, answer: Answer | null = null) => setReview((before) => before && changeReview(keeper.getState().books, before, key, change, answer));
+	function change(key: string, change: RowChange) {
+		// A category that was made just now is in the keeper before it is in `books`.
+		const question = review && change.choice ? questionAbout(keeper.getState().books, review, key, change.choice) : null;
+		if (question) setAsking({ key, change, question });
+		else apply(key, change);
+	}
 	const listOf = (shown: ReviewRow[]) => (
 		<ul className="review">
 			{shown.map((row) => (
@@ -345,6 +355,17 @@ export function ImportPage({ connection, keeper }: Props) {
 						</button>
 					</div>
 				</div>
+			)}
+			{asking && (
+				<RuleDialog
+					books={books}
+					question={asking.question}
+					onAnswer={(answer) => {
+						apply(asking.key, asking.change, answer);
+						setAsking(null);
+					}}
+					onClose={() => setAsking(null)}
+				/>
 			)}
 			{adding && (
 				<ItemDialog

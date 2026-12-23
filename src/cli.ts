@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkFiles } from './check.ts';
-import { BUDGET_FILE, describeIssue, readBooks } from './files.ts';
+import { BUDGET_FILE, RULES_FILE, describeIssue, readBooks } from './files.ts';
 import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName, thisMonth } from './words.ts';
@@ -16,7 +16,8 @@ const count = (number: number, noun: string) => `${number} ${noun}${number === 1
 
 function readFolder(folder: string): Record<string, string> {
 	const monthly = ['months', 'bank'].filter((name) => existsSync(join(folder, name)));
-	const paths = [BUDGET_FILE, ...monthly.flatMap((name) => readdirSync(join(folder, name)).map((file) => `${name}/${file}`))];
+	const rules = existsSync(join(folder, RULES_FILE)) ? [RULES_FILE] : [];
+	const paths = [BUDGET_FILE, ...rules, ...monthly.flatMap((name) => readdirSync(join(folder, name)).map((file) => `${name}/${file}`))];
 	return Object.fromEntries(paths.map((path) => [path, readFileSync(join(folder, path), 'utf8')]));
 }
 

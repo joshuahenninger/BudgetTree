@@ -169,6 +169,19 @@ export const en = {
 		emptyFor: (name: string, month: string) => `No ${name} transactions in ${month} yet.`,
 	},
 
+	/** The question about a category for one exact amount from a payee. */
+	rules: {
+		ask: (payee: string) => `Remember this for ${payee}?`,
+		always: (amount: string, category: string) => `${amount} is always ${category}`,
+		both: 'Both',
+		others: (category: string) => `Other amounts are ${category}`,
+		othersAsk: 'You choose a category for other amounts',
+		none: "Don't save a rule",
+		askChange: (payee: string) => `Change the rule for ${payee}?`,
+		current: (amount: string, category: string) => `Your rule says ${amount} is ${category}.`,
+		once: 'Just this once',
+	},
+
 	/** Bringing in transactions from a bank's file. */
 	import: {
 		title: 'Import from your bank',
@@ -284,6 +297,9 @@ export const en = {
 		currencyLabel: "This budget's currency",
 		currencyHelp: "Everyone who uses this budget sees the same currency. Changing it doesn't convert your amounts.",
 		currencyLimit: 'Your budget already has amounts, so the list leaves out currencies with a different number of decimals.',
+		rules: 'Rules for exact amounts',
+		rulesHelp: "New transactions with these amounts get these categories. A payee's other amounts get its usual category. Deleting a rule doesn't change past transactions.",
+		deleteRule: (payee: string, amount: string) => `Delete the rule for ${payee} ${amount}`,
 		backup: 'Backup',
 		backupStatus: (status: string, repo: string) => `**${status}**. Your budget is in [${repo}](repo).`,
 		backUpNow: 'Back up now',

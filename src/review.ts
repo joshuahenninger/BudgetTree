@@ -1,9 +1,10 @@
 // Decides what each row of a bank's file is, and turns the decisions into an edit. Fixed rules only.
 import type { BankFile, FileRow } from './bank.ts';
-import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
-import { type Account, type BankRow, type Books, type Day, type Month, type Transaction, UNKNOWN, bankLineKey, bankRowKey, monthOfDay } from './files.ts';
+import { type Edit, applyEdit, editTime, findTransaction, newId, putRule } from './edits.ts';
+import { type Account, type BankRow, type Books, type Day, type Month, type Rule, type Transaction, UNKNOWN, bankLineKey, bankRowKey, monthOfDay, ruleKey } from './files.ts';
 import { viewMonth } from './math.ts';
 import { type Payee, likelyIncome, suggestPayees } from './payees.ts';
+import { type Answer, type Question, activeRules, questionFor } from './rules.ts';
 
 /** What to do with a row. */
 export type Choice =
@@ -33,6 +34,8 @@ export interface ReviewRow extends Omit<FileRow, 'row'> {
 	entered: Entered | null;
 	/** True when the rules knew what to do, so changing another row leaves this one alone. */
 	settled: boolean;
+	/** True when a person made the choice, and not the app. */
+	chosen: boolean;
 	/** True when an earlier import left it out, so leaving it out again saves nothing. */
 	recorded: boolean;
 }
@@ -43,6 +46,8 @@ export interface Review {
 	already: number;
 	/** How many rows are from before the budget's first month. */
 	early: number;
+	/** The rules for exact amounts that a person made here. They are saved with the rows. */
+	rules: Rule[];
 }
 
 /** A purchase can take this long to post, and people can enter it a few days late. */
@@ -89,14 +94,18 @@ export function tidyName(text: string): string {
 }
 
 /** What earlier imports taught, by type and shop. Null is a shop whose rows were all left out. */
-function learnShops({ bank, months }: Books): Map<string, Payee | null> {
+function learnShops(books: Books): Map<string, Payee | null> {
+	const { bank, months } = books;
+	const rules = activeRules(books);
 	const transactions: Record<string, Transaction> = Object.assign({}, ...Object.values(months).map((file) => file.transactions));
 	const shops = new Map<string, Payee | null>();
 	for (const { text, amount, transaction: id } of bank.toSorted((a, b) => a.date.localeCompare(b.date))) {
 		const shop = `${amount < 0 ? 'spent' : 'received'} ${shopOf(text)}`;
 		const transaction = id === undefined ? undefined : transactions[id];
-		if (transaction) shops.set(shop, { name: transaction.payee, line: transaction.line === UNKNOWN ? (shops.get(shop)?.line ?? null) : transaction.line });
-		else if (id === undefined && !shops.has(shop)) shops.set(shop, null);
+		if (transaction) {
+			const isUsual = transaction.line !== UNKNOWN && !rules.has(ruleKey(transaction));
+			shops.set(shop, { name: transaction.payee, line: isUsual ? transaction.line : (shops.get(shop)?.line ?? null) });
+		} else if (id === undefined && !shops.has(shop)) shops.set(shop, null);
 	}
 	return shops;
 }
@@ -122,16 +131,17 @@ function pairUp(rows: ReviewRow[], entered: [string, Transaction][], fits: (row:
 	return found;
 }
 
-/** Gives each new row the category its payee had last, and each paycheck the next income line that waits for one. */
+/** Gives each new row the category that its amount has a rule for, or that its payee had last, and each paycheck the next income line that waits for one. */
 function suggestLines(books: Books, rows: ReviewRow[], known: Map<ReviewRow, Payee>, now: Month): ReviewRow[] {
 	const active = (lines: { id: string; archived?: true }[]) => new Set(lines.filter((line) => !line.archived).map(({ id }) => id));
 	const income = active(books.budget.income);
 	const categories = active(books.budget.categories);
+	const rules = activeRules(books);
 	let soFar = books;
 	return rows
 		.toSorted((a, b) => a.date.localeCompare(b.date))
 		.map((row) => {
-			const last = known.get(row)?.line ?? '';
+			const last = rules.get(keyOf(row)) ?? known.get(row)?.line ?? '';
 			if (categories.has(last)) return { ...row, choice: { kind: 'add', line: last }, settled: true };
 			if (row.type === 'spent' || !income.has(last)) return row;
 			const month = monthOfDay(row.date);
@@ -143,6 +153,9 @@ function suggestLines(books: Books, rows: ReviewRow[], known: Map<ReviewRow, Pay
 			return { ...row, choice: { kind: 'add', line }, settled: true };
 		});
 }
+
+/** The `ruleKey` for a row. */
+const keyOf = ({ type, payee, row }: ReviewRow) => ruleKey({ type, payee, amount: Math.abs(row.amount) });
 
 function transactionFor({ type, date, row, payee, note }: ReviewRow, line: string, device: string): Transaction {
 	return { type, date, amount: Math.abs(row.amount), line, payee: payee.trim(), ...(note.trim() ? { note: note.trim() } : {}), by: device, edited: editTime() };
@@ -196,6 +209,7 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 			choice: leaveOut ? { kind: 'leave-out' } : null,
 			entered: null,
 			settled: leaveOut,
+			chosen: false,
 			recorded: before,
 		};
 		if (payee) known.set(row, payee);
@@ -226,25 +240,73 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 		].sort((a, b) => b.date.localeCompare(a.date)),
 		already: current.length - waiting.length,
 		early: rows.length - current.length,
+		rules: [],
 	};
 }
 
 export type RowChange = Partial<Pick<ReviewRow, 'payee' | 'note' | 'choice'>>;
 
+const isSameShop = (a: ReviewRow, b: ReviewRow) => a.type === b.type && shopOf(a.row.text) === shopOf(b.row.text);
+
 /**
  * The rows after someone changes one. Other rows from that shop take the same name, and the same
- * category too, when the rules didn't know what to do with them. A paycheck's line and a note are
- * only for one row.
+ * category too, when the rules didn't know what to do with them. A note is only for one row, and so
+ * is a line in `own`, such as a paycheck's.
  */
-export function changeRow(rows: ReviewRow[], key: string, change: RowChange, income: Set<string>): ReviewRow[] {
+export function changeRow(rows: ReviewRow[], key: string, change: RowChange, own: Set<string>): ReviewRow[] {
 	const changed = rows.find((row) => row.key === key);
 	if (!changed) return rows;
 	const { payee, choice } = change;
-	const shared = { ...(payee === undefined ? {} : { payee }), ...(choice?.kind === 'add' && !income.has(choice.line) ? { choice } : {}) };
+	const shared = { ...(payee === undefined ? {} : { payee }), ...(choice?.kind === 'add' && !own.has(choice.line) ? { choice } : {}) };
 	return rows.map((row) => {
-		if (row === changed) return { ...row, ...change, settled: row.settled || payee !== undefined || choice !== undefined };
-		return !row.settled && row.type === changed.type && shopOf(row.row.text) === shopOf(changed.row.text) ? { ...row, ...shared } : row;
+		if (row === changed) return { ...row, ...change, settled: row.settled || payee !== undefined || choice !== undefined, chosen: row.chosen || choice !== undefined };
+		return !row.settled && isSameShop(row, changed) ? { ...row, ...shared } : row;
 	});
+}
+
+/** The budget as it will be after the import, with only what a person decided. */
+function draft(books: Books, { rows, rules }: Pick<Review, 'rows' | 'rules'>): Books {
+	return rows.toReversed().reduce(
+		(before, row) => (row.chosen && row.choice?.kind === 'add' && row.payee.trim() ? applyEdit(before, { kind: 'transaction', id: row.key, transaction: transactionFor(row, row.choice.line, 'review') }) : before),
+		{ ...books, rules: rules.reduce(putRule, books.rules) },
+	);
+}
+
+/** The question to ask before a row gets this choice, or null when there is nothing to ask. */
+export function questionAbout(books: Books, review: Review, key: string, choice: Choice): Question | null {
+	const row = review.rows.find((each) => each.key === key);
+	if (!row?.payee.trim() || choice.kind !== 'add' || (row.choice?.kind === 'add' && row.choice.line === choice.line)) return null;
+	return questionFor(draft(books, review), key, transactionFor(row, choice.line, 'review'));
+}
+
+/**
+ * The review after someone changes a row and answers the question about it, if there was one. With
+ * new rules, the rows from that shop that nobody chose a category for get theirs again.
+ */
+export function changeReview(books: Books, review: Review, key: string, change: RowChange, answer: Answer | null = null): Review {
+	const changed = review.rows.find((row) => row.key === key);
+	if (!changed) return review;
+	const { payee, choice } = change;
+	const own = new Set(books.budget.income.map(({ id }) => id));
+	// An amount with a rule says nothing about the shop's other amounts.
+	if (choice?.kind === 'add' && activeRules(draft(books, review)).has(keyOf(changed))) own.add(choice.line);
+	const rows = changeRow(review.rows, key, change, own);
+
+	// A rule from this review follows its payee to a new name, once no row has the old one.
+	const hadName = (each: Pick<Rule, 'type' | 'payee'>) => each.type === changed.type && each.payee.toLowerCase() === changed.payee.toLowerCase();
+	const renamed = payee === undefined || rows.some(hadName) ? review.rules : review.rules.map((rule) => (hadName(rule) ? { ...rule, payee } : rule));
+	if (!answer) return { ...review, rows, rules: renamed };
+
+	const rules = answer.rules.reduce(putRule, renamed);
+	const ruled = activeRules(draft(books, { rows, rules }));
+	const refilled = rows.map((row): ReviewRow => {
+		if (row.chosen || row.entered || (row.choice && row.choice.kind !== 'add') || !isSameShop(row, changed)) return row;
+		const always = ruled.get(keyOf(row));
+		const line = always ?? answer.others;
+		if (line) return { ...row, choice: { kind: 'add', line }, settled: row.settled || always !== undefined };
+		return row.choice?.line === UNKNOWN ? row : { ...row, choice: null, settled: false };
+	});
+	return { ...review, rows: refilled, rules };
 }
 
 /**

@@ -1,9 +1,10 @@
-import { type Amount, type Books, type Day, type Transaction, UNKNOWN } from './files.ts';
+import { type Amount, type Books, type Day, type Transaction, UNKNOWN, ruleKey } from './files.ts';
 import type { IncomeView } from './math.ts';
+import { activeRules } from './rules.ts';
 
 export interface Payee {
 	name: string;
-	/** The income source or category it was last used with, or null when it never had one. */
+	/** The income source or category it was last used with, or null when it never had one. An amount with a rule doesn't count. */
 	line: string | null;
 }
 
@@ -16,10 +17,11 @@ function daysBefore(day: Day, count: number): Day {
 }
 
 /** Every payee used with this type, the most used in the last 90 days first, and then the last used. */
-function rankPayees({ months }: Books, type: Transaction['type'], today: Day): Payee[] {
+function rankPayees(books: Books, type: Transaction['type'], today: Day): Payee[] {
 	const since = daysBefore(today, RECENT_DAYS);
+	const rules = activeRules(books);
 	const found = new Map<string, Payee & { uses: number; last: string; lastSorted: string }>();
-	for (const { transactions } of Object.values(months)) {
+	for (const { transactions } of Object.values(books.months)) {
 		for (const each of Object.values(transactions)) {
 			if (each.type !== type) continue;
 			const key = each.payee.toLowerCase();
@@ -28,7 +30,7 @@ function rankPayees({ months }: Books, type: Transaction['type'], today: Day): P
 			found.set(key, {
 				...before,
 				...(last >= before.last ? { name: each.payee, last } : {}),
-				...(each.line !== UNKNOWN && last >= before.lastSorted ? { line: each.line, lastSorted: last } : {}),
+				...(each.line !== UNKNOWN && !rules.has(ruleKey(each)) && last >= before.lastSorted ? { line: each.line, lastSorted: last } : {}),
 				uses: before.uses + (each.date >= since ? 1 : 0),
 			});
 		}

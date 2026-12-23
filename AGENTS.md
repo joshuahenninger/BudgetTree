@@ -37,6 +37,7 @@ budget.json             income sources, groups, and categories
 months/2026-12.json     that month's planned amounts and transactions
 bank/2026-12.json       the rows of bank files that were imported, for that month
 bank/accounts.json      the names of the accounts those files came from
+rules.json              the category for exact amounts from a payee
 ```
 
 Money is a whole number of the currency's smallest unit. That is cents for dollars, so `$12.50` is `1250`. Yen have no decimals, so `¥1,250` is `1250`. Kuwaiti dinars have three, so `1.250` is `1250`. Dates look like `2026-12-22`. An id is any text that nothing else uses. The app makes ids of eight lowercase letters and digits. Never change an id, because other files point to it.
@@ -120,6 +121,19 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 
 - To rename an account, change its `name` and leave its `id`. An account that isn't in this file shows its id as its name.
 
+`rules.json`, which exists once someone saves a rule:
+
+```json
+{
+  "rules": [{ "payee": "Zelle from Kent", "type": "received", "amount": 10000, "line": "w7t2c5rn" }]
+}
+```
+
+- A rule gives new transactions with that exact amount from that payee its category. `line` is always a category's id. Capital letters in `payee` don't matter.
+- Any other amount gets the payee's usual category, which is the one on its latest transaction with an amount that has no rule.
+- Follow the rules when you add a transaction. Add, change, or delete a rule only when the person asks.
+- Have only one rule for each payee, type, and amount.
+
 To start a month that has no file, copy `planned` from the latest month before it, leave out archived lines, and start `transactions` as `{}`. Don't copy `movedBack`.
 
 ### Add purchases from a card statement
@@ -127,7 +141,7 @@ To start a month that has no file, copy `planned` from the latest month before i
 For a CSV file from Chase or Capital One, suggest **Import** on the app's Transactions screen first. It does this without an agent. For anything else:
 
 1. Compare the statement with the transactions in the months it covers. The same amount within three days is probably the same purchase.
-2. Show the person the ones that are missing, with the category you would pick for each. Use the category that the payee had last time.
+2. Show the person the ones that are missing, with the category you would pick for each. Use the rule for that amount in `rules.json`, or else the payee's usual category.
 3. Add only the ones the person approves. Then run `validate` and `summary`.
 
 ## Change the app
@@ -143,7 +157,7 @@ npm run test:browser  # drives the built app in Chrome
 `SPEC.md` says what the app does and why. The code in `src/` splits like this:
 
 - `currency.ts` has the currencies and how many decimals each one has. `money.ts` reads and writes amounts. Use them instead of assuming dollars, cents, or a period before the decimals.
-- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `bank.ts` reads a bank's file, with one entry in `FORMATS` for each kind, and `review.ts` decides what each row is. These are pure. Put new rules there and test them there.
+- `files.ts` has the file formats, `math.ts` has every number, and `edits.ts` has every change a person can make. `bank.ts` reads a bank's file, with one entry in `FORMATS` for each kind, and `review.ts` decides what each row is. `rules.ts` has the rules for exact amounts and when to ask about one. These are pure. Put new rules there and test them there.
 - `keeper.ts` holds the open budget. `shelf.ts` keeps it on the device, and `session.ts` and `github.ts` keep it on GitHub.
 - The `.tsx` files are the screens.
 - `text/` has every word the screens show, with one file for each language. Never put text in a screen. When you change the text in `en.ts`, change it in the other files too.

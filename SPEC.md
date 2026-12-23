@@ -78,7 +78,7 @@ This is the screen that has to be excellent. It opens as a sheet from the bottom
 
 1. Enter the amount. The number keypad is already open.
 2. Enter the payee. The app suggests payees you have used before.
-3. Choose the category. The app fills in the one you last used for that payee, or the one whose transactions you have open.
+3. Choose the category. The app fills in the one you last used for that payee, or the one whose transactions you have open. An amount that has [a rule](#rules-for-exact-amounts) gets the rule's category.
 4. Add a note if you want one.
 5. Save. The date is today unless you change it.
 
@@ -128,6 +128,26 @@ For a new row, the app fills in the name and category from the last time that sh
 - **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.
 - A file that has one row the app can't read is refused, and the app names the row.
 
+### Rules for exact amounts
+
+Some payees send or take money for more than one thing. Say that $100.00 from Kent is always for the phone bill, and any other amount from Kent is for eating out. A rule gives one exact amount from a payee its own category. The payee's other amounts get its usual category, which is the last one you used for an amount that has no rule.
+
+The app asks about a rule when you replace the category that the payee usually gets, on the import screen or when you add or edit a transaction. After $100.00 in Phone and internet, choosing Eating out for $35.00 offers these:
+
+- $100.00 is always Phone and internet. Other amounts are Eating out.
+- $35.00 is always Eating out. Other amounts are Phone and internet.
+- Both. You choose a category for other amounts.
+- Don't save a rule. The $35.00 still goes to Eating out.
+
+**Cancel** goes back and changes nothing.
+
+- When the usual category has had several amounts, the only rule offered is the one for the new amount.
+- The app doesn't ask when the two amounts are the same, when the payee has no usual category, or about income sources.
+- Choosing another category for an amount that has a rule asks whether to change the rule or do it just this once.
+- A rule matches the payee's name, the exact amount, and whether the money was spent or received. It never changes a saved transaction.
+- On the import screen, an answer also fills in the other rows from that shop again, except the ones you chose yourself. The rule is saved when you select **Add**.
+- **Settings** lists the rules and deletes them. Deleting a category deletes its rules. While a category is archived, its rules do nothing.
+
 ### Sample budget
 
 A new visitor lands in a sample budget, with no setup screen first. A note at the top says that it is a sample and that changes stay in this browser. The note links to **Connect**, once to start a budget and once to open one that is already on GitHub.
@@ -150,7 +170,7 @@ The app refuses to connect to a public repo. It checks again each time it syncs,
 
 ### Settings
 
-Settings has this device's name and language, the budget's currency, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+Settings has this device's name and language, the budget's currency, the rules for exact amounts once there are any, the backup status, the agent instructions, the privacy page, and **Disconnect**.
 
 ### Currencies and countries
 
@@ -184,6 +204,7 @@ budgettree-data/            your private repo
 	months/2026-12.json     that month's planned amounts and transactions
 	bank/2026-12.json       the bank rows from that month that you imported or left out
 	bank/accounts.json      the names you gave the accounts you import from
+	rules.json              the category for exact amounts from a payee
 	AGENTS.md               written by the app, points agents to the guide
 	CLAUDE.md               written by the app, so Claude Code finds the guide too
 ```
@@ -245,6 +266,11 @@ interface BankRow {
 // bank/accounts.json
 interface AccountsFile {
 	accounts: { id: string; name: string }[]; // an account that isn't here goes by its id
+}
+
+// rules.json
+interface RulesFile {
+	rules: { payee: string; type: 'spent' | 'received'; amount: Amount; line: string }[]; // the category for that exact amount
 }
 ```
 

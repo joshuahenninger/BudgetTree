@@ -4,8 +4,10 @@ import { LanguageSelect } from './LanguageSelect.tsx';
 import { Rich } from './Rich.tsx';
 import { CURRENCIES, DEFAULT_CURRENCY } from './currency.ts';
 import { canUseCurrency } from './edits.ts';
+import { ruleKey } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { LANGUAGE } from './language.ts';
+import { moneyIn } from './money.ts';
 import { CONNECT } from './route.ts';
 import { isInIphoneBrowser } from './setup.ts';
 import type { Connection } from './storage.ts';
@@ -29,6 +31,8 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 		.sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
 	const clone = `git clone https://github.com/${connection.repo}.git`;
 	const words = text.settings;
+	const money = moneyIn(state.books.budget.currency);
+	const nameOf = (line: string) => state.books.budget.categories.find(({ id }) => id === line)?.name ?? text.unknown;
 
 	function rename(event: FormEvent) {
 		event.preventDefault();
@@ -77,6 +81,29 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 					{currencies.length < CURRENCIES.length && ` ${words.currencyLimit}`}
 				</p>
 			</section>
+
+			{state.books.rules.length > 0 && (
+				<section>
+					<h2>{words.rules}</h2>
+					<p className="quiet">{words.rulesHelp}</p>
+					<ul className="rules">
+						{state.books.rules.map((rule) => {
+							const amount = `${rule.type === 'received' ? '+' : ''}${money.format(rule.amount)}`;
+							return (
+								<li key={ruleKey(rule)}>
+									<span>
+										{rule.payee}
+										<small>{text.rules.always(amount, nameOf(rule.line))}</small>
+									</span>
+									<button type="button" className="danger" aria-label={words.deleteRule(rule.payee, amount)} onClick={() => keeper.edit({ kind: 'delete-rule', rule })}>
+										{text.delete}
+									</button>
+								</li>
+							);
+						})}
+					</ul>
+				</section>
+			)}
 
 			<section>
 				<h2>{words.backup}</h2>

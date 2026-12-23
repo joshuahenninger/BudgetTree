@@ -1,12 +1,14 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
+import { RuleDialog } from './RuleDialog.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
-import { type Books, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
+import { type Books, type Transaction, UNKNOWN, monthOfDay, ruleKey } from './files.ts';
 import { viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { likelyIncome, suggestPayees } from './payees.ts';
+import { type Question, activeRules, questionFor } from './rules.ts';
 import { text } from './text.ts';
 import { thisMonth, today } from './words.ts';
 
@@ -18,7 +20,7 @@ interface Props {
 	open: string | null;
 	/** The name to put on a new transaction. */
 	device: string;
-	/** Makes a new category, which happens before the transaction is saved. */
+	/** Makes a new category or a rule, which happens before the transaction is saved. */
 	onEdit: (edit: Edit) => void;
 	onSave: (id: string, transaction: Transaction) => void;
 	onDelete: (id: string, transaction: Transaction) => void;
@@ -34,9 +36,11 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	const [type, setType] = useState<Transaction['type']>(existing?.type ?? (books.budget.income.some((source) => source.id === open) ? 'received' : 'spent'));
 	const [amount, setAmount] = useState(existing ? money.format(existing.amount) : '');
 	const [payee, setPayee] = useState(existing?.payee ?? '');
-	// Null until someone picks a category. Until then, the payee decides it.
+	// Null until someone picks a category. Until then, the payee and the amount decide it.
 	const [picked, setPicked] = useState(existing ? (isLine(existing.line) ? existing.line : UNKNOWN) : open);
 	const [isAdding, setIsAdding] = useState(false);
+	/** The transaction that waits for an answer before it is saved. */
+	const [asking, setAsking] = useState<{ id: string; transaction: Transaction; question: Question } | null>(null);
 	const [date, setDate] = useState(existing?.date ?? today());
 	const [note, setNote] = useState(existing?.note ?? '');
 	const [problem, setProblem] = useState<{ field: string; message: string } | null>(null);
@@ -49,10 +53,11 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	const suggestions = suggestPayees(books, type, payee, today());
 	const same = suggestions.find(({ name }) => name.toLowerCase() === payee.trim().toLowerCase());
 	const typed = money.parse(amount);
+	const ruled = activeRules(books).get(ruleKey({ type, payee, amount: typed ?? 0 }));
 	const paysIncome = books.budget.income.some((source) => source.id === same?.line);
 	const likely = paysIncome ? likelyIncome(books, payee, typed ?? 0, income) : null;
 	const choices = new Set([...income, ...groups.flatMap(({ categories }) => categories)].map((each) => each.id));
-	const line = picked === UNKNOWN ? UNKNOWN : ([picked, likely, same?.line].find((each) => each && choices.has(each)) ?? '');
+	const line = picked === UNKNOWN ? UNKNOWN : ([picked, ruled, likely, same?.line].find((each) => each && choices.has(each)) ?? '');
 
 	function firstGap() {
 		if (!typed) return { field: 'amount', message: text.transaction.needsAmount(money.format(1250)) };
@@ -66,7 +71,8 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 		const gap = firstGap();
 		setProblem(gap);
 		if (gap) return form.current?.querySelector<HTMLElement>(`[name="${gap.field}"]`)?.focus();
-		onSave(id ?? newId(), {
+		const savedId = id ?? newId();
+		const transaction: Transaction = {
 			type,
 			date,
 			amount: typed ?? 0,
@@ -75,7 +81,10 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 			...(note.trim() ? { note: note.trim() } : {}),
 			by: existing?.by ?? device,
 			edited: editTime(existing),
-		});
+		};
+		const question = existing?.line === line ? null : questionFor(books, savedId, transaction);
+		if (question) setAsking({ id: savedId, transaction, question });
+		else onSave(savedId, transaction);
 	}
 
 	const invalid = (field: string) => problem?.field === field;
@@ -193,6 +202,17 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	return (
 		<>
 			{sheet}
+			{asking && (
+				<RuleDialog
+					books={books}
+					question={asking.question}
+					onAnswer={(answer) => {
+						answer?.rules.forEach((rule) => onEdit({ kind: 'rule', rule }));
+						onSave(asking.id, asking.transaction);
+					}}
+					onClose={() => setAsking(null)}
+				/>
+			)}
 			{isAdding && (
 				<ItemDialog
 					books={books}

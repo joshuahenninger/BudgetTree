@@ -4,7 +4,7 @@ import { applyEdit, describeEdits, findTransaction } from '../src/edits.ts';
 import { type Books, type Transaction, changedFiles, readBooks } from '../src/files.ts';
 import { viewMonth } from '../src/math.ts';
 import { moneyIn } from '../src/money.ts';
-import { type Choice, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, likelyAccount, restToUnknown, reviewFile, tidyName } from '../src/review.ts';
+import { type Choice, type ReviewRow, type Review, accountsIn, changeReview, changeRow, importEdit, isReady, isUndecided, likelyAccount, questionAbout, restToUnknown, reviewFile, tidyName } from '../src/review.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const TODAY = '2026-12-22';
@@ -50,7 +50,7 @@ describe('two purchases that look the same', () => {
 
 	test('are not added again by a second import', () => {
 		const books = importLines(sample, [coffee, coffee]);
-		expect(review(books, coffee, coffee)).toEqual({ rows: [], already: 2, early: 0 });
+		expect(review(books, coffee, coffee)).toEqual({ rows: [], already: 2, early: 0, rules: [] });
 		expect(importLines(books, [coffee, coffee])).toEqual(books);
 	});
 
@@ -85,7 +85,7 @@ describe('importing again', () => {
 	test('does not bring back a transaction that was changed or deleted', () => {
 		const renamed = applyEdit(books, { kind: 'transaction', id, transaction: { ...findTransaction(books, id)!, payee: 'Dinner', amount: 3000, date: '2026-12-01', edited: '2999-01-01T00:00:00.000Z' } });
 		const deleted = applyEdit(books, { kind: 'delete-transaction', id });
-		for (const each of [renamed, deleted]) expect(review(each, ['18', 'BLUE DOOR', '-31.00'])).toEqual({ rows: [], already: 1, early: 0 });
+		for (const each of [renamed, deleted]) expect(review(each, ['18', 'BLUE DOOR', '-31.00'])).toEqual({ rows: [], already: 1, early: 0, rules: [] });
 	});
 
 	test('on two devices at once adds each purchase one time', () => {
@@ -236,6 +236,82 @@ describe('names and categories', () => {
 	});
 });
 
+describe('rules for exact amounts', () => {
+	const KENT = 'Zelle from Kent';
+	/** Chooses a category for the row with this amount, and answers the question with the rules for these amounts. */
+	function choose(books: Books, before: Review, amount: number, line: string, ...keep: number[]): Review {
+		const { key } = before.rows.find(({ row }) => row.amount === amount)!;
+		const question = questionAbout(books, before, key, add(line));
+		const answer = question?.answers.find(({ rules }) => rules.map((rule) => rule.amount).join() === keep.join());
+		expect(Boolean(answer), 'the answer is offered').toBe(keep.length > 0);
+		return changeReview(books, before, key, { choice: add(line) }, answer);
+	}
+	const lines = ({ rows }: Review) => Object.fromEntries(rows.map(({ row, choice }) => [row.amount, choice?.kind === 'add' ? choice.line : (choice?.kind ?? null)]));
+	function saveReview(books: Books, { rows, rules }: Review): Books {
+		return applyEdit(rules.reduce((before, rule) => applyEdit(before, { kind: 'rule', rule }), books), importEdit(books, rows, 'Laptop'));
+	}
+
+	const fresh = review(sample, ['10', KENT, '100.00', 'Return'], ['11', KENT, '35.00', 'Return'], ['12', KENT, '50.00', 'Return']);
+	const first = choose(sample, fresh, 10000, 'utilities');
+	const next = (books: Books) => lines(review(books, ['20', KENT, '100.00', 'Return'], ['21', KENT, '35.00', 'Return'], ['22', KENT, '60.00', 'Return']));
+
+	test('are not asked about while every row from the shop follows the first one', () => {
+		expect(lines(first)).toEqual({ 10000: 'utilities', 3500: 'utilities', 5000: 'utilities' });
+	});
+
+	test('keep the first amount, and send the others to the new category', () => {
+		const kept = choose(sample, first, 3500, 'eating-out', 10000);
+		expect(lines(kept)).toEqual({ 10000: 'utilities', 3500: 'eating-out', 5000: 'eating-out' });
+		const saved = saveReview(sample, kept);
+		expect(saved.rules).toEqual([{ payee: KENT, type: 'received', amount: 10000, line: 'utilities' }]);
+		expect(next(saved)).toEqual({ 10000: 'utilities', 3500: 'eating-out', 6000: 'eating-out' });
+	});
+
+	test('keep the new amount, and leave the others in the first category', () => {
+		const kept = choose(sample, first, 3500, 'eating-out', 3500);
+		expect(lines(kept)).toEqual({ 10000: 'utilities', 3500: 'eating-out', 5000: 'utilities' });
+		expect(next(saveReview(sample, kept))).toEqual({ 10000: 'utilities', 3500: 'eating-out', 6000: 'utilities' });
+	});
+
+	test('keep both amounts, and leave the others for a person', () => {
+		const kept = choose(sample, first, 3500, 'eating-out', 10000, 3500);
+		expect(lines(kept)).toEqual({ 10000: 'utilities', 3500: 'eating-out', 5000: null });
+		expect(next(saveReview(sample, kept))).toEqual({ 10000: 'utilities', 3500: 'eating-out', 6000: null });
+	});
+
+	test('are not saved without an answer, and the last category wins as before', () => {
+		const { key } = first.rows.find(({ row }) => row.amount === 3500)!;
+		const plain = changeReview(sample, first, key, { choice: add('eating-out') });
+		expect([lines(plain), plain.rules]).toEqual([{ 10000: 'utilities', 3500: 'eating-out', 5000: 'eating-out' }, []]);
+		expect(next(saveReview(sample, plain))).toEqual({ 10000: 'eating-out', 3500: 'eating-out', 6000: 'eating-out' });
+	});
+
+	test('fix the other rows that the app filled in, but not one that a person chose', () => {
+		const saved = saveReview(sample, choose(sample, review(sample, ['10', KENT, '100.00', 'Return']), 10000, 'utilities'));
+		const filled = review(saved, ['20', KENT, '35.00', 'Return'], ['21', KENT, '50.00', 'Return'], ['22', KENT, '60.00', 'Return']);
+		const { key } = filled.rows.find(({ row }) => row.amount === 6000)!;
+		const mine = changeReview(saved, filled, key, { choice: { kind: 'leave-out' } });
+		expect(lines(choose(saved, mine, 3500, 'eating-out', 10000))).toEqual({ 3500: 'eating-out', 5000: 'eating-out', 6000: 'leave-out' });
+	});
+
+	test('do not teach the other rows when one amount is an exception', () => {
+		const saved = saveReview(sample, choose(sample, first, 3500, 'eating-out', 10000));
+		const later = review(saved, ['20', KENT, '100.00', 'Return'], ['21', KENT, '60.00', 'Return']);
+		const { key } = later.rows.find(({ row }) => row.amount === 10000)!;
+		expect(questionAbout(saved, later, key, add('christmas'))?.current?.line).toBe('utilities');
+		const once = saveReview(saved, changeReview(saved, later, key, { choice: add('christmas') }));
+		expect(next(once)).toMatchObject({ 3500: 'eating-out' });
+		expect(lines(review(once, ['23', KENT, '100.00', 'Return'], ['24', KENT, '70.00', 'Return']))).toEqual({ 10000: 'utilities', 7000: 'eating-out' });
+	});
+
+	test('follow the payee to a new name', () => {
+		const kept = choose(sample, first, 3500, 'eating-out', 10000);
+		const renamed = kept.rows.reduce((before, { key }) => changeReview(sample, before, key, { payee: 'Kent' }), kept);
+		expect(renamed.rules).toEqual([{ payee: 'Kent', type: 'received', amount: 10000, line: 'utilities' }]);
+		expect(next(saveReview(sample, renamed))).toEqual({ 10000: 'utilities', 3500: 'eating-out', 6000: 'eating-out' });
+	});
+});
+
 describe('putting the undecided rows in Unknown', () => {
 	const typed = enter(sample, 'typed', { payee: 'Blue Door', amount: 4000 });
 	const { rows } = review(typed, ['14', 'Payment Thank You', '350.00', 'Payment'], ['15', 'TEA HOUSE 1', '-3.00'], ['16', 'TEA HOUSE 2', '-4.00'], ['17', 'BOOK NOOK', '-9.00'], ['18', 'BLUE DOOR', '-48.00'], ['20', 'CORNER MARKET', '-62.85']);
@@ -303,7 +379,7 @@ describe('accounts', () => {
 		const first = importLines(name(sample, 'a1', 'Checking'), [tea], undefined, 'a1');
 		const renamed = name(first, 'a1', 'Joint checking');
 		expect(accountsIn(renamed)).toEqual([{ id: 'a1', name: 'Joint checking' }]);
-		expect(reviewFile(renamed, card([tea]), 'a1', TODAY)).toEqual({ rows: [], already: 1, early: 0 });
+		expect(reviewFile(renamed, card([tea]), 'a1', TODAY)).toEqual({ rows: [], already: 1, early: 0, rules: [] });
 		expect(describeEdits(first, renamed, [{ kind: 'account', id: 'a1', name: 'Joint checking' }])).toBe('Name the account Joint checking');
 	});
 

@@ -1,4 +1,4 @@
-import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, UNKNOWN, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks } from './files.ts';
+import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, RULES_FILE, UNKNOWN, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks, ruleKey } from './files.ts';
 
 function repeated(ids: string[]): Set<string> {
 	const seen = new Set<string>();
@@ -6,7 +6,7 @@ function repeated(ids: string[]): Set<string> {
 }
 
 /** Finds mistakes that each file alone can't show, such as a transaction in a category that doesn't exist. */
-function checkBooks({ budget, months, bank, accounts }: Books): Issue[] {
+function checkBooks({ budget, months, bank, accounts, rules }: Books): Issue[] {
 	const issues: Issue[] = [];
 	const income = new Set(budget.income.map(({ id }) => id));
 	const categories = new Set(budget.categories.map(({ id }) => id));
@@ -42,6 +42,12 @@ function checkBooks({ budget, months, bank, accounts }: Books): Issue[] {
 	}
 
 	for (const id of repeated(accounts.map((account) => account.id))) issues.push({ file: ACCOUNTS_FILE, at: null, message: `More than one account has the id "${id}"` });
+	const ruled = new Set<string>();
+	rules.forEach((rule, index) => {
+		if (!categories.has(rule.line)) issues.push({ file: RULES_FILE, at: `rules.${index}.line`, message: `No category has the id "${rule.line}"` });
+		if (ruled.has(ruleKey(rule))) issues.push({ file: RULES_FILE, at: `rules.${index}`, message: `Another rule is for the same amount from ${rule.payee}` });
+		ruled.add(ruleKey(rule));
+	});
 	const twice = repeated(bank.map(bankRowKey));
 	for (const row of new Map(bank.filter((each) => twice.has(bankRowKey(each))).map((each) => [bankRowKey(each), each])).values())
 		issues.push({ file: bankFile(monthOfDay(row.date)), at: null, message: `The row "${row.text}" from ${row.date} is recorded twice. A second purchase that looks the same has "copy": 2` });

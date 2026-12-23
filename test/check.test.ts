@@ -69,7 +69,7 @@ describe('mistakes', () => {
 });
 
 test("the agent guide's examples are files the app accepts", () => {
-	const [budget = '', month = '', bank = '', accounts = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
-	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month, 'bank/2026-12.json': bank, 'bank/accounts.json': accounts })).toEqual([]);
+	const [budget = '', month = '', bank = '', accounts = '', rules = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
+	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month, 'bank/2026-12.json': bank, 'bank/accounts.json': accounts, 'rules.json': rules })).toEqual([]);
 	expect(checkFiles({ 'budget.json': budget, 'months/2026-11.json': month })).toHaveLength(1);
 });

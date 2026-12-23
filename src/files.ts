@@ -5,6 +5,7 @@ import { CURRENCIES, DEFAULT_CURRENCY } from './currency.ts';
 export const BUDGET_FILE = 'budget.json';
 export const monthFile = (month: Month) => `months/${month}.json`;
 export const ACCOUNTS_FILE = 'bank/accounts.json';
+export const RULES_FILE = 'rules.json';
 export const bankFile = (month: Month) => `bank/${month}.json`;
 const MONTHLY = /^(months|bank)\/(\d{4}-(?:0[1-9]|1[0-2]))\.json$/;
 /** The kind of monthly file and its month, or null when the path isn't one. */
@@ -52,16 +53,23 @@ const BudgetSchema = fields({
 	),
 });
 
+const Direction = v.picklist(['spent', 'received']);
+const Paid = v.pipe(Amount, v.minValue(1, 'An amount is more than zero. The type says which way the money went'));
+
 export const Transaction = fields({
-	type: v.picklist(['spent', 'received']),
+	type: Direction,
 	date: Day,
-	amount: v.pipe(Amount, v.minValue(1, 'An amount is more than zero. The type says which way the money went')),
+	amount: Paid,
 	line: Id,
 	payee: Text,
 	note: v.exactOptional(Text),
 	by: Text,
 	edited: v.pipe(v.string(), v.isoTimestamp('A time looks like 2026-12-22T18:04:11.000Z')),
 });
+
+/** The category for one exact amount from a payee. It wins over the payee's usual category. */
+export const Rule = fields({ payee: Text, type: Direction, amount: Paid, line: Id });
+const RulesSchema = fields({ rules: v.array(Rule) });
 
 const MonthSchema = fields({
 	planned: v.record(Id, v.pipe(Amount, v.minValue(0, "A planned amount can't be less than zero"))),
@@ -98,6 +106,7 @@ export type Budget = v.InferOutput<typeof BudgetSchema>;
 export type Category = Budget['categories'][number];
 export type MonthFile = v.InferOutput<typeof MonthSchema>;
 export type Transaction = v.InferOutput<typeof Transaction>;
+export type Rule = v.InferOutput<typeof Rule>;
 export type BankRow = v.InferOutput<typeof BankRow>;
 /** A bank account that files are imported from. BudgetTree doesn't track its balance. */
 export type Account = v.InferOutput<typeof Account>;
@@ -120,6 +129,9 @@ export const bankLineKey = ({ date, amount, text, copy = 1 }: Omit<BankRow, 'acc
 /** The same for two copies of one bank row, and different for any other two rows. */
 export const bankRowKey = ({ account, ...line }: BankRow): string => JSON.stringify([account, bankLineKey(line)]);
 
+/** The same for everything that one rule covers. Capital letters in the payee don't matter. */
+export const ruleKey = ({ type, amount, payee }: Pick<Rule, 'type' | 'amount' | 'payee'>): string => JSON.stringify([type, amount, payee.trim().toLowerCase()]);
+
 /** Everything in a budget repo that BudgetTree reads. */
 export interface Books {
 	budget: Budget;
@@ -127,6 +139,7 @@ export interface Books {
 	/** Every bank row that was imported, so that importing it again does nothing. */
 	bank: BankRow[];
 	accounts: Account[];
+	rules: Rule[];
 }
 
 /** Something wrong in a file. */
@@ -159,6 +172,7 @@ export function readBooks(files: Record<string, string>): { books: Books } | { i
 	const months: Books['months'] = {};
 	const bank: BankRow[] = [];
 	const accounts: Account[] = [];
+	const rules: Rule[] = [];
 	const budget = read(BUDGET_FILE, files[BUDGET_FILE] ?? '', BudgetSchema);
 	if ('issues' in budget) issues.push(...budget.issues);
 	for (const [path, text] of Object.entries(files)) {
@@ -175,25 +189,32 @@ export function readBooks(files: Record<string, string>): { books: Books } | { i
 			const result = read(path, text, AccountsSchema);
 			if ('issues' in result) issues.push(...result.issues);
 			else accounts.push(...result.data.accounts);
+		} else if (path === RULES_FILE) {
+			const result = read(path, text, RulesSchema);
+			if ('issues' in result) issues.push(...result.issues);
+			else rules.push(...result.data.rules);
 		}
 	}
 	const [first, ...rest] = issues;
 	if (first) return { issues: [first, ...rest] };
 	if ('issues' in budget) return { issues: budget.issues };
-	return { books: { budget: budget.data, months, bank, accounts } };
+	return { books: { budget: budget.data, months, bank, accounts, rules } };
 }
 
-const format = (data: Budget | MonthFile | v.InferOutput<typeof BankSchema> | v.InferOutput<typeof AccountsSchema>) => `${JSON.stringify(data, null, 2)}\n`;
+const format = (data: Budget | MonthFile | v.InferOutput<typeof BankSchema> | v.InferOutput<typeof AccountsSchema> | v.InferOutput<typeof RulesSchema>) => `${JSON.stringify(data, null, 2)}\n`;
 
-function allFiles({ budget, months, bank, accounts }: Books): Record<string, string> {
+function allFiles({ budget, months, bank, accounts, rules }: Books): Record<string, string> {
 	const files = Object.entries(months).map(([month, file]) => [monthFile(month), format(file)]);
 	const imported = [...new Set(bank.map(({ date }) => monthOfDay(date)))].map((month) => [bankFile(month), format({ rows: bank.filter(({ date }) => monthOfDay(date) === month) })]);
 	const named = accounts.length ? { [ACCOUNTS_FILE]: format({ accounts }) } : {};
-	return { [BUDGET_FILE]: format(budget), ...Object.fromEntries([...files, ...imported]), ...named };
+	const ruled = rules.length ? { [RULES_FILE]: format({ rules }) } : {};
+	return { [BUDGET_FILE]: format(budget), ...Object.fromEntries([...files, ...imported]), ...named, ...ruled };
 }
 
 /** The files to write to turn `before` into `after`, by path. Without `before`, that is every file. */
 export function changedFiles(before: Books | null, after: Books): Record<string, string> {
 	const old = before ? allFiles(before) : {};
-	return Object.fromEntries(Object.entries(allFiles(after)).filter(([path, text]) => text !== old[path]));
+	// A save can't delete a file, so the last rule to go leaves an empty list.
+	const emptied = old[RULES_FILE] && !after.rules.length ? { [RULES_FILE]: format({ rules: [] }) } : {};
+	return Object.fromEntries(Object.entries({ ...allFiles(after), ...emptied }).filter(([path, text]) => text !== old[path]));
 }

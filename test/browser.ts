@@ -712,6 +712,58 @@ try {
 	console.log('ok: importing the file again on another device picks its account and adds nothing, and a deleted purchase stays deleted');
 	console.log('ok: a file for the wrong account gets a warning, and an account can be renamed');
 
+	const zelle = (amount: string) => `${day},${day},Zelle from Kent,,Return,${amount},`;
+	const zelles = ['Transaction Date,Post Date,Description,Category,Type,Amount,Memo', ...['100.00', '35.00', '50.00'].map(zelle)].join('\n');
+	await importFile(couch, 'kent.csv', zelles);
+	await from.selectOption({ label: 'A new account' });
+	const kentRow = (amount: string) => couch.locator('.review li').filter({ hasText: `+${amount}` }).getByRole('button', { name: /^Category: / });
+	await pick(kentRow('$100.00'), 'Utilities');
+	assert.match(await shownIn(kentRow('$35.00')), /^Utilities/, 'the same shop is chosen once');
+	await pick(kentRow('$35.00'), 'Eating out');
+	const asked = couch.getByRole('dialog', { name: 'Remember this for Zelle from Kent?' });
+	assert.deepEqual((await asked.locator('li').allInnerTexts()).map((each) => each.replace(/\s+/g, ' ')), [
+		'$100.00 is always Utilities Other amounts are Eating out',
+		'$35.00 is always Eating out Other amounts are Utilities',
+		'Both You choose a category for other amounts',
+		"Don't save a rule",
+	]);
+	await asked.getByRole('button', { name: 'Cancel' }).click();
+	assert.match(await shownIn(kentRow('$35.00')), /^Utilities/, 'Cancel changes nothing');
+	await pick(kentRow('$35.00'), 'Eating out');
+	await asked.getByRole('button', { name: '$100.00 is always Utilities' }).click();
+	assert.match(await shownIn(kentRow('$50.00')), /^Eating out/);
+	await couch.getByLabel('Name this account').fill('Zelle');
+	await couch.getByRole('button', { name: 'Add 3' }).click();
+	await couch.getByText('Added 3 transactions.').waitFor();
+	await couch.getByRole('link', { name: 'Back to your transactions' }).click();
+	console.log('ok: replacing a category in an import offers a rule for the exact amount');
+
+	const enterFromKent = async (amount: string) => {
+		await couch.getByRole('button', { name: 'Add transaction' }).click();
+		await couch.getByLabel('Amount').fill(amount);
+		await couch.getByText('Received', { exact: true }).last().click();
+		await couch.getByLabel('Payee', { exact: true }).fill('zelle from kent');
+	};
+	await enterFromKent('100');
+	assert.match(await shownIn(categoryField(couch)), /^Utilities/);
+	await couch.getByLabel('Amount').fill('12');
+	assert.match(await shownIn(categoryField(couch)), /^Eating out/);
+	await couch.getByLabel('Amount').fill('100');
+	await pick(categoryField(couch), 'Groceries');
+	await couch.getByRole('button', { name: 'Save' }).click();
+	const changing = couch.getByRole('dialog', { name: 'Change the rule for zelle from kent?' });
+	await changing.getByText('Your rule says $100.00 is Utilities.').waitFor();
+	await changing.getByRole('button', { name: '$100.00 is always Groceries' }).click();
+	await changing.waitFor({ state: 'detached' });
+	await couch.getByText('Saved to GitHub').waitFor();
+	assert.deepEqual(JSON.parse(bank.files['rules.json'] ?? '').rules.map(({ amount }: { amount: number }) => amount), [10000]);
+	await couch.getByRole('link', { name: 'Settings' }).click();
+	await couch.getByText('+$100.00 is always Groceries').waitFor();
+	await couch.getByRole('button', { name: 'Delete the rule for zelle from kent +$100.00' }).click();
+	assert.equal(await couch.getByRole('heading', { name: 'Rules for exact amounts' }).count(), 0);
+	await waitUntil(() => JSON.parse(bank.files['rules.json'] ?? '').rules.length === 0);
+	console.log('ok: a rule fills in a new transaction, can be changed, and can be deleted in Settings');
+
 	const oaxaca = new FakeGitHub();
 	const spanish = await openDevice('es-MX', oaxaca);
 	await spanish.getByText('Este es un presupuesto de ejemplo.').waitFor();

@@ -167,6 +167,18 @@ export const es: Text = {
 		emptyFor: (name, month) => `Todavía no hay transacciones de ${name} en ${month}.`,
 	},
 
+	rules: {
+		ask: (payee) => `¿Recordar esto para ${payee}?`,
+		always: (amount, category) => `${amount} siempre va en ${category}`,
+		both: 'Las dos',
+		others: (category) => `Los demás montos van en ${category}`,
+		othersAsk: 'Tú eliges la categoría de los demás montos',
+		none: 'No guardar una regla',
+		askChange: (payee) => `¿Cambiar la regla de ${payee}?`,
+		current: (amount, category) => `Tu regla dice que ${amount} va en ${category}.`,
+		once: 'Solo esta vez',
+	},
+
 	import: {
 		title: 'Importar de tu banco',
 		back: 'Volver a tus transacciones',
@@ -278,6 +290,9 @@ export const es: Text = {
 		currencyLabel: 'Moneda de este presupuesto',
 		currencyHelp: 'Todas las personas que usan este presupuesto ven la misma moneda. Cambiarla no convierte tus montos.',
 		currencyLimit: 'Tu presupuesto ya tiene montos, así que la lista no incluye las monedas con otra cantidad de decimales.',
+		rules: 'Reglas para montos exactos',
+		rulesHelp: 'Las transacciones nuevas con estos montos reciben estas categorías. Los demás montos reciben la categoría de siempre. Eliminar una regla no cambia las transacciones anteriores.',
+		deleteRule: (payee, amount) => `Eliminar la regla de ${payee} por ${amount}`,
 		backup: 'Copia de seguridad',
 		backupStatus: (status, repo) => `**${status}**. Tu presupuesto está en [${repo}](repo).`,
 		backUpNow: 'Guardar en GitHub ahora',
