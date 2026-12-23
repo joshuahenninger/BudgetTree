@@ -1,7 +1,7 @@
 import { guessCurrency } from './currency.ts';
 import { BUDGET_FILE, type Books, changedFiles, describeIssue, readBooks } from './files.ts';
 import { GUIDE } from './guide.ts';
-import { type RepoAccess, commitFiles, readHead, readSnapshot } from './github.ts';
+import { type RepoAccess, checkPrivate, commitFiles, readHead, readSnapshot } from './github.ts';
 import { COUNTRY } from './locale.ts';
 import { Problem } from './problem.ts';
 import { sampleBooks } from './sample.ts';
@@ -45,11 +45,13 @@ const HARMLESS_FILES = /^(readme|license|agents|claude)(\.\w+)?$|^\.git(ignore|a
 /**
  * A budget kept in a private repo. Opening a new repo puts a starter budget in it.
  * Opening a repo that holds other files and no budget throws `wrong-repo` and adds nothing.
+ * A repo that was made public since it was connected throws `public-repo`, and nothing is read or saved.
  * @param mayStart When false, a new repo throws `wrong-repo` too.
  */
 export function githubHome(access: RepoAccess, mayStart = true): BudgetHome {
 	return {
 		async open(known) {
+			await checkPrivate(access);
 			const head = await readHead(access);
 			if (known && head === known.head) return known;
 			// Starting a new budget here would replace the copy this device has.
@@ -68,6 +70,7 @@ export function githubHome(access: RepoAccess, mayStart = true): BudgetHome {
 			refuseUnreadable(books);
 			const files = changedFiles(opened.books, books);
 			if (!Object.keys(files).length) return { ...opened, books };
+			await checkPrivate(access);
 			return { books, head: await commitFiles(access, opened.head, { ...files, ...guideFiles(opened.lacks) }, message), lacks: [] };
 		},
 	};

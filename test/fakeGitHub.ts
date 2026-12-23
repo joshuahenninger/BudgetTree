@@ -9,11 +9,11 @@ interface Options {
 
 export class FakeGitHub {
 	readonly repo = 'sam/budgettree-data';
+	isPrivate: boolean;
 	keyCan: 'write' | 'read' | 'nothing';
 	/** Answers every call with this response instead, when set. */
 	outage: (() => Response) | null = null;
 
-	private readonly isPrivate: boolean;
 	private head: string | null = null;
 	private count = 0;
 	private readonly blobs = new Map<string, string>();

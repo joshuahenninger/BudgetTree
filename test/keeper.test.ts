@@ -165,6 +165,21 @@ test('a backup that failed is tried again a minute later', async () => {
 	expect(planned().groceries).toBe(65000);
 });
 
+test('nothing is saved to a repo that was made public, and the edit goes out once it is private again', async () => {
+	const { github, openDevice, planned } = setUp();
+	const phone = await openDevice();
+	vi.useFakeTimers();
+	github.isPrivate = false;
+	phone.edit(plan('groceries', 65000));
+	await phone.sync();
+	expect(phone.getState()).toMatchObject({ waiting: 1, sync: { kind: 'failed', problem: { kind: 'public-repo' } } });
+	expect(github.commitCount).toBe(1);
+	github.isPrivate = true;
+	await vi.advanceTimersByTimeAsync(60_000);
+	expect(phone.getState()).toMatchObject({ waiting: 0, sync: { kind: 'idle' } });
+	expect(planned().groceries).toBe(65000);
+});
+
 test('coming back to the page takes in what another device saved', async () => {
 	const { openDevice } = setUp();
 	const [phone, laptop] = [await openDevice(), await openDevice()];

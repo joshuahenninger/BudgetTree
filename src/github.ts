@@ -81,14 +81,22 @@ function toBase64(text: string) {
 }
 
 /**
+ * Confirms that the repo is still private, and returns what GitHub says about it.
+ * @throws {Problem} `public-repo` when anyone can read it.
+ */
+export async function checkPrivate(access: RepoAccess): Promise<v.InferOutput<typeof RepoInfo>> {
+	const info = await call(access, 'GET', '', RepoInfo);
+	if (!info.private) throw new Problem('public-repo', words.problems.publicRepo(access.repo));
+	return info;
+}
+
+/**
  * Confirms that the key can read and change a private repo, and finds the repo's main branch.
  * @throws {Problem} When the key is refused, can't save, or the repo is public.
  */
 export async function checkAccess({ repo, key }: Pick<RepoAccess, 'repo' | 'key'>): Promise<RepoAccess> {
 	const access = { repo, key, branch: 'main' };
-	const info = await call(access, 'GET', '', RepoInfo);
-	if (!info.private) throw new Problem('public-repo', words.problems.publicRepo(repo));
-	access.branch = info.default_branch;
+	access.branch = (await checkPrivate(access)).default_branch;
 	// GitHub describes the person's rights to the repo, not the key's. Storing a blob that no commit
 	// uses is the only way to test the key without changing anything. An empty repo refuses blobs, and
 	// its first commit tests the key instead.

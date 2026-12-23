@@ -135,14 +135,22 @@ describe('the guide for AI agents', () => {
 });
 
 describe('opening again', () => {
-	test('asks GitHub one question when nothing changed', async () => {
+	test('asks GitHub only if the repo is private and what is newest when nothing changed', async () => {
 		const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
 		const access = await checkAccess(use(github));
 		const opened = await githubHome(access).open();
 		const fetch = vi.fn(github.fetch);
 		vi.stubGlobal('fetch', fetch);
 		expect(await githubHome(access).open(opened)).toBe(opened);
-		expect(fetch.mock.calls.map(([url]) => url)).toEqual([`https://api.github.com/repos/${github.repo}/git/ref/heads/main`]);
+		expect(fetch.mock.calls.map(([url]) => url)).toEqual([`https://api.github.com/repos/${github.repo}`, `https://api.github.com/repos/${github.repo}/git/ref/heads/main`]);
+	});
+
+	test('a repo that was made public is reported, even when nothing changed', async () => {
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
+		const home = githubHome(await checkAccess(use(github)));
+		const opened = await home.open();
+		github.isPrivate = false;
+		await expect(home.open(opened)).rejects.toMatchObject({ kind: 'public-repo' });
 	});
 
 	test('a repo that lost its budget is reported, and no starter budget is put in it', async () => {

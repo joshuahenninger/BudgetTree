@@ -145,7 +145,7 @@ A browser or password manager can save the connection like any other sign-in, wi
 
 Clearing a browser's site data erases the key and any changes that aren't on GitHub yet, so **Connect** tells people to make an exception for the site. The directions name no browser, because each one calls this something else.
 
-The app refuses to connect to a public repo.
+The app refuses to connect to a public repo. It checks again each time it syncs, and stops syncing if the repo was made public.
 
 ### Settings
 
