@@ -1,13 +1,13 @@
-import { type ChangeEvent, useState, useSyncExternalStore } from 'react';
+import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from 'react';
 import { LineOptions, linesFor } from './LineOptions.tsx';
 import { Rich } from './Rich.tsx';
-import { type FileProblem, readChase } from './chase.ts';
-import { applyEdit } from './edits.ts';
-import { type Month, bankRowKey, monthOfDay } from './files.ts';
+import { type BankFile, type FileProblem, readChase } from './chase.ts';
+import { applyEdit, newId } from './edits.ts';
+import { type Account, type Month, bankRowKey, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, viewMonth } from './math.ts';
 import { type Money, moneyIn } from './money.ts';
-import { type Choice, type Review, type ReviewRow, changeRow, importEdit, isReady, isUndecided, reviewFile } from './review.ts';
+import { type Choice, type Review, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, likelyAccount, reviewFile } from './review.ts';
 import { transactionsHash } from './route.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
@@ -18,17 +18,20 @@ const words = text.import;
 // An id could be any text, so these have a mark that the app's own ids never do.
 const SAME = ':same';
 const LEAVE_OUT = ':leave-out';
+const NEW_ACCOUNT = ':new';
+
+const isTaken = (name: string, others: string[]) => others.some((each) => each.toLowerCase() === name.trim().toLowerCase());
 
 function explain(problem: FileProblem): string {
 	switch (problem.problem) {
 		case 'not-chase':
 			return words.notChase;
-		case 'no-account':
-			return words.noAccount;
 		case 'bad-row':
 			return words.badRow(problem.number);
 	}
 }
+
+type Change = Partial<Pick<ReviewRow, 'payee' | 'choice'>>;
 
 interface RowProps {
 	row: ReviewRow;
@@ -37,7 +40,7 @@ interface RowProps {
 	money: Money;
 	/** How many rows in the file look the same as this one, itself included. */
 	alike: number;
-	onChange: (change: Partial<Pick<ReviewRow, 'payee' | 'choice'>>) => void;
+	onChange: (change: Change) => void;
 }
 
 function Row({ view, money, row: { row, type, payee, date, section, choice, entered }, alike, onChange }: RowProps) {
@@ -83,50 +86,78 @@ function Row({ view, money, row: { row, type, payee, date, section, choice, ente
 	);
 }
 
+interface AccountNameProps {
+	account: Account;
+	/** The names of the other accounts. */
+	others: string[];
+	onRename: (name: string) => void;
+}
+
+function AccountName({ account, others, onRename }: AccountNameProps) {
+	const [name, setName] = useState(account.name);
+	const taken = isTaken(name, others);
+
+	function rename(event: FormEvent) {
+		event.preventDefault();
+		if (name.trim() && !taken) onRename(name.trim());
+	}
+
+	return (
+		<form onSubmit={rename}>
+			<span className="field">
+				<input aria-label={`${words.accountName}: ${account.name}`} value={name} maxLength={40} autoComplete="off" onChange={(event) => setName(event.currentTarget.value)} />
+				<button type="submit" disabled={!name.trim() || taken || name.trim() === account.name}>
+					{text.save}
+				</button>
+			</span>
+			{taken && <small className="over">{words.nameTaken}</small>}
+		</form>
+	);
+}
+
 interface Props {
 	/** Null while this device shows the sample. */
 	connection: Connection | null;
 	keeper: BudgetKeeper;
 }
 
-interface Opened extends Omit<Review, 'rows'> {
-	account: string;
-	/** Every transaction in the file, pending ones included. */
-	total: number;
-	pending: number;
-}
-
 /** Brings in transactions from a file that Chase made. The file is read here and never sent anywhere. */
 export function ImportPage({ connection, keeper }: Props) {
 	const { books } = useSyncExternalStore(keeper.subscribe, keeper.getState);
-	const [file, setFile] = useState<Opened | null>(null);
-	const [rows, setRows] = useState<ReviewRow[]>([]);
+	const [file, setFile] = useState<{ name: string; content: BankFile } | null>(null);
+	/** The id of the account the file is from. A new account has its id before it has a name. */
+	const [account, setAccount] = useState<string | null>(null);
+	const [newName, setNewName] = useState('');
+	const [review, setReview] = useState<Review | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [done, setDone] = useState<string | null>(null);
+	const accounts = accountsIn(books);
+
+	function chooseAccount(content: BankFile, id: string) {
+		setAccount(id);
+		setReview(reviewFile(books, content, id, today()));
+	}
+
+	function close() {
+		setFile(null);
+		setAccount(null);
+		setNewName('');
+		setReview(null);
+	}
 
 	async function open({ currentTarget: field }: ChangeEvent<HTMLInputElement>) {
 		const [chosen] = field.files ?? [];
 		if (!chosen) return;
-		const result = readChase(chosen.name, await chosen.text(), moneyIn(books.budget.currency, 'en-US'));
+		const content = readChase(await chosen.text(), moneyIn(books.budget.currency, 'en-US'));
 		// The same file can be chosen again after a mistake.
 		field.value = '';
+		close();
 		setDone(null);
-		setProblem('problem' in result ? explain(result) : null);
-		if ('problem' in result) return setFile(null);
-		const { rows, ...counts } = reviewFile(books, result, today());
-		setRows(rows);
-		setFile({ ...counts, account: result.account, total: result.rows.length + result.pending, pending: result.pending });
-		scrollTo(0, 0);
-	}
-
-	function save() {
-		const edit = importEdit(books, rows, connection?.device ?? text.budget.thisDevice);
-		keeper.edit(edit);
-		const left = rows.filter(isUndecided);
-		const added = rows.filter((row) => isReady(row) && row.choice?.kind === 'add').length;
-		setDone(added ? words.added(added) : text.notices.saved);
-		setRows(left);
-		if (!left.length) setFile(null);
+		setProblem('problem' in content ? explain(content) : null);
+		if ('problem' in content) return;
+		setFile({ name: chosen.name, content });
+		const known = accounts.length ? likelyAccount(books, content)?.id : newId();
+		if (known) chooseAccount(content, known);
 		scrollTo(0, 0);
 	}
 
@@ -168,19 +199,48 @@ export function ImportPage({ connection, keeper }: Props) {
 					<p className="quiet">{words.computer}</p>
 					<p className="quiet">{words.stays}</p>
 				</section>
+				{accounts.length > 0 && (
+					<section>
+						<h2>{words.accounts}</h2>
+						{accounts.map((each) => (
+							<AccountName key={each.id} account={each} others={accounts.filter(({ id }) => id !== each.id).map(({ name }) => name)} onRename={(name) => keeper.edit({ kind: 'account', id: each.id, name })} />
+						))}
+						<p className="quiet">{words.accountsHelp}</p>
+					</section>
+				)}
 			</main>
 		);
 
+	const { content } = file;
+	const isNew = account !== null && !accounts.some(({ id }) => id === account);
+	const taken = isNew && isTaken(newName, accounts.map(({ name }) => name));
+	const needsName = isNew && (!newName.trim() || taken);
+	const likely = likelyAccount(books, content);
+	const elsewhere = account !== null && likely && likely.id !== account ? likely : null;
+
+	function save() {
+		if (!review || account === null) return;
+		if (isNew) keeper.edit({ kind: 'account', id: account, name: newName.trim() });
+		keeper.edit(importEdit(books, review.rows, connection?.device ?? text.budget.thisDevice));
+		const left = review.rows.filter(isUndecided);
+		setDone(adding ? words.added(adding) : text.notices.saved);
+		if (left.length) setReview({ ...review, rows: left });
+		else close();
+		scrollTo(0, 0);
+	}
+
+	const rows = review?.rows ?? [];
 	const money = moneyIn(books.budget.currency);
 	const viewOf = (month: Month): MonthView => viewMonth(applyEdit(books, { kind: 'start-month', month }), month, thisMonth());
 	const views = new Map([...new Set(rows.map(({ date }) => monthOfDay(date)))].map((month) => [month, viewOf(month)]));
 	const income = new Set(books.budget.income.map(({ id }) => id));
 	const looks = (row: ReviewRow) => bankRowKey({ ...row.row, copy: 1 });
 	const list = (section: ReviewRow['section']) => rows.filter((row) => row.section === section);
+	const change = (key: string, change: Change) => setReview((before) => before && { ...before, rows: changeRow(before.rows, key, change, income) });
 	const listOf = (shown: ReviewRow[]) => (
 		<ul className="review">
 			{shown.map((row) => (
-				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} onChange={(change) => setRows((before) => changeRow(before, row.key, change, income))} />
+				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} onChange={(changed) => change(row.key, changed)} />
 			))}
 		</ul>
 	);
@@ -188,15 +248,47 @@ export function ImportPage({ connection, keeper }: Props) {
 	const ready = rows.filter(isReady);
 	const adding = ready.filter(({ choice }) => choice?.kind === 'add').length;
 	const undecided = rows.filter(isUndecided).length;
-	const counts = [file.already && words.already(file.already), file.pending && words.pending(file.pending), file.early && words.early(file.early)].filter(Boolean);
+	const isIdle = ready.length + undecided === 0;
+	const counts = [review?.already && words.already(review.already), content.pending && words.pending(content.pending), review?.early && words.early(review.early)].filter(Boolean);
 
 	return (
 		<main className="page settings">
 			{top}
-			<p>
-				{[words.inFile(file.total, file.account), ...counts].join(' ')}
-				{ready.length + undecided === 0 && ` ${words.nothingNew}`}
-			</p>
+			<section>
+				{accounts.length > 0 && (
+					<label>
+						{words.whichAccount}
+						<select value={account === null ? '' : isNew ? NEW_ACCOUNT : account} onChange={({ currentTarget: { value } }) => chooseAccount(content, value === NEW_ACCOUNT ? newId() : value)}>
+							<option value="" disabled>
+								{words.chooseAccount}
+							</option>
+							{accounts.map(({ id, name }) => (
+								<option key={id} value={id}>
+									{name}
+								</option>
+							))}
+							<option value={NEW_ACCOUNT}>{words.newAccount}</option>
+						</select>
+					</label>
+				)}
+				{isNew && !isIdle && (
+					<label>
+						{words.nameAccount}
+						<input name="account" value={newName} placeholder={words.accountExample} maxLength={40} autoComplete="off" autoCapitalize="words" onChange={(event) => setNewName(event.currentTarget.value)} />
+						{taken && <small className="over">{words.nameTaken}</small>}
+					</label>
+				)}
+				{elsewhere && (
+					<p className="problem" role="alert">
+						{words.elsewhere(elsewhere.rows, accounts.find(({ id }) => id === elsewhere.id)!.name)}
+					</p>
+				)}
+				<p className="quiet">
+					{[words.inFile(content.rows.length + content.pending, file.name), ...counts].join(' ')}
+					{review && isIdle && ` ${words.nothingNew}`}
+				</p>
+				{isIdle && <div className="actions">{chooser}</div>}
+			</section>
 			{fresh.length > 0 && (
 				<div>
 					<h2>{words.toReview(fresh.length)}</h2>
@@ -217,15 +309,14 @@ export function ImportPage({ connection, keeper }: Props) {
 					{listOf(leftOut)}
 				</details>
 			)}
-			{ready.length + undecided === 0 && <div className="actions">{chooser}</div>}
-			{ready.length + undecided > 0 && (
+			{!isIdle && (
 				<div className="dock">
 					<div className="move">
-						<p className="quiet">{undecided > 0 && words.undecided(undecided)}</p>
-						<button type="button" onClick={() => setFile(null)}>
+						<p className="quiet">{needsName ? words.needsName : undecided > 0 && words.undecided(undecided)}</p>
+						<button type="button" onClick={close}>
 							{text.cancel}
 						</button>
-						<button type="button" className="primary" disabled={!ready.length} onClick={save}>
+						<button type="button" className="primary" disabled={!ready.length || needsName} onClick={save}>
 							{adding ? words.add(adding) : text.save}
 						</button>
 					</div>

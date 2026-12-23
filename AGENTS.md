@@ -36,6 +36,7 @@ node ~/budgettree.mjs validate           # exits 1 when a file has a mistake
 budget.json             income sources, groups, and categories
 months/2026-12.json     that month's planned amounts and transactions
 bank/2026-12.json       the rows of bank files that were imported, for that month
+bank/accounts.json      the names of the accounts those files came from
 ```
 
 Money is a whole number of the currency's smallest unit. That is cents for dollars, so `$12.50` is `1250`. Yen have no decimals, so `¥1,250` is `1250`. Kuwaiti dinars have three, so `1.250` is `1250`. Dates look like `2026-12-22`. An id is any text that nothing else uses. The app makes ids of eight lowercase letters and digits. Never change an id, because other files point to it.
@@ -97,16 +98,26 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 ```json
 {
   "rows": [
-    { "account": "1234", "date": "2026-12-20", "amount": -4210, "text": "CORNER MARKET 0412", "transaction": "b2n8f5ux" },
-    { "account": "1234", "date": "2026-12-20", "amount": -4210, "text": "CORNER MARKET 0412", "copy": 2 }
+    { "account": "r5g9k1zt", "date": "2026-12-20", "amount": -4210, "text": "CORNER MARKET 0412", "transaction": "b2n8f5ux" },
+    { "account": "r5g9k1zt", "date": "2026-12-20", "amount": -4210, "text": "CORNER MARKET 0412", "copy": 2 }
   ]
 }
 ```
 
 - The app writes these files so that importing the same days again adds nothing. Don't change them. When you change or delete a transaction, leave its row as it is.
-- `account` is the last four digits. `amount` is below zero when money left the account.
+- `account` is an id from `bank/accounts.json`. `amount` is below zero when money left the account.
 - `transaction` is the transaction that the row was added as or matched with. It may be deleted since. A row without one was left out.
 - `copy` numbers rows that are the same in everything else. They are separate purchases.
+
+`bank/accounts.json`:
+
+```json
+{
+  "accounts": [{ "id": "r5g9k1zt", "name": "Checking" }]
+}
+```
+
+- To rename an account, change its `name` and leave its `id`. An account that isn't in this file shows its id as its name.
 
 To start a month that has no file, copy `planned` from the latest month before it, leave out archived lines, and start `transactions` as `{}`. Don't copy `movedBack`.
 

@@ -4,7 +4,7 @@ import { applyEdit, describeEdits, findTransaction } from '../src/edits.ts';
 import { type Books, type Transaction, changedFiles, readBooks } from '../src/files.ts';
 import { viewMonth } from '../src/math.ts';
 import { moneyIn } from '../src/money.ts';
-import { type Choice, type ReviewRow, changeRow, importEdit, isReady, isUndecided, reviewFile, tidyName } from '../src/review.ts';
+import { type Choice, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, likelyAccount, reviewFile, tidyName } from '../src/review.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const TODAY = '2026-12-22';
@@ -14,21 +14,21 @@ const INCOME = new Set(['paycheck-1', 'paycheck-2']);
 type Line = [day: string, text: string, amount: string, type?: string];
 
 /** A card file with these rows. Days are in December 2026 unless they have a month. */
-function card(lines: Line[], account = '1234'): BankFile {
+function card(lines: Line[]): BankFile {
 	const rows = lines.map(([day, text, amount, type = 'Sale']) => {
 		const date = `${day.includes('/') ? day : `12/${day}`}/2026`;
 		return `${date},${date},${text},,${type},${amount},`;
 	});
-	return readChase(`Chase${account}_Activity.CSV`, ['Transaction Date,Post Date,Description,Category,Type,Amount,Memo', ...rows].join('\n'), moneyIn('USD', 'en-US')) as BankFile;
+	return readChase(['Transaction Date,Post Date,Description,Category,Type,Amount,Memo', ...rows].join('\n'), moneyIn('USD', 'en-US')) as BankFile;
 }
 
-const review = (books: Books, ...lines: Line[]) => reviewFile(books, card(lines), TODAY);
+const review = (books: Books, ...lines: Line[]) => reviewFile(books, card(lines), 'card', TODAY);
 const shown = (rows: ReviewRow[]) => rows.map(({ section, payee, choice }) => [section, payee, choice?.kind === 'add' ? choice.line : choice?.kind === 'same' ? choice.id : (choice?.kind ?? null)]);
 const add = (line: string): Choice => ({ kind: 'add', line });
 
 /** Reviews a file, puts every undecided row in Eating out unless `decide` says otherwise, and saves it. */
-function importLines(books: Books, lines: Line[], decide: (rows: ReviewRow[]) => ReviewRow[] = (rows) => rows, account?: string): Books {
-	const rows = decide(reviewFile(books, card(lines, account), TODAY).rows).map((row) => (row.choice ? row : { ...row, choice: add('eating-out') }));
+function importLines(books: Books, lines: Line[], decide: (rows: ReviewRow[]) => ReviewRow[] = (rows) => rows, account = 'card'): Books {
+	const rows = decide(reviewFile(books, card(lines), account, TODAY).rows).map((row) => (row.choice ? row : { ...row, choice: add('eating-out') }));
 	return applyEdit(books, importEdit(books, rows, 'Laptop'));
 }
 
@@ -73,7 +73,7 @@ describe('two purchases that look the same', () => {
 	});
 
 	test('on two accounts are two purchases', () => {
-		const books = importLines(importLines(sample, [coffee]), [coffee], undefined, '5678');
+		const books = importLines(importLines(sample, [coffee]), [coffee], undefined, 'checking');
 		expect(amountsFrom(books, 'Coffee Bar')).toEqual([500, 500]);
 	});
 });
@@ -90,7 +90,7 @@ describe('importing again', () => {
 
 	test('on two devices at once adds each purchase one time', () => {
 		const file: Line[] = [['19', 'BLUE DOOR', '-31.00']];
-		const edits = ['Phone', 'Laptop'].map((device) => importEdit(books, reviewFile(books, card(file), TODAY).rows, device));
+		const edits = ['Phone', 'Laptop'].map((device) => importEdit(books, reviewFile(books, card(file), 'card', TODAY).rows, device));
 		expect(amountsFrom(edits.reduce(applyEdit, books), 'Blue Door')).toEqual([3100, 3100]);
 		expect(edits.reduce(applyEdit, books)).toEqual(applyEdit(books, edits[0]!));
 	});
@@ -224,12 +224,43 @@ describe('rows to leave out', () => {
 test('paychecks in one file go to one income line each', () => {
 	const started = applyEdit(sample, { kind: 'start-month', month: '2027-01' });
 	const text = ['Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #', ...['01/15', '01/01', '01/29'].map((day) => `CREDIT,${day}/2027,NORTHSIDE DENTAL PAYROLL PPD ID: 1,1700.00,ACH_CREDIT,1.00,`)].join('\n');
-	const { rows } = reviewFile(started, readChase('Chase1234_Activity.CSV', text, moneyIn('USD', 'en-US')) as BankFile, '2027-01-30');
+	const { rows } = reviewFile(started, readChase(text, moneyIn('USD', 'en-US')) as BankFile, 'checking', '2027-01-30');
 	expect(rows.map(({ date, choice }) => [date, choice])).toEqual([
 		['2027-01-29', null],
 		['2027-01-15', add('paycheck-2')],
 		['2027-01-01', add('paycheck-1')],
 	]);
+});
+
+describe('accounts', () => {
+	const [tea, door, books]: [Line, Line, Line] = [['18', 'TEA HOUSE', '-4.00'], ['19', 'BLUE DOOR', '-31.00'], ['20', 'BOOK NOOK', '-12.00']];
+	const name = (before: Books, id: string, name: string) => applyEdit(before, { kind: 'account', id, name });
+
+	test('can be named, and named again without losing what was imported', () => {
+		const first = importLines(name(sample, 'a1', 'Checking'), [tea], undefined, 'a1');
+		const renamed = name(first, 'a1', 'Joint checking');
+		expect(accountsIn(renamed)).toEqual([{ id: 'a1', name: 'Joint checking' }]);
+		expect(reviewFile(renamed, card([tea]), 'a1', TODAY)).toEqual({ rows: [], already: 1, early: 0 });
+		expect(describeEdits(first, renamed, [{ kind: 'account', id: 'a1', name: 'Joint checking' }])).toBe('Name the account Joint checking');
+	});
+
+	test('go by their id until someone names them', () => {
+		const imported = importLines(name(sample, 'a1', 'Checking'), [tea], undefined, '1234');
+		expect(accountsIn(imported)).toEqual([{ id: 'a1', name: 'Checking' }, { id: '1234', name: '1234' }]);
+		expect(accountsIn(name(imported, '1234', 'Card'))).toEqual([{ id: 'a1', name: 'Checking' }, { id: '1234', name: 'Card' }]);
+	});
+
+	test('are guessed from the rows a file shares with what was imported', () => {
+		const imported = importLines(importLines(sample, [tea], undefined, 'checking'), [tea, door], undefined, 'card');
+		expect(likelyAccount(imported, card([tea, door, books]))).toEqual({ id: 'card', rows: 2 });
+		expect(likelyAccount(imported, card([books]))).toBeNull();
+	});
+
+	test('have their own file, which reads back', () => {
+		const named = name(sample, 'a1', 'Checking');
+		expect(changedFiles(sample, named)).toEqual({ 'bank/accounts.json': `${JSON.stringify({ accounts: [{ id: 'a1', name: 'Checking' }] }, null, 2)}\n` });
+		expect(readBooks(changedFiles(null, named))).toEqual({ books: named });
+	});
 });
 
 describe('saving', () => {
@@ -249,8 +280,8 @@ describe('saving', () => {
 		const files = changedFiles(sample, books);
 		expect(Object.keys(files)).toEqual(['months/2026-12.json', 'bank/2026-12.json']);
 		expect(JSON.parse(files['bank/2026-12.json']!).rows).toEqual([
-			{ account: '1234', date: '2026-12-18', amount: -3100, text: 'CORNER MARKET', transaction: Object.keys(edit.transactions)[0] },
-			{ account: '1234', date: '2026-12-19', amount: -900, text: 'CORNER MARKET', transaction: Object.keys(edit.transactions)[1] },
+			{ account: 'card', date: '2026-12-18', amount: -3100, text: 'CORNER MARKET', transaction: Object.keys(edit.transactions)[0] },
+			{ account: 'card', date: '2026-12-19', amount: -900, text: 'CORNER MARKET', transaction: Object.keys(edit.transactions)[1] },
 		]);
 		expect(readBooks(changedFiles(null, books))).toEqual({ books });
 	});

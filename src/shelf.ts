@@ -24,7 +24,19 @@ export interface Shelf {
 	onChange(listener: () => void): () => void;
 }
 
-const BudgetCopy = v.pipe(v.string(), v.parseJson(), v.object({ head: v.nullable(v.string()), lacks: v.array(v.string()), files: v.record(v.string(), v.string()) }));
+/*
+    12/22/26 - JMH
+
+    A copy holds only the files that the version which wrote it knew about,
+    next to the newest commit. A later version that reads one more file would
+    see that commit, fetch nothing, and then save that file without what is
+    already in it. Raise this number when the app starts to read another
+    file, so that every device fetches the budget once more.
+
+    Reason: Never treat an older version's copy as complete.
+*/
+const COPY_FORMAT = 2;
+const BudgetCopy = v.pipe(v.string(), v.parseJson(), v.object({ format: v.literal(COPY_FORMAT), head: v.nullable(v.string()), lacks: v.array(v.string()), files: v.record(v.string(), v.string()) }));
 /** Long enough for a slow backup, and short enough that a tab the phone froze in the middle of one can't block the others. */
 const LONGEST_TURN_MS = 60_000;
 const StoredEdit = v.pipe(v.string(), v.parseJson(), Edit);
@@ -81,7 +93,7 @@ export function browserShelf(repo: string): Shelf {
 			return { saved: readBudget(), waiting };
 		},
 		async keepBudget({ books, head, lacks }) {
-			write(budgetKey, JSON.stringify({ head, lacks, files: changedFiles(null, books) }));
+			write(budgetKey, JSON.stringify({ format: COPY_FORMAT, head, lacks, files: changedFiles(null, books) }));
 		},
 		async keepEdit({ id, edit }) {
 			write(editKey + id, JSON.stringify(edit));

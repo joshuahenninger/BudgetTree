@@ -43,7 +43,7 @@ describe('payee suggestions', () => {
 
 describe('the income that money received goes to', () => {
 	const empty = starterBooks('USD');
-	const withIncome = (planned: Record<string, number>): Books => ({ budget: { ...empty.budget, income: Object.keys(planned).map((id) => ({ id, name: id })) }, months: { '2026-12': { planned, transactions: {} } }, bank: [] });
+	const withIncome = (planned: Record<string, number>): Books => ({ budget: { ...empty.budget, income: Object.keys(planned).map((id) => ({ id, name: id })) }, months: { '2026-12': { planned, transactions: {} } }, bank: [], accounts: [] });
 	const receive = (books: Books, day: Day, payee: string, line: string, amount: number) =>
 		applyEdit(books, { kind: 'transaction', id: `${day}-${payee}`, transaction: { type: 'received', date: day, amount, line, payee, by: 'Phone', edited: `${day}T12:00:00.000Z` } });
 	const likely = (books: Books, month: string, payee: string, amount: number) => likelyIncome(books, payee, amount, viewMonth(books, month, month).income);

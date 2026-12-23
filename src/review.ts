@@ -1,7 +1,7 @@
 // Decides what each row of a bank's file is, and turns the decisions into an edit. Fixed rules only.
 import type { BankFile, FileRow } from './chase.ts';
 import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
-import { type Books, type Day, type Month, type Transaction, bankRowKey, monthOfDay } from './files.ts';
+import { type Account, type BankRow, type Books, type Day, type Month, type Transaction, bankLineKey, bankRowKey, monthOfDay } from './files.ts';
 import { viewMonth } from './math.ts';
 import { type Payee, likelyIncome, suggestPayees } from './payees.ts';
 
@@ -19,7 +19,8 @@ interface Entered {
 	samePayee: boolean;
 }
 
-export interface ReviewRow extends FileRow {
+export interface ReviewRow extends Omit<FileRow, 'row'> {
+	row: BankRow;
 	key: string;
 	type: Transaction['type'];
 	/** Where the rules put it. Changing the choice doesn't move it. */
@@ -143,8 +144,28 @@ function transactionFor({ type, date, row, payee }: ReviewRow, line: string, dev
 	return { type, date, amount: Math.abs(row.amount), line, payee: payee.trim(), by: device, edited: editTime() };
 }
 
+/** Every account that files were imported from. One that nobody named goes by its id. */
+export function accountsIn({ accounts, bank }: Books): Account[] {
+	const named = new Set(accounts.map(({ id }) => id));
+	const unnamed = [...new Set(bank.map(({ account }) => account))].filter((id) => !named.has(id));
+	return [...accounts, ...unnamed.map((id) => ({ id, name: id }))];
+}
+
+/**
+ * The account that already has the most rows from this file, or null when none has any. Files for
+ * the same account often overlap, so this is most likely the account the file is from.
+ */
+export function likelyAccount({ bank }: Books, { rows }: BankFile): { id: string; rows: number } | null {
+	const lines = new Set(rows.map(({ row }) => bankLineKey(row)));
+	const counts = new Map<string, number>();
+	for (const { account, ...line } of bank) if (lines.has(bankLineKey(line))) counts.set(account, (counts.get(account) ?? 0) + 1);
+	const [most] = [...counts].sort(([, a], [, b]) => b - a);
+	return most ? { id: most[0], rows: most[1] } : null;
+}
+
 /** Sorts the rows of a file into what is new, what someone already entered, and what to leave out. */
-export function reviewFile(books: Books, { rows }: BankFile, today: Day): Review {
+export function reviewFile(books: Books, file: BankFile, account: string, today: Day): Review {
+	const rows = file.rows.map((each) => ({ ...each, row: { account, ...each.row } }));
 	const firstMonth = Object.keys(books.months).sort()[0] ?? monthOfDay(today);
 	const recorded = new Map(books.bank.map((row) => [bankRowKey(row), row]));
 	const current = rows.filter(({ date }) => monthOfDay(date) >= firstMonth);

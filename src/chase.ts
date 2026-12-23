@@ -1,11 +1,14 @@
 // Reads the CSV file that chase.com makes of an account's activity.
 import * as v from 'valibot';
 import { parseCsv } from './csv.ts';
-import { BankRow, type Day, bankRowKey } from './files.ts';
+import { BankRow, type Day, bankLineKey } from './files.ts';
 import type { Money } from './money.ts';
 
+/** A bank row before anyone says which account it is from. */
+const Line = v.omit(BankRow, ['account', 'transaction']);
+
 export interface FileRow {
-	row: BankRow;
+	row: v.InferOutput<typeof Line>;
 	/** The day of the purchase, which can be earlier than the day in the bank's row. */
 	date: Day;
 	/** True for a payment to the card, which only moves money between a person's own accounts. */
@@ -13,15 +16,13 @@ export interface FileRow {
 }
 
 export interface BankFile {
-	/** The last four digits of the account. */
-	account: string;
 	rows: FileRow[];
 	/** How many rows the bank hasn't posted. Those can still change, so they aren't in `rows`. */
 	pending: number;
 }
 
 /** Why a file can't be used. `bad-row` counts rows from 1, with the column names as the first. */
-export type FileProblem = { problem: 'not-chase' | 'no-account' } | { problem: 'bad-row'; number: number };
+export type FileProblem = { problem: 'not-chase' } | { problem: 'bad-row'; number: number };
 
 const MOST_DAYS_TO_POST = 14;
 const DAY_MS = 86_400_000;
@@ -46,17 +47,14 @@ function purchaseDate(text: string, posted: Day): Day {
 
 /**
  * Reads a card's, checking account's, or savings account's file.
- * @param name The file's name, which is the only place Chase puts the account.
  * @param money The budget's currency, written the American way.
  */
-export function readChase(name: string, text: string, money: Money): BankFile | FileProblem {
+export function readChase(text: string, money: Money): BankFile | FileProblem {
 	const [header = [], ...body] = parseCsv(text);
 	const columns = header.map((column) => column.trim().toLowerCase());
 	const has = (...names: string[]) => names.every((each) => columns.includes(each));
 	const isCard = has('transaction date', 'post date', 'description', 'amount');
 	if (!isCard && !has('posting date', 'description', 'amount', 'balance')) return { problem: 'not-chase' };
-	const account = name.match(/chase(\d{4})(?!\d)/i)?.[1];
-	if (!account) return { problem: 'no-account' };
 
 	const entries = body
 		.map((fields, index) => ({ number: index + 2, get: (column: string) => fields[columns.indexOf(column)]?.trim() ?? '', isBlank: fields.every((field) => !field.trim()) }))
@@ -72,14 +70,13 @@ export function readChase(name: string, text: string, money: Money): BankFile | 
 		const [, minus, digits = ''] = get('amount').match(/^([-+]?)(.+)$/) ?? [];
 		const amount = digits ? money.parse(digits) : null;
 		if (amount === 0) continue;
-		const row = v.safeParse(BankRow, {
-			account,
+		const row = v.safeParse(Line, {
 			date: readDate(get(isCard ? 'transaction date' : 'posting date')),
 			amount: amount && minus === '-' ? -amount : amount,
 			text: (get('description') || get('type')).replace(/\s+/g, ' '),
 		});
 		if (!row.success) return { problem: 'bad-row', number };
-		const key = bankRowKey(row.output);
+		const key = bankLineKey(row.output);
 		const copy = (copies.get(key) ?? 0) + 1;
 		copies.set(key, copy);
 		rows.push({
@@ -88,5 +85,5 @@ export function readChase(name: string, text: string, money: Money): BankFile | 
 			payment: isCard && get('type').toLowerCase() === 'payment',
 		});
 	}
-	return { account, rows, pending: entries.length - posted.length };
+	return { rows, pending: entries.length - posted.length };
 }

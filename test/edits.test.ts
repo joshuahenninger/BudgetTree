@@ -165,7 +165,7 @@ describe('moving carryover money back to the budget', () => {
 
 describe('currency', () => {
 	const change = (currency: string): Edit => ({ kind: 'currency', currency });
-	const empty: Books = { budget: { ...sample.budget, categories: [{ id: 'rent', name: 'Rent', group: 'housing' }] }, months: { '2026-12': { planned: {}, transactions: {} } }, bank: [] };
+	const empty: Books = { budget: { ...sample.budget, categories: [{ id: 'rent', name: 'Rent', group: 'housing' }] }, months: { '2026-12': { planned: {}, transactions: {} } }, bank: [], accounts: [] };
 
 	test('changes the name of the money and leaves the amounts alone', () => {
 		const euros = after(change('EUR'));

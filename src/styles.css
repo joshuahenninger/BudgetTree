@@ -989,6 +989,10 @@ legend {
 	border-radius: 1rem;
 }
 
+.settings section > p {
+	overflow-wrap: anywhere;
+}
+
 .settings h2 {
 	font-size: 1.1rem;
 }

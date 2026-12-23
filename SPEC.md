@@ -88,7 +88,13 @@ This is the month's list, newest first, with a search box that finds a payee, no
 
 ### Import from Chase
 
-You download an account's activity from chase.com as a CSV file and choose that file here. The page reads it on your device and never sends it anywhere. Nothing is saved until you select **Add**.
+You download an account's activity from chase.com as a CSV file, choose that file here, and say which account it is from. The page reads it on your device and never sends it anywhere. Nothing is saved until you select **Add**.
+
+You name an account the first time you import from it, and pick it from a list after that. **Your accounts** on this screen renames one. The file's name doesn't matter.
+
+- When the file has rows that an account already has, the app picks that account for you.
+- If you pick a different one, the app warns you, because those rows would be added twice.
+- When the file shares no rows with any account, you pick one yourself.
 
 The app sorts the rows with fixed rules, in this order:
 
@@ -108,7 +114,6 @@ For a new row, the app fills in the name and category from the last time that sh
 - A debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the date they posted.
 - A row that you don't decide isn't saved, so the next import asks about it again.
 - **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.
-- The account's last four digits come from the name Chase gives the file, such as `Chase1234_Activity.CSV`. The app refuses a file without them, because it couldn't tell two accounts apart.
 - A file that has one row the app can't read is refused, and the app names the row.
 
 ### Sample budget
@@ -162,6 +167,7 @@ budgettree-data/            your private repo
 	budget.json             income sources, groups, and categories
 	months/2026-12.json     that month's planned amounts and transactions
 	bank/2026-12.json       the bank rows from that month that you imported or left out
+	bank/accounts.json      the names you gave the accounts you import from
 	AGENTS.md               written by the app, points agents to the guide
 	CLAUDE.md               written by the app, so Claude Code finds the guide too
 ```
@@ -212,12 +218,17 @@ interface BankFile {
 }
 
 interface BankRow {
-	account: string; // the last four digits
+	account: string; // the account's id
 	date: Day; // the bank's date, which can differ from the transaction's
 	amount: Amount; // below zero when money left the account
 	text: string; // what the bank wrote
 	copy?: number; // 2 for the second row that is the same in everything above
 	transaction?: string; // the transaction it became, or left out when you left it out
+}
+
+// bank/accounts.json
+interface AccountsFile {
+	accounts: { id: string; name: string }[]; // an account that isn't here goes by its id
 }
 ```
 
@@ -261,7 +272,7 @@ For a bank that **Import** can't read, you can hand an agent a statement and ask
 
 - The page is allowed to contact only its own address and `api.github.com`. It has no analytics, ads, or outside scripts.
 - The key stays in that device's browser. It opens one repo and expires after a year. Deleting it on GitHub cuts the device off.
-- The files are not encrypted beyond what GitHub does. Anyone who can open the repo can read the budget. Never enter account numbers. An import saves the last four digits of the account and the bank's description of each row.
+- The files are not encrypted beyond what GitHub does. Anyone who can open the repo can read the budget. Never enter account numbers. An import saves the name you give the account and the bank's description of each row.
 - A deleted transaction stays in the repo's history.
 - An agent sends what it reads to the company that runs it. The privacy page says so.
 - All GitHub Pages sites on one account share browser storage. Another site published under `joshuahenninger.github.io` could read a BudgetTree key, so publish only code you trust there, or give BudgetTree its own domain.

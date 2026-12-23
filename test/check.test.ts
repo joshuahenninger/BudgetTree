@@ -50,6 +50,12 @@ describe('mistakes', () => {
 		expect(check('bank/2026-12.json', { ...row, copy: 1 })).toEqual(['bank/2026-12.json at rows.0.copy: The first row has no copy number, and the second is 2']);
 	});
 
+	test('two bank accounts with one id', () => {
+		const check = (...accounts: object[]) => checkFiles({ ...changedFiles(null, sampleBooks('2026-12')), 'bank/accounts.json': JSON.stringify({ accounts }) }).map(describeIssue);
+		expect(check({ id: 'a1', name: 'Checking' }, { id: 'b2', name: 'Card' })).toEqual([]);
+		expect(check({ id: 'a1', name: 'Checking' }, { id: 'a1', name: 'Card' })).toEqual(['bank/accounts.json: More than one account has the id "a1"']);
+	});
+
 	test('every broken file is listed, not only the first', () => {
 		const files = { 'budget.json': '{', 'months/2026-11.json': '{"planned":{}}', 'months/december.json': '{}' };
 		expect(checkFiles(files).map((issue) => issue.file)).toEqual(['months/december.json', 'budget.json', 'months/2026-11.json']);
@@ -57,7 +63,7 @@ describe('mistakes', () => {
 });
 
 test("the agent guide's examples are files the app accepts", () => {
-	const [budget = '', month = '', bank = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
-	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month, 'bank/2026-12.json': bank })).toEqual([]);
+	const [budget = '', month = '', bank = '', accounts = ''] = [...readFileSync('AGENTS.md', 'utf8').matchAll(/```json\n([\s\S]*?)```/g)].map(([, json]) => json);
+	expect(checkFiles({ 'budget.json': budget, 'months/2026-12.json': month, 'bank/2026-12.json': bank, 'bank/accounts.json': accounts })).toEqual([]);
 	expect(checkFiles({ 'budget.json': budget, 'months/2026-11.json': month })).toHaveLength(1);
 });

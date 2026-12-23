@@ -62,6 +62,15 @@ test('a damaged copy of the budget is ignored and the waiting edits are kept', a
 	expect(await shelf.load()).toEqual({ saved: null, waiting: [{ id: '1', edit: plan(100) }] });
 });
 
+test("an older version's copy is ignored, because it can lack a file that this version reads", async () => {
+	const { kept } = stubStorage();
+	const shelf = browserShelf(REPO);
+	await shelf.keepBudget(budget);
+	expect((await shelf.load()).saved).toEqual(budget);
+	for (const [key, text] of kept) kept.set(key, JSON.stringify({ ...JSON.parse(text), format: undefined }));
+	expect((await shelf.load()).saved).toBeNull();
+});
+
 test('disconnecting leaves nothing of the budget on the device', async () => {
 	const { kept } = stubStorage();
 	await saveConnection({ repo: REPO, branch: 'main', key: 'github_pat_test', device: 'Phone' });

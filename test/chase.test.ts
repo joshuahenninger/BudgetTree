@@ -4,9 +4,8 @@ import { moneyIn } from '../src/money.ts';
 
 const CARD = 'Transaction Date,Post Date,Description,Category,Type,Amount,Memo';
 const CHECKING = 'Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #';
-const NAME = 'Chase1234_Activity20261201_20261221_20261222.CSV';
 
-const read = (header: string, lines: string[], name = NAME) => readChase(name, [header, ...lines].join('\r\n'), moneyIn('USD', 'en-US'));
+const read = (header: string, lines: string[]) => readChase([header, ...lines].join('\r\n'), moneyIn('USD', 'en-US'));
 const rowsOf = (header: string, ...lines: string[]) => (read(header, lines) as BankFile).rows;
 
 describe('a card file', () => {
@@ -19,9 +18,9 @@ describe('a card file', () => {
 				'12/15/2026,12/15/2026,Payment Thank You - Web,,Payment,350.00,',
 			),
 		).toEqual([
-			{ row: { account: '1234', date: '2026-12-18', amount: -3100, text: 'SQ *BLUE DOOR' }, date: '2026-12-18', payment: false },
-			{ row: { account: '1234', date: '2026-12-17', amount: 120450, text: 'CORNER MARKET, INC "EAST"' }, date: '2026-12-17', payment: false },
-			{ row: { account: '1234', date: '2026-12-15', amount: 35000, text: 'Payment Thank You - Web' }, date: '2026-12-15', payment: true },
+			{ row: { date: '2026-12-18', amount: -3100, text: 'SQ *BLUE DOOR' }, date: '2026-12-18', payment: false },
+			{ row: { date: '2026-12-17', amount: 120450, text: 'CORNER MARKET, INC "EAST"' }, date: '2026-12-17', payment: false },
+			{ row: { date: '2026-12-15', amount: 35000, text: 'Payment Thank You - Web' }, date: '2026-12-15', payment: true },
 		]);
 	});
 
@@ -37,7 +36,7 @@ describe('a card file', () => {
 	});
 
 	test('can have more columns, in another order', () => {
-		expect(rowsOf('Card,Amount,Description,Post Date,Transaction Date', '9999,-5.00,COFFEE,12/19/2026,12/18/2026')[0]!.row).toEqual({ account: '1234', date: '2026-12-18', amount: -500, text: 'COFFEE' });
+		expect(rowsOf('Card,Amount,Description,Post Date,Transaction Date', '9999,-5.00,COFFEE,12/19/2026,12/18/2026')[0]!.row).toEqual({ date: '2026-12-18', amount: -500, text: 'COFFEE' });
 	});
 });
 
@@ -67,17 +66,16 @@ describe('a checking file', () => {
 
 describe('a file that cannot be used', () => {
 	test.each([
-		['another kind of file', 'Date,Payee,Total', ['12/18/2026,COFFEE,5'], NAME, { problem: 'not-chase' }],
-		['a renamed file', CARD, ['12/18/2026,12/19/2026,COFFEE,,Sale,-5.00,'], 'december.csv', { problem: 'no-account' }],
-		['an amount that is not one', CARD, ['12/18/2026,12/19/2026,COFFEE,,Sale,-5.00,', '12/18/2026,12/19/2026,TEA,,Sale,five,'], NAME, { problem: 'bad-row', number: 3 }],
-		['a missing amount', CARD, ['12/18/2026,12/19/2026,COFFEE,,Sale,,'], NAME, { problem: 'bad-row', number: 2 }],
-		['a date that does not exist', CARD, ['02/30/2026,12/19/2026,COFFEE,,Sale,-5.00,'], NAME, { problem: 'bad-row', number: 2 }],
-	])('is refused: %s', (_, header, lines, name, problem) => {
-		expect(read(header, lines, name)).toEqual(problem);
+		['another kind of file', 'Date,Payee,Total', ['12/18/2026,COFFEE,5'], { problem: 'not-chase' }],
+		['an amount that is not one', CARD, ['12/18/2026,12/19/2026,COFFEE,,Sale,-5.00,', '12/18/2026,12/19/2026,TEA,,Sale,five,'], { problem: 'bad-row', number: 3 }],
+		['a missing amount', CARD, ['12/18/2026,12/19/2026,COFFEE,,Sale,,'], { problem: 'bad-row', number: 2 }],
+		['a date that does not exist', CARD, ['02/30/2026,12/19/2026,COFFEE,,Sale,-5.00,'], { problem: 'bad-row', number: 2 }],
+	])('is refused: %s', (_, header, lines, problem) => {
+		expect(read(header, lines)).toEqual(problem);
 	});
 
 	test('an empty one has no rows', () => {
-		expect(read(CARD, ['', ''])).toEqual({ account: '1234', rows: [], pending: 0 });
-		expect(readChase(NAME, '', moneyIn('USD', 'en-US'))).toEqual({ problem: 'not-chase' });
+		expect(read(CARD, ['', ''])).toEqual({ rows: [], pending: 0 });
+		expect(readChase('', moneyIn('USD', 'en-US'))).toEqual({ problem: 'not-chase' });
 	});
 });

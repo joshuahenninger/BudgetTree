@@ -29,6 +29,8 @@ export const Edit = v.variant('kind', [
 	 * recorded before is skipped with its transaction, unless it was left out then and has one now.
 	 */
 	fields({ kind: v.literal('import'), rows: v.array(BankRow), transactions: v.record(Id, Transaction) }),
+	/** Names a bank account. It adds the account when the id is new. */
+	fields({ kind: v.literal('account'), id: Id, name: Text }),
 	/** Puts an item right before another one in its list, or at the end when `before` is null. */
 	fields({ kind: v.literal('move'), list: v.picklist(['income', 'groups', 'categories']), id: Id, before: v.nullable(Id) }),
 	/** Deletes a line or group. One that turns out to be in use is kept. */
@@ -181,6 +183,10 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			return withoutTransaction(books, edit.id);
 		case 'import':
 			return importRows(books, edit);
+		case 'account': {
+			const { id, name } = edit;
+			return { ...books, accounts: put(books.accounts, id, () => ({ id, name })) };
+		}
 		case 'move':
 			return { ...books, budget: { ...budget, [edit.list]: move<{ id: string }>(budget[edit.list], edit.id, edit.before) } };
 		case 'delete':
@@ -215,6 +221,8 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 		}
 		case 'delete-transaction':
 			return `Delete ${findTransaction(before, edit.id)?.payee ?? 'a transaction'}`;
+		case 'account':
+			return `Name the account ${edit.name}`;
 		case 'import': {
 			const added = Object.keys(edit.transactions).length;
 			return added ? `Import ${added} transaction${added === 1 ? '' : 's'}` : 'Remember rows from a bank file';

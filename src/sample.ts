@@ -90,5 +90,6 @@ export function sampleBooks(month: Month = thisMonth(), currency = DEFAULT_CURRE
 			[month]: { planned: PLANNED, transactions: transactions(month, THIS_MONTH) },
 		},
 		bank: [],
+		accounts: [],
 	};
 }

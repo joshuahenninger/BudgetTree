@@ -1,4 +1,4 @@
-import { BUDGET_FILE, type Books, type Issue, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks } from './files.ts';
+import { ACCOUNTS_FILE, BUDGET_FILE, type Books, type Issue, bankFile, bankRowKey, monthFile, monthOfDay, monthlyFile, readBooks } from './files.ts';
 
 function repeated(ids: string[]): Set<string> {
 	const seen = new Set<string>();
@@ -6,7 +6,7 @@ function repeated(ids: string[]): Set<string> {
 }
 
 /** Finds mistakes that each file alone can't show, such as a transaction in a category that doesn't exist. */
-function checkBooks({ budget, months, bank }: Books): Issue[] {
+function checkBooks({ budget, months, bank, accounts }: Books): Issue[] {
 	const issues: Issue[] = [];
 	const income = new Set(budget.income.map(({ id }) => id));
 	const categories = new Set(budget.categories.map(({ id }) => id));
@@ -40,6 +40,7 @@ function checkBooks({ budget, months, bank }: Books): Issue[] {
 		}
 	}
 
+	for (const id of repeated(accounts.map((account) => account.id))) issues.push({ file: ACCOUNTS_FILE, at: null, message: `More than one account has the id "${id}"` });
 	const twice = repeated(bank.map(bankRowKey));
 	for (const row of new Map(bank.filter((each) => twice.has(bankRowKey(each))).map((each) => [bankRowKey(each), each])).values())
 		issues.push({ file: bankFile(monthOfDay(row.date)), at: null, message: `The row "${row.text}" from ${row.date} is recorded twice. A second purchase that looks the same has "copy": 2` });
@@ -50,7 +51,7 @@ function checkBooks({ budget, months, bank }: Books): Issue[] {
 export function checkFiles(files: Record<string, string>): Issue[] {
 	const result = readBooks(files);
 	const misnamed = Object.keys(files)
-		.filter((path) => /^(months|bank)\//.test(path) && !monthlyFile(path))
+		.filter((path) => /^(months|bank)\//.test(path) && !monthlyFile(path) && path !== ACCOUNTS_FILE)
 		.map((file) => ({ file, at: null, message: 'BudgetTree skips this file. A monthly file is named like months/2026-12.json or bank/2026-12.json' }));
 	return [...misnamed, ...('issues' in result ? result.issues : checkBooks(result.books))];
 }
