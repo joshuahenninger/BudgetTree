@@ -143,9 +143,7 @@ export const en = {
 		category: 'Category',
 		chooseCategory: 'Choose a category',
 		plusCategory: '+ New category',
-		categoryLeft: (name: string, amount: string) => `${name} (${amount} left)`,
-		incomeExpected: (name: string, amount: string) => `${name} (expecting ${amount})`,
-		incomeReceived: (name: string, amount: string) => `${name} (${amount} received)`,
+		expecting: (amount: string) => `expecting ${amount}`,
 		date: 'Date',
 		note: 'Note (optional)',
 		needsAmount: (example: string) => `Enter an amount, such as ${example}`,
@@ -217,6 +215,7 @@ export const en = {
 		alike: (count: number) => `${count} look the same in this file. Each one is its own purchase.`,
 		same: (purchase: string) => `Same as ${purchase}`,
 		leaveOut: 'Leave out',
+		addNote: 'Add a note',
 
 		undecided: (count: number) => (count === 1 ? '1 needs your choice' : `${count} need your choice`),
 		add: (count: number) => `Add ${count}`,

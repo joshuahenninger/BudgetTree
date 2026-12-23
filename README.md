@@ -6,7 +6,7 @@ BudgetTree is a zero-dollar budget that runs in your browser. You give every dol
 
 It opens in a sample budget, so you can try everything before you connect a repo.
 
-![A monthly budget with $0 left to budget, and the sheet that adds a purchase](docs/screenshot.png)
+![A monthly budget with $0 left to budget, the sheet that adds a purchase, and the list of categories to put it in](docs/screenshot.png)
 
 ## What it does
 

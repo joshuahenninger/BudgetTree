@@ -141,9 +141,7 @@ export const es: Text = {
 		category: 'Categoría',
 		chooseCategory: 'Elige una categoría',
 		plusCategory: '+ Categoría nueva',
-		categoryLeft: (name, amount) => `${name} (queda ${amount})`,
-		incomeExpected: (name, amount) => `${name} (se espera ${amount})`,
-		incomeReceived: (name, amount) => `${name} (${amount} recibido)`,
+		expecting: (amount) => `se espera ${amount}`,
 		date: 'Fecha',
 		note: 'Nota (opcional)',
 		needsAmount: (example) => `Escribe un monto, como ${example}`,
@@ -213,6 +211,7 @@ export const es: Text = {
 		alike: (count) => `${count} se ven iguales en este archivo. Cada una es una compra distinta.`,
 		same: (purchase) => `La misma que ${purchase}`,
 		leaveOut: 'Omitir',
+		addNote: 'Agregar una nota',
 
 		undecided: (count) => (count === 1 ? 'Falta decidir 1' : `Falta decidir ${count}`),
 		add: (count) => `Agregar ${count}`,

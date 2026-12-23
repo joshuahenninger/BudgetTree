@@ -1,6 +1,6 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { ItemDialog } from './ItemDialog.tsx';
-import { LineOptions, NEW_CATEGORY, linesFor } from './LineOptions.tsx';
+import { LinePicker, linesFor } from './LinePicker.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
 import { type Books, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
@@ -81,7 +81,7 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	const invalid = (field: string) => problem?.field === field;
 
 	const sheet = (
-		<Sheet title={existing ? existing.payee : text.transaction.new} typing={!existing} onClose={onClose}>
+		<Sheet title={existing ? existing.payee : text.transaction.new} focus={existing ? 'h2' : 'input'} onClose={onClose}>
 			<form ref={form} className="entry" onSubmit={submit} onChange={() => setProblem(null)} noValidate>
 				<label>
 					{text.transaction.amount}
@@ -142,24 +142,29 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 
 				<label>
 					{text.transaction.category}
-					<select name="line" value={line} aria-invalid={invalid('line')} onChange={({ currentTarget: { value } }) => (value === NEW_CATEGORY ? setIsAdding(true) : setPicked(value))}>
-						<option value="" disabled>
-							{text.transaction.chooseCategory}
-						</option>
-						<LineOptions income={income} groups={groups} money={money} canAdd={books.budget.groups.length > 0} />
-					</select>
+					<LinePicker
+						label={text.transaction.category}
+						value={line}
+						lines={{ income, groups }}
+						money={money}
+						isInvalid={invalid('line')}
+						onChoose={(value) => {
+							setPicked(value);
+							setProblem(null);
+						}}
+						onAdd={books.budget.groups.length ? () => setIsAdding(true) : null}
+					/>
 				</label>
 
-				<div className="pair">
-					<label>
-						{text.transaction.date}
-						<input type="date" name="date" value={date} aria-invalid={invalid('date')} onChange={(event) => setDate(event.currentTarget.value)} />
-					</label>
-					<label>
-						{text.transaction.note}
-						<input name="note" value={note} maxLength={200} autoComplete="off" onChange={(event) => setNote(event.currentTarget.value)} />
-					</label>
-				</div>
+				<label>
+					{text.transaction.note}
+					<input name="note" value={note} maxLength={200} autoComplete="off" autoCapitalize="sentences" onChange={(event) => setNote(event.currentTarget.value)} />
+				</label>
+
+				<label className="side">
+					{text.transaction.date}
+					<input type="date" name="date" value={date} aria-invalid={invalid('date')} onChange={(event) => setDate(event.currentTarget.value)} />
+				</label>
 
 				{problem && (
 					<p className="problem" role="alert">

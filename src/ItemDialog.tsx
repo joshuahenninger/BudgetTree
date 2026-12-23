@@ -78,7 +78,7 @@ export function ItemDialog({ books, month, item, onEdit, onMove, onClose }: Prop
 	const inUse = existing !== undefined && (hasHistory(books, existing.id) || categories.some((each) => each.group === existing.id));
 
 	return (
-		<Sheet title={existing ? existing.name : NEW[item.kind]} typing={!existing} onClose={onClose}>
+		<Sheet title={existing ? existing.name : NEW[item.kind]} focus={existing ? 'h2' : 'input'} onClose={onClose}>
 			<form onSubmit={submit}>
 				{existing && !archived && onMove && (
 					<div className="choices">

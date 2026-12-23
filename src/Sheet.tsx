@@ -2,23 +2,21 @@ import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 interface Props {
 	title: string;
-	/** Starts in the first text field, which opens a phone's keyboard. */
-	typing: boolean;
+	/** A selector for where to start, such as `h2` for the title. A text field opens a phone's keyboard. */
+	focus: string;
 	onClose: () => void;
 	children: ReactNode;
 }
 
 /** A dialog that is a sheet from the bottom on a phone. It is open while it is on the page. */
-export function Sheet({ title, typing, onClose, children }: Props) {
+export function Sheet({ title, focus, onClose, children }: Props) {
 	const dialog = useRef<HTMLDialogElement>(null);
-	const heading = useRef<HTMLHeadingElement>(null);
 	const titleId = useId();
 
 	useEffect(() => {
 		const element = dialog.current;
 		element?.showModal();
-		if (typing) element?.querySelector('input')?.focus();
-		else heading.current?.focus();
+		element?.querySelector<HTMLElement>(focus)?.focus();
 		// Closing puts the focus back where it was. Taking the dialog off the page doesn't.
 		return () => element?.close();
 	}, []);
@@ -50,8 +48,9 @@ export function Sheet({ title, typing, onClose, children }: Props) {
 	}, []);
 
 	return (
-		<dialog ref={dialog} aria-labelledby={titleId} onClose={onClose}>
-			<h2 id={titleId} ref={heading} tabIndex={-1}>
+		// React also reports a sheet that closes on top of this one here.
+		<dialog ref={dialog} aria-labelledby={titleId} onClose={(event) => event.target === event.currentTarget && onClose()}>
+			<h2 id={titleId} tabIndex={-1}>
 				{title}
 			</h2>
 			{children}

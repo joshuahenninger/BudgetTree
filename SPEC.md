@@ -79,9 +79,12 @@ This is the screen that has to be excellent. It opens as a sheet from the bottom
 1. Enter the amount. The number keypad is already open.
 2. Enter the payee. The app suggests payees you have used before.
 3. Choose the category. The app fills in the one you last used for that payee, or the one whose transactions you have open.
-4. Save. The date is today unless you change it.
+4. Add a note if you want one.
+5. Save. The date is today unless you change it.
 
-The category list starts with two choices that are always there. **+ New category** asks for a name and a group, and then goes back to the transaction with that category chosen. **Unknown** is for when you don't know yet. The app never suggests Unknown, even for a payee that is in it.
+The category field opens a list that looks like the budget. Each group is a heading over its own box, and each category shows what it has left. It isn't a standard list field, because phones draw those their own way, and the groups there look like more categories. From a keyboard, the arrow keys move through it and a letter goes to the next category that starts with it.
+
+The list starts with two choices that are always there. **+ New category** asks for a name and a group, and then goes back to the transaction with that category chosen. **Unknown** is for when you don't know yet. The app never suggests Unknown, even for a payee that is in it.
 
 A switch changes **Spent** to **Received**, for income and refunds. For a payee that has paid you before, the app picks the income line that hasn't come in yet and expects about that much. The list shows what each one expects.
 
@@ -118,6 +121,7 @@ For a new row, the app fills in the name and category from the last time that sh
 
 - A debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the date they posted.
 - The category list has **+ New category** and **Unknown** here too.
+- **Add a note** on a row opens a field for one. A note belongs to that purchase, so the other rows from the shop don't get it. A row that matches a purchase you already entered keeps the note you wrote then.
 - When two or more rows have no category, one button sets them all to Unknown. It skips a row that asks whether you already entered it, because adding that one could count the purchase twice.
 - A row that you don't decide isn't saved, so the next import asks about it again.
 - **Left out** and **Already entered** are folded under the list. You can open them and choose a category for a row to add it after all.

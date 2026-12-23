@@ -26,6 +26,7 @@ export interface ReviewRow extends Omit<FileRow, 'row'> {
 	/** Where the rules put it. Changing the choice doesn't move it. */
 	section: 'new' | 'entered' | 'left-out';
 	payee: string;
+	note: string;
 	/** Null until someone decides. */
 	choice: Choice | null;
 	/** What someone entered that is, or may be, the same purchase. */
@@ -140,8 +141,8 @@ function suggestLines(books: Books, rows: ReviewRow[], known: Map<ReviewRow, Pay
 		});
 }
 
-function transactionFor({ type, date, row, payee }: ReviewRow, line: string, device: string): Transaction {
-	return { type, date, amount: Math.abs(row.amount), line, payee: payee.trim(), by: device, edited: editTime() };
+function transactionFor({ type, date, row, payee, note }: ReviewRow, line: string, device: string): Transaction {
+	return { type, date, amount: Math.abs(row.amount), line, payee: payee.trim(), ...(note.trim() ? { note: note.trim() } : {}), by: device, edited: editTime() };
 }
 
 /** Every account that files were imported from. One that nobody named goes by its id. */
@@ -188,6 +189,7 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 			type,
 			section: leaveOut ? 'left-out' : 'new',
 			payee: payee?.name ?? tidyName(each.row.text),
+			note: '',
 			choice: leaveOut ? { kind: 'leave-out' } : null,
 			entered: null,
 			settled: leaveOut,
@@ -224,17 +226,20 @@ export function reviewFile(books: Books, file: BankFile, account: string, today:
 	};
 }
 
+export type RowChange = Partial<Pick<ReviewRow, 'payee' | 'note' | 'choice'>>;
+
 /**
  * The rows after someone changes one. Other rows from that shop take the same name, and the same
- * category too, when the rules didn't know what to do with them. A paycheck's line is only for one row.
+ * category too, when the rules didn't know what to do with them. A paycheck's line and a note are
+ * only for one row.
  */
-export function changeRow(rows: ReviewRow[], key: string, change: Partial<Pick<ReviewRow, 'payee' | 'choice'>>, income: Set<string>): ReviewRow[] {
+export function changeRow(rows: ReviewRow[], key: string, change: RowChange, income: Set<string>): ReviewRow[] {
 	const changed = rows.find((row) => row.key === key);
 	if (!changed) return rows;
 	const { payee, choice } = change;
 	const shared = { ...(payee === undefined ? {} : { payee }), ...(choice?.kind === 'add' && !income.has(choice.line) ? { choice } : {}) };
 	return rows.map((row) => {
-		if (row === changed) return { ...row, ...change, settled: true };
+		if (row === changed) return { ...row, ...change, settled: row.settled || payee !== undefined || choice !== undefined };
 		return !row.settled && row.type === changed.type && shopOf(row.row.text) === shopOf(changed.row.text) ? { ...row, ...shared } : row;
 	});
 }

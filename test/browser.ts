@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type BrowserContext, type Page, chromium } from 'playwright-core';
+import { type BrowserContext, type Locator, type Page, chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { FakeGitHub } from './fakeGitHub.ts';
 
@@ -84,12 +84,23 @@ async function addTransaction(page: Page, amount: string, payee: string) {
 	await page.getByRole('button', { name: 'Save' }).click();
 }
 
+const categoryField = (page: Page) => page.getByRole('button', { name: /^Category: / });
+const shownIn = async (field: Locator) => (await field.innerText()).replace(/\s+/g, ' ');
+
+/** Opens a category field and picks the choice with this name. */
+async function pick(field: Locator, name: string) {
+	await field.click();
+	const choices = field.page().getByRole('dialog', { name: 'Choose a category' }).locator('li button');
+	await choices.filter({ has: field.page().getByText(name, { exact: true }) }).or(choices.getByText(name, { exact: true })).first().click();
+}
+
 async function buy(page: Page, amount: string, payee: string) {
 	await page.getByRole('button', { name: 'Add transaction' }).click();
 	await page.getByLabel('Amount').fill(amount);
 	await page.getByLabel('Payee', { exact: true }).fill(payee);
-	// After the prompt, New category, and Unknown.
-	await page.getByLabel('Category').selectOption({ index: 3 });
+	await categoryField(page).click();
+	// After New category and Unknown.
+	await page.getByRole('dialog', { name: 'Choose a category' }).locator('li button').nth(2).click();
 	await page.getByRole('button', { name: 'Save' }).click();
 }
 
@@ -253,25 +264,51 @@ try {
 		await phone.getByLabel('Amount').fill(amount);
 		await phone.getByLabel('Payee', { exact: true }).fill(payee);
 	};
-	const category = phone.locator('select[name=line]');
+	const category = categoryField(phone);
 	await entry('30', 'Little Sprouts');
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await phone.getByText('Choose a category, or Unknown.').waitFor();
-	await category.selectOption({ label: '+ New category' });
+	await category.press('Enter');
+	const list = phone.getByRole('dialog', { name: 'Choose a category' });
+	assert.deepEqual(await list.getByRole('heading', { level: 3 }).allInnerTexts(), ['Giving', 'Housing', 'Food', 'Saving up']);
+	assert.deepEqual((await list.getByRole('region', { name: 'Food' }).getByRole('button').allInnerTexts()).map((each) => each.split('\n')[0]), ['Groceries', 'Eating out']);
+	const focusedChoice = () => phone.evaluate(() => (document.activeElement as HTMLElement).innerText.split('\n')[0]);
+	const visited: (string | undefined)[] = [await focusedChoice()];
+	for (const key of ['ArrowDown', 'c', 'c', 'c', 'End', 'Home']) {
+		await phone.keyboard.press(key);
+		visited.push(await focusedChoice());
+	}
+	assert.deepEqual(visited, ['+ New category', 'Unknown', 'Christmas', 'Car repairs', 'Christmas', 'Car repairs', '+ New category']);
+	const tall = phone.viewportSize()!;
+	await phone.setViewportSize({ width: 320, height: 480 });
+	const bar = await list.getByRole('button', { name: 'Cancel' }).evaluateHandle((button) => button.parentElement!);
+	assert.ok(await bar.evaluate((each) => each.contains(document.elementFromPoint(160, innerHeight - 2))), 'nothing shows below Cancel');
+	for (let step = 0; step < 8; step++) {
+		await phone.keyboard.press('ArrowDown');
+		const isInView = await bar.evaluate((each) => document.activeElement!.getBoundingClientRect().bottom <= each.getBoundingClientRect().top);
+		assert.ok(isInView, `${await focusedChoice()} is behind Cancel`);
+	}
+	await phone.setViewportSize(tall);
+	await phone.keyboard.press('Escape');
+	await list.waitFor({ state: 'detached' });
+	assert.equal(await phone.getByLabel('Payee', { exact: true }).inputValue(), 'Little Sprouts', 'closing the list leaves the transaction open');
+	console.log('ok: the category list shows its groups as headings, and works from a keyboard');
+
+	await pick(category, '+ New category');
 	await phone.getByRole('dialog', { name: 'New category' }).getByLabel('Name').fill('Child care');
 	await phone.getByRole('button', { name: 'Add', exact: true }).click();
 	await phone.getByRole('dialog', { name: 'New category' }).waitFor();
 	await phone.getByLabel('Group').selectOption({ label: 'Housing' });
 	await phone.getByRole('button', { name: 'Add', exact: true }).click();
 	await phone.getByRole('dialog', { name: 'New category' }).waitFor({ state: 'detached' });
-	assert.equal(await category.locator('option:checked').innerText(), 'Child care ($0.00 left)');
+	assert.equal(await shownIn(category), 'Child care $0.00 left');
 	assert.deepEqual([await phone.getByLabel('Amount').inputValue(), await phone.getByLabel('Payee', { exact: true }).inputValue()], ['30', 'Little Sprouts'], 'what was typed is still there');
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await phone.getByText('Child care: -$30.00 left').waitFor();
 	console.log('ok: a new category can be made while adding a transaction');
 
 	await entry('12.50', 'Mystery Shop');
-	await category.selectOption({ label: 'Unknown' });
+	await pick(category, 'Unknown');
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await phone.getByText('1 transaction needs a category').waitFor();
 	await backToBudget(phone);
@@ -282,8 +319,8 @@ try {
 	await unknown.click();
 	assert.equal(await phone.getByRole('button', { name: 'Edit', exact: true }).count(), 0, 'Unknown has nothing to edit, archive, or delete');
 	await transaction(phone, 0).click();
-	assert.equal(await category.locator('option:checked').innerText(), 'Unknown');
-	await category.selectOption({ label: 'Eating out (-$13.00 left)' });
+	assert.equal(await shownIn(category), 'Unknown');
+	await pick(category, 'Eating out');
 	await phone.getByRole('button', { name: 'Save' }).click();
 	await phone.getByText('Every transaction has a category.').waitFor();
 	await backToBudget(phone);
@@ -316,16 +353,15 @@ try {
 	await phone.getByRole('heading', { name: 'Groceries $138.00 left' }).waitFor();
 	assert.equal(await phone.locator('.transactions li').count(), 4);
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
-	const chosen = phone.getByLabel('Category').locator('option:checked');
-	assert.equal(await chosen.innerText(), 'Groceries ($138.00 left)');
+	assert.equal(await shownIn(category), 'Groceries $138.00 left');
 	await phone.getByRole('button', { name: 'Taco Stand', exact: true }).click();
-	assert.equal(await chosen.innerText(), 'Groceries ($138.00 left)', "a payee's usual category doesn't replace the open one");
+	assert.equal(await shownIn(category), 'Groceries $138.00 left', "a payee's usual category doesn't replace the open one");
 	await phone.keyboard.press('Escape');
 	await phone.goBack();
 	await row(phone, 'Paycheck 1').getByRole('button').click();
 	await phone.getByRole('heading', { name: 'Paycheck 1 $1,700.00 received' }).waitFor();
 	await phone.getByRole('button', { name: 'Add transaction' }).click();
-	assert.equal(await chosen.innerText(), 'Paycheck 1 ($1,700.00 received)');
+	assert.equal(await shownIn(category), 'Paycheck 1 $1,700.00 received');
 	await phone.keyboard.press('Escape');
 	await phone.goBack();
 	await leftToBudget(phone, '$0.00');
@@ -371,22 +407,21 @@ try {
 	await leftToBudget(laptop, '$500.00');
 	console.log('ok: two connected devices plan the same month and keep both changes');
 
-	const receive = async (amount: string, expected: string, pick = false) => {
+	const receive = async (amount: string, name: string, isPicked = false) => {
 		await phone.getByRole('button', { name: 'Add transaction' }).click();
 		await phone.getByLabel('Amount').fill(amount);
 		await phone.getByText('Received', { exact: true }).last().click();
 		await phone.getByLabel('Payee', { exact: true }).fill('Northside Dental');
-		const category = phone.getByLabel('Category');
-		if (pick) await category.selectOption({ label: expected });
-		assert.equal(await category.locator('option:checked').innerText(), expected);
+		if (isPicked) await pick(category, name);
+		assert.equal(await shownIn(category), `${name} expecting $1,000.00`);
 		await phone.getByRole('button', { name: 'Save' }).click();
 	};
 	await plan(phone, 'Paycheck 2', '1000');
 	await leftToBudget(phone, '$1,500.00');
-	await receive('950', 'Paycheck 1 (expecting $1,000.00)', true);
+	await receive('950', 'Paycheck 1', true);
 	await leftToBudget(phone, '$1,450.00');
 	assert.match(await row(phone, 'Paycheck 1').innerText(), /\$50\.00 short\s+\$950\.00$/);
-	await receive('1020', 'Paycheck 2 (expecting $1,000.00)');
+	await receive('1020', 'Paycheck 2');
 	await leftToBudget(phone, '$1,470.00');
 	await phone.getByText('Saved to GitHub').waitFor();
 	await phone.getByText('Saved to GitHub').waitFor();
@@ -397,7 +432,7 @@ try {
 		await page.getByRole('button', { name: 'Add transaction' }).click();
 		await page.getByLabel('Amount').fill('10');
 		await page.getByLabel('Payee', { exact: true }).fill(payee);
-		await page.getByLabel('Category').selectOption({ label: 'Groceries ($400.00 left)' });
+		await pick(categoryField(page), 'Groceries');
 	}
 	await Promise.all([phone, laptop].map((page) => page.getByRole('button', { name: 'Save' }).click()));
 	await waitUntil(() => github.commitCount === savedCommits + 2);
@@ -538,7 +573,7 @@ try {
 	await desk.getByRole('button', { name: 'Add transaction' }).click();
 	await desk.getByLabel('Amount').fill('42.10');
 	await desk.getByLabel('Payee', { exact: true }).fill('Corner Market');
-	await desk.getByLabel('Category').selectOption({ label: 'Groceries ($400.00 left)' });
+	await pick(categoryField(desk), 'Groceries');
 	await desk.getByRole('button', { name: 'Save' }).click();
 	const day = new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
 	const lines = ['COFFEE BAR 88,,Sale,-5.00', 'COFFEE BAR 88,,Sale,-5.00', 'CORNER MARKET 0412,,Sale,-42.10', 'Payment Thank You,,Payment,350.00', 'TEA HOUSE,,Sale,-4.00'];
@@ -556,14 +591,17 @@ try {
 	const rest = desk.getByRole('button', { name: /^Set \d+ to Unknown$/ });
 	assert.equal(await rest.innerText(), 'Set 3 to Unknown');
 	await rest.click();
-	assert.deepEqual(await desk.locator('.review').first().locator('option:checked').allInnerTexts(), ['Unknown', 'Unknown', 'Unknown']);
+	assert.deepEqual(await desk.locator('.review').first().locator('.picker').allInnerTexts(), ['Unknown', 'Unknown', 'Unknown']);
 	assert.equal(await rest.count(), 0);
 	await desk.getByRole('button', { name: 'Add 3' }).waitFor();
 	await desk.getByRole('button', { name: 'Cancel' }).click();
 	await desk.getByLabel('Choose a file').setInputFiles({ name: 'activity.csv', mimeType: 'text/csv', buffer: Buffer.from(activity) });
 	await desk.getByLabel('Payee: COFFEE BAR 88').first().fill('Coffee');
-	await coffees.first().selectOption({ label: 'Eating out ($0.00 left)' });
-	assert.equal(await coffees.last().locator('option:checked').innerText(), 'Eating out ($0.00 left)', 'the same shop is chosen once');
+	await pick(coffees.first(), 'Eating out');
+	assert.equal(await shownIn(coffees.last()), 'Eating out $0.00 left', 'the same shop is chosen once');
+	await desk.getByRole('button', { name: 'Add a note: COFFEE BAR 88' }).first().click();
+	assert.equal(await desk.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Note (optional): COFFEE BAR 88');
+	await desk.keyboard.type('With Sam');
 	await desk.getByText('Name the account').waitFor();
 	assert.equal(await desk.getByRole('button', { name: 'Add 2' }).isDisabled(), true);
 	await desk.getByLabel('Name this account').fill('Checking');
@@ -572,18 +610,20 @@ try {
 	await desk.getByText('Added 2 transactions.').waitFor();
 	await desk.getByRole('heading', { name: 'To review (1)' }).waitFor();
 	const tea = desk.getByLabel('Category: TEA HOUSE');
-	await tea.selectOption({ label: '+ New category' });
+	await pick(tea, '+ New category');
 	await desk.getByLabel('Name', { exact: true }).fill('Tea');
 	await desk.getByLabel('Group').selectOption({ label: 'Food' });
 	await desk.getByRole('button', { name: 'Add', exact: true }).click();
-	assert.equal(await tea.locator('option:checked').innerText(), 'Tea ($0.00 left)');
-	await tea.selectOption({ label: 'Unknown' });
+	assert.equal(await shownIn(tea), 'Tea $0.00 left');
+	await pick(tea, 'Unknown');
 	await desk.getByRole('button', { name: 'Add 1' }).waitFor();
-	await tea.selectOption({ label: 'Leave out' });
+	await pick(tea, 'Leave out');
+	assert.equal(await desk.getByRole('button', { name: 'Add a note: TEA HOUSE' }).count(), 0, 'a row that is left out has no note');
 	await desk.getByRole('button', { name: 'Save' }).click();
 	await desk.getByRole('link', { name: 'Back to your transactions' }).click();
 	await transaction(desk, 2).waitFor();
 	assert.deepEqual((await desk.locator('.transactions li').allInnerTexts()).map((each) => each.split('\n')[0]).sort(), ['Coffee', 'Coffee', 'Corner Market']);
+	assert.equal(await desk.locator('.transactions li').filter({ hasText: 'With Sam' }).count(), 1, 'a note is for one purchase');
 	await desk.getByText('Saved to GitHub').waitFor();
 	const [account] = JSON.parse(bank.files['bank/accounts.json'] ?? '').accounts;
 	assert.equal(account.name, 'Checking');
@@ -622,7 +662,7 @@ try {
 	await couch.getByText('5 of these are already in Checking.').waitFor();
 	await couch.getByLabel('Name this account').fill('checking ');
 	await couch.getByText('You already have an account with this name.').waitFor();
-	assert.equal(await couch.getByRole('button', { name: /^(Add|Save)/ }).isDisabled(), true);
+	assert.equal(await couch.getByRole('button', { name: /^(Add \d|Save)/ }).isDisabled(), true);
 	await from.selectOption({ label: 'Checking' });
 	await couch.getByText('Nothing in it is new.').waitFor();
 	const choose = (text: string) => couch.getByLabel('Choose another file').setInputFiles({ name: 'activity.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });

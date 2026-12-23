@@ -195,6 +195,18 @@ describe('names and categories', () => {
 		expect(changeRow(changed, last, { payee: ' ' }, INCOME).map(isUndecided), 'a row needs a name').toEqual([true, false, true, true]);
 	});
 
+	test('do not carry a note, or a choice made for its row, to another purchase', () => {
+		const { rows } = review(sample, ['18', 'BLUE DOOR 1', '-1.00'], ['19', 'BLUE DOOR 2', '-2.00']);
+		const [second, first] = rows.map(({ key }) => key);
+		const noted = changeRow(rows, first!, { note: ' Lunch with Sam ' }, INCOME);
+		const books = applyEdit(sample, importEdit(sample, changeRow(noted, second!, { choice: add('christmas') }, INCOME), 'Laptop'));
+		const blueDoor = Object.values(books.months['2026-12']!.transactions).filter(({ payee }) => payee === 'Blue Door');
+		expect(blueDoor.map(({ date, line, note }) => [date, line, note]), 'a row with only a note still follows its shop').toEqual([
+			['2026-12-18', 'christmas', 'Lunch with Sam'],
+			['2026-12-19', 'christmas', undefined],
+		]);
+	});
+
 	test('of a check are its own, because the bank does not say who it paid', () => {
 		const books = importLines(sample, [['18', 'CHECK 1043', '-120.00']]);
 		expect(shown(review(books, ['20', 'CHECK 1044', '-80.00']).rows)).toEqual([['new', 'Check 1044', null]]);

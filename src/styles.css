@@ -863,6 +863,14 @@ footer {
 	font-variant-numeric: tabular-nums;
 }
 
+.review .add {
+	justify-self: start;
+	min-height: 2.25rem;
+	margin-bottom: -0.4rem;
+	padding: 0 0.25rem;
+	font-size: 0.9rem;
+}
+
 .settings details {
 	margin: 0;
 }
@@ -973,14 +981,113 @@ legend {
 	border-color: var(--accent);
 }
 
-.pair {
-	display: grid;
-	grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr);
-	gap: 0.75rem;
+label.side {
+	grid-template-columns: 1fr auto;
+	align-items: center;
 }
 
-.pair > * {
+.picker {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	padding: 0.4rem 0.85rem;
+	font-size: 1rem;
+	font-weight: 400;
+	line-height: 1.25;
+	text-align: left;
+	background: var(--page);
+	border-radius: 0.6rem;
+}
+
+.picker::after {
+	flex: none;
+	width: 0.45rem;
+	height: 0.45rem;
+	margin: -0.25rem 0.15rem 0;
+	content: '';
+	border: solid var(--quiet);
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg);
+}
+
+:is(.picker, .options button) > span {
+	flex: 1;
 	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+:is(.picker, .options button) > small {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.options {
+	display: grid;
+	gap: 1.1rem;
+	margin: 0.75rem 0 1.25rem;
+}
+
+.options h3 {
+	margin-bottom: 0.35rem;
+	font-size: 1rem;
+}
+
+.options ul {
+	padding: 0;
+	list-style: none;
+	background: var(--page);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+}
+
+.options li + li {
+	border-top: 1px solid var(--line);
+}
+
+.options button {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	width: 100%;
+	min-height: 2.9rem;
+	padding: 0.3rem 0.9rem;
+	font-weight: 500;
+	line-height: 1.25;
+	text-align: left;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	scroll-margin-bottom: 5rem;
+}
+
+.options li:first-child button {
+	border-top-left-radius: 0.85rem;
+	border-top-right-radius: 0.85rem;
+}
+
+.options li:last-child button {
+	border-bottom-left-radius: 0.85rem;
+	border-bottom-right-radius: 0.85rem;
+}
+
+/* A long list scrolls behind the button that closes it. */
+.options + .actions {
+	position: sticky;
+	bottom: -1.25rem;
+	margin: 0 -1.25rem -1.25rem;
+	padding: 0.75rem 1.25rem;
+	background: var(--card);
+	border-top: 1px solid var(--line);
+}
+
+.options .new {
+	color: var(--accent);
+}
+
+.options [aria-current] {
+	color: var(--accent);
+	background: var(--accent-back);
 }
 
 .problem {

@@ -1,6 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from 'react';
 import { ItemDialog } from './ItemDialog.tsx';
-import { LineOptions, NEW_CATEGORY, linesFor } from './LineOptions.tsx';
+import { LinePicker, linesFor } from './LinePicker.tsx';
 import { Rich } from './Rich.tsx';
 import { type BankFile, type FileProblem, readChase } from './chase.ts';
 import { applyEdit, newId } from './edits.ts';
@@ -8,7 +8,7 @@ import { type Account, type Month, bankRowKey, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, viewMonth } from './math.ts';
 import { type Money, moneyIn } from './money.ts';
-import { type Choice, type Review, type ReviewRow, accountsIn, changeRow, importEdit, isReady, isUndecided, lacksCategory, likelyAccount, restToUnknown, reviewFile } from './review.ts';
+import { type Choice, type Review, type ReviewRow, type RowChange, accountsIn, changeRow, importEdit, isReady, isUndecided, lacksCategory, likelyAccount, restToUnknown, reviewFile } from './review.ts';
 import { transactionsHash } from './route.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
@@ -32,8 +32,6 @@ function explain(problem: FileProblem): string {
 	}
 }
 
-type Change = Partial<Pick<ReviewRow, 'payee' | 'choice'>>;
-
 interface RowProps {
 	row: ReviewRow;
 	/** The month the row is in. */
@@ -41,20 +39,19 @@ interface RowProps {
 	money: Money;
 	/** How many rows in the file look the same as this one, itself included. */
 	alike: number;
-	canAdd: boolean;
-	onChange: (change: Change) => void;
-	/** Makes a new category for the row. */
-	onAdd: () => void;
+	onChange: (change: RowChange) => void;
+	/** Makes a new category for the row. Null when the budget has no group to put one in. */
+	onAdd: (() => void) | null;
 }
 
-function Row({ view, money, row: { row, type, payee, date, section, choice, entered }, alike, canAdd, onChange, onAdd }: RowProps) {
+function Row({ view, money, row: { row, type, payee, note, date, section, choice, entered }, alike, onChange, onAdd }: RowProps) {
+	const [isNoting, setIsNoting] = useState(false);
 	const amount = money.format(Math.abs(row.amount));
 	const adding = choice === null || choice.kind === 'add';
 	const label = (field: string) => `${field}: ${row.text}`;
 	const before = entered && `${entered.transaction.payee} ${money.format(entered.transaction.amount)}`;
 
-	function choose({ currentTarget: { value } }: ChangeEvent<HTMLSelectElement>) {
-		if (value === NEW_CATEGORY) return onAdd();
+	function choose(value: string) {
 		const next: Choice = value === LEAVE_OUT ? { kind: 'leave-out' } : value === SAME && entered ? { kind: 'same', id: entered.id } : { kind: 'add', line: value };
 		onChange({ choice: next });
 	}
@@ -79,14 +76,23 @@ function Row({ view, money, row: { row, type, payee, date, section, choice, ente
 				</small>
 			)}
 			{alike > 1 && <small className="ask">{words.alike(alike)}</small>}
-			<select aria-label={label(text.transaction.category)} value={choice === null ? '' : choice.kind === 'add' ? choice.line : choice.kind === 'same' ? SAME : LEAVE_OUT} onChange={choose}>
-				<option value="" disabled>
-					{text.transaction.chooseCategory}
-				</option>
-				{before && <option value={SAME}>{words.same(before)}</option>}
-				<option value={LEAVE_OUT}>{words.leaveOut}</option>
-				<LineOptions {...linesFor(view, type)} money={money} canAdd={canAdd} />
-			</select>
+			<LinePicker
+				label={label(text.transaction.category)}
+				value={choice === null ? '' : choice.kind === 'add' ? choice.line : choice.kind === 'same' ? SAME : LEAVE_OUT}
+				lines={linesFor(view, type)}
+				money={money}
+				extra={[...(before ? [{ value: SAME, name: words.same(before) }] : []), { value: LEAVE_OUT, name: words.leaveOut }]}
+				onChoose={choose}
+				onAdd={onAdd}
+			/>
+			{adding &&
+				(note || isNoting ? (
+					<input aria-label={label(text.transaction.note)} placeholder={text.transaction.note} value={note} maxLength={200} autoComplete="off" autoCapitalize="sentences" autoFocus={isNoting} onChange={(event) => onChange({ note: event.currentTarget.value })} />
+				) : (
+					<button type="button" className="add" aria-label={label(words.addNote)} onClick={() => setIsNoting(true)}>
+						{words.addNote}
+					</button>
+				))}
 		</li>
 	);
 }
@@ -243,11 +249,11 @@ export function ImportPage({ connection, keeper }: Props) {
 	const income = new Set(books.budget.income.map(({ id }) => id));
 	const looks = (row: ReviewRow) => bankRowKey({ ...row.row, copy: 1 });
 	const list = (section: ReviewRow['section']) => rows.filter((row) => row.section === section);
-	const change = (key: string, change: Change) => setReview((before) => before && { ...before, rows: changeRow(before.rows, key, change, income) });
+	const change = (key: string, change: RowChange) => setReview((before) => before && { ...before, rows: changeRow(before.rows, key, change, income) });
 	const listOf = (shown: ReviewRow[]) => (
 		<ul className="review">
 			{shown.map((row) => (
-				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} canAdd={books.budget.groups.length > 0} onChange={(changed) => change(row.key, changed)} onAdd={() => setAdding(row)} />
+				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} onChange={(changed) => change(row.key, changed)} onAdd={books.budget.groups.length ? () => setAdding(row) : null} />
 			))}
 		</ul>
 	);
