@@ -4,7 +4,7 @@ import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
 import { CONNECT_EXISTING } from './route.ts';
 import { githubHome } from './session.ts';
-import { NEW_REPO_LINK, YOUR_REPOS_LINK, deviceField, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
+import { NEW_REPO_LINK, YOUR_REPOS_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
 import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
 import { text } from './text.ts';
@@ -25,7 +25,6 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 	const [key, setKey] = useState('');
 	const [error, setError] = useState<string | null>(null);
 	const [connecting, setConnecting] = useState(false);
-	const deviceName = deviceField(navigator);
 	const repo = repoFromAddress(address);
 	const words = text.connect;
 
@@ -100,8 +99,8 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 						<h2>{words.deviceTitle}</h2>
 						<p>{words.deviceHelp}</p>
 						<label>
-							{deviceName.label}
-							<input id={deviceName.id} name={deviceName.id} value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} required />
+							{text.deviceName}
+							<input name="device" autoComplete="off" value={device} onChange={(event) => setDevice(event.currentTarget.value)} maxLength={29} required />
 						</label>
 					</li>
 

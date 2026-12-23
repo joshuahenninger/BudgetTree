@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { deviceField, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from '../src/setup.ts';
+import { guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from '../src/setup.ts';
 
 test.each([
 	['https://github.com/sam/budgettree-data', 'sam/budgettree-data'],
@@ -48,15 +48,4 @@ test.each([
 	['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10, 'Windows computer'],
 ])('%s with %i touch points is called %s', (userAgent, maxTouchPoints, name) => {
 	expect(guessDeviceName({ userAgent, maxTouchPoints })).toBe(name);
-});
-
-test.each([
-	['Mozilla/5.0 (Linux; Android 16; Pixel 10) Mobile Safari/537.36', 5, 'device-handheld', 'What to call this device'],
-	['Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)', 5, 'device-handheld', 'What to call this device'],
-	['Mozilla/5.0 (Linux; Android 16; Pixel Tablet) Safari/537.36', 5, 'device-tablet', 'What to call this tablet'],
-	['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5, 'device-tablet', 'What to call this tablet'],
-	['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0, 'device-computer', 'What to call this computer'],
-	['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10, 'device-computer', 'What to call this computer'],
-])('%s with %i touch points saves its name as %s', (userAgent, maxTouchPoints, id, label) => {
-	expect(deviceField({ userAgent, maxTouchPoints })).toEqual({ id, label });
 });

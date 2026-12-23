@@ -240,9 +240,6 @@ export const es: Text = {
 
 		deviceTitle: 'Ponle nombre a este dispositivo',
 		deviceHelp: 'Si compartes tu presupuesto, el nombre muestra quién registró cada compra.',
-		phoneName: 'Cómo llamar a este dispositivo',
-		tabletName: 'Cómo llamar a esta tableta',
-		computerName: 'Cómo llamar a esta computadora',
 
 		keyTitle: 'Crea una clave para este dispositivo',
 		keyHelp: 'La clave abre solo el repositorio de tu presupuesto. BudgetTree la guarda en este dispositivo y la envía solo a GitHub.',
