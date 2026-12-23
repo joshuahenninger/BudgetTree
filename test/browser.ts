@@ -277,11 +277,32 @@ try {
 	assert.deepEqual((await list.getByRole('region', { name: 'Food' }).getByRole('button').allInnerTexts()).map((each) => each.split('\n')[0]), ['Groceries', 'Eating out']);
 	const focusedChoice = () => phone.evaluate(() => (document.activeElement as HTMLElement).innerText.split('\n')[0]);
 	const visited: (string | undefined)[] = [await focusedChoice()];
-	for (const key of ['ArrowDown', 'c', 'c', 'c', 'End', 'Home']) {
+	for (const key of ['ArrowDown', 'End', 'Home']) {
 		await phone.keyboard.press(key);
 		visited.push(await focusedChoice());
 	}
-	assert.deepEqual(visited, ['+ New category', 'Unknown', 'Christmas', 'Car repairs', 'Christmas', 'Car repairs', '+ New category']);
+	assert.deepEqual(visited, ['+ New category', 'Unknown', 'Car repairs', '+ New category']);
+	const finder = list.getByLabel('Search categories');
+	const offered = async () => (await list.locator('li button').allInnerTexts()).map((each) => each.split('\n')[0]);
+	const finderSpot = await finder.boundingBox();
+	await phone.keyboard.type('CÁR');
+	assert.equal(await finder.inputValue(), 'CÁR', 'typing goes to the search box from the list');
+	assert.deepEqual(await offered(), ['Car repairs']);
+	assert.deepEqual(await finder.boundingBox(), finderSpot, 'the search box stays put while the list gets shorter');
+	await finder.fill('zzz');
+	await list.getByText('None of these match.').waitFor();
+	assert.deepEqual(await offered(), ['+ New category']);
+	await phone.keyboard.press('Enter');
+	assert.equal(await list.count(), 1, 'Enter picks nothing when nothing matches');
+	await finder.fill('eat');
+	await phone.keyboard.press('Enter');
+	await list.waitFor({ state: 'detached' });
+	assert.match(await shownIn(category), /^Eating out/);
+	await category.click();
+	assert.equal(await finder.inputValue(), '', 'the list opens whole again');
+	assert.equal(await focusedChoice(), 'Eating out');
+	await phone.keyboard.press('Home');
+	console.log('ok: a search narrows the category list, and Enter picks the first match');
 	const tall = phone.viewportSize()!;
 	await phone.setViewportSize({ width: 320, height: 480 });
 	const bar = await list.getByRole('button', { name: 'Cancel' }).evaluateHandle((button) => button.parentElement!);

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useState } from 'react';
+import { type ChangeEvent, type KeyboardEvent, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from './Sheet.tsx';
 import { type Transaction, UNKNOWN } from './files.ts';
@@ -45,14 +45,23 @@ function amountOf({ planned, received }: IncomeView, money: Money): string | und
 	return planned ? text.transaction.expecting(money.format(planned)) : undefined;
 }
 
-/** Moves the focus with the arrow keys, or to the next choice that starts with the letter typed. */
+/** Text to compare in a search, without capitals or accents. */
+const plain = (words: string) => words.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Moves the focus with the arrow keys, or to the search box when someone starts to type. */
 function moveFocus(event: KeyboardEvent<HTMLElement>) {
+	const search = event.currentTarget.querySelector('input');
 	const buttons = [...event.currentTarget.querySelectorAll('button')];
+	const isSearching = document.activeElement === search;
+	// The key still types its letter, in the box that has the focus by then.
+	if (!isSearching && /^[\p{L}\p{N}]$/u.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) return search?.focus();
 	const place = buttons.findIndex((button) => button === document.activeElement);
-	const after = [...buttons.slice(place + 1), ...buttons.slice(0, place + 1)];
-	const startsWith = (button: HTMLElement) => button.innerText.charAt(0).localeCompare(event.key, undefined, { sensitivity: 'base' }) === 0;
-	const keys: Record<string, HTMLElement | undefined> = { ArrowDown: buttons[place + 1], ArrowUp: buttons[place - 1], Home: buttons[0], End: buttons.at(-1) };
-	const next = event.key in keys ? keys[event.key] : /^\p{L}$/u.test(event.key) && !event.ctrlKey && !event.metaKey ? after.find(startsWith) : undefined;
+	const keys: Record<string, HTMLElement | null | undefined> = {
+		ArrowDown: buttons[place + 1],
+		ArrowUp: place === 0 ? search : buttons[place - 1],
+		...(!isSearching && { Home: buttons[0], End: buttons.at(-1) }),
+	};
+	const next = keys[event.key];
 	if (!next) return;
 	event.preventDefault();
 	next.focus();
@@ -64,6 +73,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
  */
 export function LinePicker({ label, value, lines, money, extra = [], isInvalid = false, onChoose, onAdd }: Props) {
 	const [isOpen, setIsOpen] = useState(false);
+	const [search, setSearch] = useState('');
 	const sections: { id: string; name: string | null; options: Option[] }[] = [
 		{ id: ':first', name: null, options: [...extra, { value: UNKNOWN, name: text.unknown }] },
 		{ id: ':income', name: text.income, options: lines.income.map((each) => ({ value: each.id, name: each.name, amount: amountOf(each, money) })) },
@@ -74,12 +84,48 @@ export function LinePicker({ label, value, lines, money, extra = [], isInvalid =
 		})),
 	];
 	const chosen = sections.flatMap(({ options }) => options).find((option) => option.value === value);
+	const wanted = plain(search);
+	const found = sections.map((section) => ({ ...section, options: section.options.filter(({ name }) => plain(name).includes(wanted)) })).filter(({ options }) => options.length);
+	const first = found[0]?.options[0];
+
+	function open() {
+		setSearch('');
+		setIsOpen(true);
+	}
+
+	function choose(option: Option) {
+		setIsOpen(false);
+		onChoose(option.value);
+	}
+
+	function find({ currentTarget: box }: ChangeEvent<HTMLInputElement>) {
+		// The sheet keeps the height of the whole list, so the box doesn't move while someone types.
+		const list = box.closest<HTMLElement>('.options')!;
+		list.style.minHeight ||= `${list.getBoundingClientRect().height}px`;
+		list.closest('dialog')!.scrollTop = 0;
+		setSearch(box.value);
+	}
 
 	const nameAndAmount = ({ name, amount, isOver }: Option) => (
 		<>
 			<span>{name}</span>
 			{amount && <small className={isOver ? 'over' : undefined}>{amount}</small>}
 		</>
+	);
+
+	const addNew = onAdd && (
+		<li>
+			<button
+				type="button"
+				className="new"
+				onClick={() => {
+					setIsOpen(false);
+					onAdd();
+				}}
+			>
+				{text.transaction.plusCategory}
+			</button>
+		</li>
 	);
 
 	return (
@@ -91,7 +137,7 @@ export function LinePicker({ label, value, lines, money, extra = [], isInvalid =
 				aria-haspopup="dialog"
 				aria-label={[label, chosen?.name ?? text.transaction.chooseCategory, chosen?.amount].filter(Boolean).join(': ')}
 				aria-invalid={isInvalid}
-				onClick={() => setIsOpen(true)}
+				onClick={open}
 			>
 				{chosen ? nameAndAmount(chosen) : <span>{text.transaction.chooseCategory}</span>}
 			</button>
@@ -99,43 +145,43 @@ export function LinePicker({ label, value, lines, money, extra = [], isInvalid =
 				createPortal(
 					<Sheet title={text.transaction.chooseCategory} focus={chosen ? '[aria-current]' : 'li button'} onClose={() => setIsOpen(false)}>
 						<div className="options" onKeyDown={moveFocus}>
-							{sections
-								.filter(({ options }) => options.length)
-								.map(({ id, name, options }) => (
-									<section key={id} aria-label={name ?? undefined}>
-										{name && <h3>{name}</h3>}
-										<ul>
-											{id === ':first' && onAdd && (
-												<li>
-													<button
-														type="button"
-														className="new"
-														onClick={() => {
-															setIsOpen(false);
-															onAdd();
-														}}
-													>
-														{text.transaction.plusCategory}
-													</button>
-												</li>
-											)}
-											{options.map((option) => (
-												<li key={option.value}>
-													<button
-														type="button"
-														aria-current={option === chosen || undefined}
-														onClick={() => {
-															setIsOpen(false);
-															onChoose(option.value);
-														}}
-													>
-														{nameAndAmount(option)}
-													</button>
-												</li>
-											))}
-										</ul>
-									</section>
-								))}
+							<div className="find">
+								<input
+									type="search"
+									aria-label={text.transaction.searchCategories}
+									placeholder={text.transaction.searchCategories}
+									autoComplete="off"
+									enterKeyHint="done"
+									value={search}
+									onChange={find}
+									onKeyDown={(event) => {
+										if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+										event.preventDefault();
+										if (wanted && first) choose(first);
+									}}
+								/>
+							</div>
+							{!first && (
+								<p className="quiet" role="status">
+									{text.list.noneMatch}
+								</p>
+							)}
+							{!first && addNew && <ul>{addNew}</ul>}
+							{found.map(({ id, name, options }) => (
+								<section key={id} aria-label={name ?? undefined}>
+									{name && <h3>{name}</h3>}
+									<ul>
+										{id === ':first' && !wanted && addNew}
+										{options.map((option) => (
+											<li key={option.value}>
+												<button type="button" aria-current={option === chosen || undefined} onClick={() => choose(option)}>
+													{nameAndAmount(option)}
+												</button>
+											</li>
+										))}
+									</ul>
+								</section>
+							))}
 						</div>
 						<div className="actions">
 							<button type="button" onClick={() => setIsOpen(false)}>
