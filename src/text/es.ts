@@ -228,9 +228,7 @@ export const es: Text = {
 			'Esto abre el presupuesto que ya tienes, con todo lo que se guardó en GitHub. No se le agrega nada del ejemplo.',
 		savedKey: 'Si guardaste tu clave en un administrador de contraseñas, toca la dirección en el paso 1 y elígela ahí. Se completan la dirección y la clave, y ya puedes conectar. Si no la guardaste, sigue los pasos para crear una clave nueva.',
 		iphoneFirst:
-			'**Agrega BudgetTree a tu pantalla de inicio antes de conectarlo.** Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**), y conéctalo en la app que aparece. Apple guarda la clave de esa app aparte de la de Safari, y Safari olvida una clave después de más o menos una semana sin visitas.',
-		duckDuckGo:
-			'**Pídele a DuckDuckGo que recuerde BudgetTree.** Abre el menú del navegador y elige **Activar a prueba de fuego para este sitio**. Si no, el botón para borrar datos elimina tu clave y los cambios que todavía no están en GitHub.',
+			'**Agrega BudgetTree a tu pantalla de inicio antes de conectarlo.** Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**), y conéctalo en la app que aparece. Apple guarda la clave de esa app aparte de la de tu navegador, y el navegador puede olvidar una clave después de más o menos una semana sin visitas.',
 
 		repoTitle: 'Crea un lugar para tu presupuesto',
 		repoSteps:
@@ -252,6 +250,7 @@ export const es: Text = {
 		keyStep3: 'Elige **Generate token** y copia la clave. GitHub la muestra una sola vez.',
 		yourKey: 'Tu clave',
 		saveKey: 'Si tu navegador te ofrece guardarla como contraseña, puedes aceptar. Así podrá completar la dirección y la clave la próxima vez que conectes.',
+		keepData: 'Si tu navegador tiene un botón o un ajuste que borra los datos de los sitios, haz una excepción para este. Al borrarlos se eliminan tu clave y los cambios que todavía no están en GitHub.',
 
 		connect: 'Conectar',
 		connecting: 'Conectando…',

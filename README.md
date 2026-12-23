@@ -31,7 +31,7 @@ To open your budget on another device or browser, select **Connect to a budget y
 
 On an iPhone, add BudgetTree to your home screen first and connect from there. The home screen app keeps its own key, and Safari can delete a key after about a week without a visit.
 
-In DuckDuckGo, open the browser's menu and choose **Fireproof This Site**. If you don't, the Fire Button erases your key, along with any changes that aren't on GitHub yet.
+If your browser has a button or a setting that clears site data, make an exception for BudgetTree. Clearing it erases your key, along with any changes that aren't on GitHub yet.
 
 ## Use an AI agent with your budget
 

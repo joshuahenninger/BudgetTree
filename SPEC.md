@@ -143,7 +143,7 @@ A new repo starts with common categories and no amounts.
 
 A browser or password manager can save the connection like any other sign-in, with the repo's address as the username and the key as the password. On a new browser it fills in both, so you don't have to find the repo or make a key. The page to replace an expired key updates the same entry. Saving is up to the person, because a password manager that syncs can put one key on several devices, and deleting that key cuts them all off.
 
-[DuckDuckGo's Fire Button erases what a site keeps in the browser](https://duckduckgo.com/duckduckgo-help-pages/privacy/fire-tabs), unless the site is Fireproof. In that browser, **Connect** tells people to choose **Fireproof This Site**.
+Clearing a browser's site data erases the key and any changes that aren't on GitHub yet, so **Connect** tells people to make an exception for the site. The directions name no browser, because each one calls this something else.
 
 The app refuses to connect to a public repo.
 

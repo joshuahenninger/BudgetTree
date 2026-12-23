@@ -4,7 +4,7 @@ import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
 import { CONNECT_EXISTING } from './route.ts';
 import { githubHome } from './session.ts';
-import { NEW_REPO_LINK, YOUR_REPOS_LINK, guessDeviceName, isInDuckDuckGo, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
+import { NEW_REPO_LINK, YOUR_REPOS_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
 import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
 import { text } from './text.ts';
@@ -27,7 +27,6 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 	const [connecting, setConnecting] = useState(false);
 	const repo = repoFromAddress(address);
 	const words = text.connect;
-	const tip = isInIphoneBrowser(navigator) ? words.iphoneFirst : isInDuckDuckGo(navigator) ? words.duckDuckGo : null;
 
 	async function connect(event: FormEvent) {
 		event.preventDefault();
@@ -61,9 +60,9 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 
 				{!connection && existing && <p>{words.savedKey}</p>}
 
-				{tip && (
+				{isInIphoneBrowser(navigator) && (
 					<p className="tip">
-						<Rich>{tip}</Rich>
+						<Rich>{words.iphoneFirst}</Rich>
 					</p>
 				)}
 
@@ -136,6 +135,7 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 							/>
 						</label>
 						<p className="quiet">{words.saveKey}</p>
+						<p className="quiet">{words.keepData}</p>
 					</li>
 				</ol>
 

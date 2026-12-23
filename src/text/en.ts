@@ -232,9 +232,7 @@ export const en = {
 			"This opens the budget you already have, with everything that was backed up to GitHub. Nothing from the sample is added to it.",
 		savedKey: "If you saved your key in a password manager, tap the address in step 1 and pick it there. It fills in the address and the key, and you can connect. If you didn't, follow the steps to make a new key.",
 		iphoneFirst:
-			"**Add BudgetTree to your home screen before you connect.** Tap Share, then **Add to Home Screen**, and connect in the app that appears. Apple keeps that app's key apart from Safari's, and Safari forgets a key after about a week without a visit.",
-		duckDuckGo:
-			"**Tell DuckDuckGo to remember BudgetTree.** Open the browser's menu and choose **Fireproof This Site**. If you don't, the Fire Button erases your key, along with any changes that aren't on GitHub yet.",
+			"**Add BudgetTree to your home screen before you connect.** Tap Share, then **Add to Home Screen**, and connect in the app that appears. Apple keeps that app's key apart from your browser's, and the browser can forget a key after about a week without a visit.",
 
 		repoTitle: 'Make a place for your budget',
 		repoSteps:
@@ -256,6 +254,7 @@ export const en = {
 		keyStep3: 'Select **Generate token** and copy the key. GitHub shows it only once.',
 		yourKey: 'Your key',
 		saveKey: 'If your browser offers to save this as a password, you can accept. Then it can fill in the address and the key the next time you connect.',
+		keepData: "If your browser has a button or a setting that clears site data, make an exception for this site. Clearing it erases your key, along with any changes that aren't on GitHub yet.",
 
 		connect: 'Connect',
 		connecting: 'Connecting…',

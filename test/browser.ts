@@ -657,11 +657,6 @@ try {
 	}
 	await wrong.getByText('There is no budget in').waitFor();
 	assert.deepEqual(lost.files, {});
-	const fireproof = wrong.getByText('Fireproof This Site');
-	assert.equal(await fireproof.count(), 0);
-	await wrong.addInitScript(() => Object.defineProperty(navigator, 'duckduckgo', { value: { platform: 'android' } }));
-	await wrong.reload();
-	await fireproof.waitFor();
 	console.log('ok: a budget that is already on GitHub opens from its own link, and a repo without one is left alone');
 	await couch.getByRole('link', { name: 'Transactions', exact: true }).click();
 	await transaction(couch, 0).click();

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { guessDeviceName, isInDuckDuckGo, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from '../src/setup.ts';
+import { guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from '../src/setup.ts';
 
 test.each([
 	['https://github.com/sam/budgettree-data', 'sam/budgettree-data'],
@@ -38,13 +38,6 @@ test('only Safari on an iPhone or iPad needs the home screen advice', () => {
 	expect(isInIphoneBrowser({ ...iphone, standalone: false })).toBe(true);
 	expect(isInIphoneBrowser({ ...iphone, standalone: true })).toBe(false);
 	expect(isInIphoneBrowser({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', maxTouchPoints: 10 })).toBe(false);
-});
-
-test("only DuckDuckGo's own browser needs the Fireproof advice", () => {
-	const chrome = { userAgent: 'Mozilla/5.0 (Linux; Android 10; K) Chrome/148.0.0.0 Mobile Safari/537.36' };
-	expect(isInDuckDuckGo({ ...chrome, duckduckgo: { platform: 'android' } })).toBe(true);
-	expect(isInDuckDuckGo({ ...chrome, duckduckgo: { platform: 'extension' } })).toBe(false);
-	expect(isInDuckDuckGo(chrome)).toBe(false);
 });
 
 test.each([
