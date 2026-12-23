@@ -2,8 +2,9 @@ import { type FormEvent, useState } from 'react';
 import { Rich } from './Rich.tsx';
 import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
+import { CONNECT_EXISTING } from './route.ts';
 import { githubHome } from './session.ts';
-import { NEW_REPO_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
+import { NEW_REPO_LINK, YOUR_REPOS_LINK, guessDeviceName, isInIphoneBrowser, keyMistake, newKeyLink, repoFromAddress } from './setup.ts';
 import { browserShelf } from './shelf.ts';
 import { type Connection, saveConnection } from './storage.ts';
 import { text } from './text.ts';
@@ -11,12 +12,14 @@ import { text } from './text.ts';
 interface Props {
 	/** The connection that needs a new key, or null to connect this device for the first time. */
 	connection: Connection | null;
+	/** True for someone whose budget is already on GitHub. */
+	existing: boolean;
 	onConnected: () => void;
 }
 
 const newTab = (href: string) => ({ href, target: '_blank', rel: 'noreferrer' });
 
-export function ConnectPage({ connection, onConnected }: Props) {
+export function ConnectPage({ connection, existing, onConnected }: Props) {
 	const [address, setAddress] = useState(connection ? `github.com/${connection.repo}` : '');
 	const [device, setDevice] = useState(() => connection?.device ?? guessDeviceName(navigator));
 	const [key, setKey] = useState('');
@@ -34,7 +37,7 @@ export function ConnectPage({ connection, onConnected }: Props) {
 		setConnecting(true);
 		try {
 			const access = await checkAccess({ repo, key: key.trim() });
-			if (!connection) await browserShelf(access.repo).keepBudget(await githubHome(access).open());
+			if (!connection) await browserShelf(access.repo).keepBudget(await githubHome(access, !existing).open());
 			await saveConnection({ ...access, device: device.trim() });
 			onConnected();
 		} catch (caught) {
@@ -53,7 +56,7 @@ export function ConnectPage({ connection, onConnected }: Props) {
 			</header>
 
 			<form onSubmit={connect}>
-				<p>{connection ? <Rich>{words.newKeyFor(connection.repo)}</Rich> : words.intro}</p>
+				<p>{connection ? <Rich>{words.newKeyFor(connection.repo)}</Rich> : existing ? words.introExisting : words.intro}</p>
 
 				{isInIphoneBrowser(navigator) && (
 					<p className="tip">
@@ -64,9 +67,9 @@ export function ConnectPage({ connection, onConnected }: Props) {
 				<ol className="steps">
 					{!connection && (
 						<li>
-							<h2>{words.repoTitle}</h2>
+							<h2>{existing ? words.repoTitleExisting : words.repoTitle}</h2>
 							<p>
-								<Rich links={{ newRepo: newTab(NEW_REPO_LINK) }}>{words.repoSteps}</Rich>
+								<Rich links={{ newRepo: newTab(NEW_REPO_LINK), yourRepos: newTab(YOUR_REPOS_LINK), existing: { href: CONNECT_EXISTING } }}>{existing ? words.repoStepsExisting : words.repoSteps}</Rich>
 							</p>
 							<label>
 								{words.repoAddress}

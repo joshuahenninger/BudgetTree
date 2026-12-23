@@ -113,7 +113,7 @@ For a new row, the app fills in the name and category from the last time that sh
 
 ### Sample budget
 
-A new visitor lands in a sample budget, with no setup screen first. A note at the top says that it is a sample and that changes stay in this browser. The note links to **Connect**.
+A new visitor lands in a sample budget, with no setup screen first. A note at the top says that it is a sample and that changes stay in this browser. The note links to **Connect**, once to start a budget and once to open one that is already on GitHub.
 
 The sample stays until this device connects to a repo. Nothing from the sample carries over. Disconnecting brings back a fresh sample.
 
@@ -122,6 +122,8 @@ The sample stays until this device connects to a repo. Nothing from the sample c
 Numbered steps link to GitHub's new-repo page and new-key page with the fields already filled in. GitHub does not let a link preselect the repo for a key, so that step tells you what to choose.
 
 A new repo starts with common categories and no amounts.
+
+**Connect to a budget you already have** is the same page for another device or browser. Its first step finds the repo instead of making one. If that repo has no budget, the app says so and changes nothing.
 
 The app refuses to connect to a public repo.
 

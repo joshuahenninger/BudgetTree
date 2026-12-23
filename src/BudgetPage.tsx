@@ -12,7 +12,7 @@ import { type Books, type Month, type Transaction, monthOfDay } from './files.ts
 import type { BudgetKeeper } from './keeper.ts';
 import { type MonthView, planSource, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
-import { readTransactionsHash, transactionsHash, useHash } from './route.ts';
+import { CONNECT, CONNECT_EXISTING, readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
 import { addMonths, currencyName, monthName, thisMonth } from './words.ts';
@@ -143,9 +143,10 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					<p>
 						<Rich>{text.budget.sample}</Rich>
 					</p>
-					<a className="button" href="#connect">
+					<a className="button" href={CONNECT}>
 						{text.budget.startYourOwn}
 					</a>
+					<a href={CONNECT_EXISTING}>{text.budget.connectExisting}</a>
 				</aside>
 			)}
 

@@ -6,7 +6,7 @@ import { PrivacyPage } from './PrivacyPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
 import { BudgetKeeper } from './keeper.ts';
 import { type Problem, asProblem, needsNewKey } from './problem.ts';
-import { useHash } from './route.ts';
+import { CONNECT, CONNECT_EXISTING, useHash } from './route.ts';
 import { githubHome, sampleHome } from './session.ts';
 import { browserShelf, memoryShelf } from './shelf.ts';
 import { type Connection, forgetConnection, forgetSample, loadConnection, onConnectionChange, saveConnection } from './storage.ts';
@@ -105,8 +105,7 @@ export function App() {
 		);
 
 	const { connection } = screen;
-	if (hash === '#connect') return <ConnectPage connection={connection} onConnected={connected} />;
-
+	if (hash === CONNECT || hash === CONNECT_EXISTING) return <ConnectPage connection={connection} existing={hash === CONNECT_EXISTING} onConnected={connected} />;
 
 	if (screen.kind === 'blocked')
 		return (
@@ -118,7 +117,7 @@ export function App() {
 						{text.tryAgain}
 					</button>
 					{connection && needsNewKey(screen.problem) && (
-						<a className="button" href="#connect">
+						<a className="button" href={CONNECT}>
 							{text.useNewKey}
 						</a>
 					)}

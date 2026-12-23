@@ -45,8 +45,9 @@ const HARMLESS_FILES = /^(readme|license|agents|claude)(\.\w+)?$|^\.git(ignore|a
 /**
  * A budget kept in a private repo. Opening a new repo puts a starter budget in it.
  * Opening a repo that holds other files and no budget throws `wrong-repo` and adds nothing.
+ * @param mayStart When false, a new repo throws `wrong-repo` too.
  */
-export function githubHome(access: RepoAccess): BudgetHome {
+export function githubHome(access: RepoAccess, mayStart = true): BudgetHome {
 	return {
 		async open(known) {
 			const head = await readHead(access);
@@ -56,6 +57,7 @@ export function githubHome(access: RepoAccess): BudgetHome {
 			const { paths, json } = head ? await readSnapshot(access, head) : { paths: [], json: {} as Record<string, string> };
 			const lacks = Object.keys(GUIDE).filter((path) => !paths.includes(path));
 			if (json[BUDGET_FILE] !== undefined) return { books: openBooks(json), head, lacks };
+			if (!mayStart) throw new Problem('wrong-repo', text.problems.noBudget(access.repo));
 			if (!paths.every((path) => HARMLESS_FILES.test(path)))
 				throw new Problem('wrong-repo', text.problems.otherFiles(access.repo));
 			const books = starterBooks(guessCurrency(COUNTRY));

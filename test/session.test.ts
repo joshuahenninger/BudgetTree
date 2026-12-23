@@ -52,6 +52,17 @@ describe('connecting', () => {
 		expect(Object.keys(github.files).sort()).toEqual(['README.md', 'src/app.js']);
 	});
 
+	test('a repo with no budget is left alone when the person said they have one', async () => {
+		for (const files of [undefined, { 'README.md': '# Notes' }]) {
+			const github = new FakeGitHub(files ? { files } : {});
+			const access = await checkAccess(use(github));
+			await expect(githubHome(access, false).open()).rejects.toMatchObject({ kind: 'wrong-repo', message: `There is no budget in ${github.repo}, so nothing was changed. Check that you chose the right repo.` });
+			expect(github.files).toEqual(files ?? {});
+		}
+		const github = new FakeGitHub({ files: { 'budget.json': BUDGET } });
+		expect(names(await githubHome(await checkAccess(use(github)), false).open())).toEqual(['Groceries', 'Eating out']);
+	});
+
 	test('a public repo is refused', async () => {
 		const github = new FakeGitHub({ isPrivate: false });
 		await expect(checkAccess(use(github))).rejects.toMatchObject({ kind: 'public-repo' });

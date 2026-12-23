@@ -52,6 +52,7 @@ export const en = {
 	budget: {
 		sample: '**This is a sample budget.** Try anything. Your changes stay in this browser.',
 		startYourOwn: 'Start your own budget',
+		connectExisting: 'Connect to a budget you already have',
 		resetSample: 'Reset the sample',
 		settings: 'Settings',
 		month: 'Month',
@@ -207,12 +208,16 @@ export const en = {
 		newKeyFor: (repo: string) => `Give this device a new key for **${repo}**. Your budget stays as it is, and so do changes that aren't on GitHub yet.`,
 		intro:
 			'Your budget lives in a private repo, which is a folder in your own free GitHub account. BudgetTree has no server, so only you and the people you share that repo with can see it. It starts with common categories and no amounts, and nothing from the sample carries over.',
+		introExisting:
+			"This opens the budget you already have, with everything that was backed up to GitHub. Nothing from the sample is added to it. Each browser needs its own key, so you'll make a new one in step 3.",
 		iphoneFirst:
 			"**Add BudgetTree to your home screen before you connect.** Tap Share, then **Add to Home Screen**, and connect in the app that appears. Apple keeps that app's key apart from Safari's, and Safari forgets a key after about a week without a visit.",
 
 		repoTitle: 'Make a place for your budget',
 		repoSteps:
-			"[Make a private repo on GitHub](newRepo). Keep it **Private** and select **Create repository**. If your budget already has a repo, paste that repo's address instead.",
+			"[Make a private repo on GitHub](newRepo). Keep it **Private** and select **Create repository**. Then paste its address here. If you already have a budget, [connect to it instead](existing).",
+		repoTitleExisting: 'Find your budget',
+		repoStepsExisting: '[Open your list of repos on GitHub](yourRepos) and choose the private one that holds your budget. It is called budgettree-data unless you gave it another name. Copy its address and paste it here.',
 		repoAddress: "Your repo's address",
 		repoExample: 'github.com/yourname/budgettree-data',
 
@@ -303,6 +308,7 @@ export const en = {
 		changedElsewhere: 'Your budget changed on another device.',
 		budgetGone: (repo: string) => `GitHub no longer shows a budget in ${repo}. Check that the repo is still there and that your key includes it.`,
 		otherFiles: (repo: string) => `${repo} already holds other files, and none of them is a budget. Make a new private repo just for your budget.`,
+		noBudget: (repo: string) => `There is no budget in ${repo}, so nothing was changed. Check that you chose the right repo.`,
 		badFile: (mistake: string) => `There is a problem in ${mistake}.`,
 		unexpected: (message: string) => `Something went wrong: ${message}`,
 	},

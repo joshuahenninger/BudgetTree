@@ -53,6 +53,7 @@ export const es: Text = {
 	budget: {
 		sample: '**Este es un presupuesto de ejemplo.** Prueba lo que quieras. Tus cambios se quedan en este navegador.',
 		startYourOwn: 'Crear tu propio presupuesto',
+		connectExisting: 'Conectar un presupuesto que ya tienes',
 		resetSample: 'Restablecer el ejemplo',
 		settings: 'Configuración',
 		month: 'Mes',
@@ -205,12 +206,16 @@ export const es: Text = {
 		newKeyFor: (repo) => `Dale a este dispositivo una clave nueva para **${repo}**. Tu presupuesto queda como está, y también los cambios que todavía no están en GitHub.`,
 		intro:
 			'Tu presupuesto vive en un repositorio privado, que es una carpeta en tu propia cuenta gratuita de GitHub. BudgetTree no tiene servidor, así que solo lo pueden ver tú y las personas con quienes compartas ese repositorio. Empieza con categorías comunes y sin montos, y no se copia nada del ejemplo.',
+		introExisting:
+			'Esto abre el presupuesto que ya tienes, con todo lo que se guardó en GitHub. No se le agrega nada del ejemplo. Cada navegador necesita su propia clave, así que vas a crear una nueva en el paso 3.',
 		iphoneFirst:
 			'**Agrega BudgetTree a tu pantalla de inicio antes de conectarlo.** Toca Compartir y luego **Agregar a Inicio** (en España, **Añadir a pantalla de inicio**), y conéctalo en la app que aparece. Apple guarda la clave de esa app aparte de la de Safari, y Safari olvida una clave después de más o menos una semana sin visitas.',
 
 		repoTitle: 'Crea un lugar para tu presupuesto',
 		repoSteps:
-			'[Crea un repositorio privado en GitHub](newRepo). La página de GitHub está en inglés. Déjalo en **Private** y elige **Create repository**. Si tu presupuesto ya tiene un repositorio, pega la dirección de ese.',
+			'[Crea un repositorio privado en GitHub](newRepo). La página de GitHub está en inglés. Déjalo en **Private** y elige **Create repository**. Luego pega aquí su dirección. Si ya tienes un presupuesto, [conéctalo](existing).',
+		repoTitleExisting: 'Encuentra tu presupuesto',
+		repoStepsExisting: '[Abre tu lista de repositorios en GitHub](yourRepos) y elige el privado que tiene tu presupuesto. Se llama budgettree-data, a menos que le hayas puesto otro nombre. Copia su dirección y pégala aquí.',
 		repoAddress: 'Dirección de tu repositorio',
 		repoExample: 'github.com/tunombre/budgettree-data',
 
@@ -300,6 +305,7 @@ export const es: Text = {
 		changedElsewhere: 'Tu presupuesto cambió en otro dispositivo.',
 		budgetGone: (repo) => `GitHub ya no muestra un presupuesto en ${repo}. Revisa que el repositorio siga ahí y que tu clave lo incluya.`,
 		otherFiles: (repo) => `${repo} ya tiene otros archivos, y ninguno es un presupuesto. Crea un repositorio privado nuevo solo para tu presupuesto.`,
+		noBudget: (repo) => `No hay ningún presupuesto en ${repo}, así que no se cambió nada. Revisa que hayas elegido el repositorio correcto.`,
 		badFile: (mistake) => `Hay un problema en ${mistake}.`,
 		unexpected: (message) => `Algo salió mal: ${message}`,
 	},

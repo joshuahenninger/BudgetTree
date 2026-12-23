@@ -527,10 +527,22 @@ try {
 	assert.equal(JSON.parse(recorded).rows.length, 5);
 	console.log('ok: a bank file adds what is new, matches what was entered, and keeps two purchases that look the same');
 
-	await couch.getByRole('link', { name: 'Start your own budget' }).click();
-	await couch.getByLabel("Your repo's address").fill(`https://github.com/${bank.repo}`);
-	await couch.getByLabel('Your key').fill('github_pat_test');
-	await couch.getByRole('button', { name: 'Connect' }).click();
+	const lost = new FakeGitHub();
+	const wrong = await openDevice('en-US', lost);
+	for (const [page, repo] of [[wrong, lost], [couch, bank]] as const) {
+		await page.getByRole('link', { name: 'Start your own budget' }).click();
+		await page.getByRole('link', { name: 'connect to it instead' }).click();
+		await page.getByRole('heading', { name: 'Find your budget' }).waitFor();
+		await page.goBack();
+		await page.goBack();
+		await page.getByRole('link', { name: 'Connect to a budget you already have' }).click();
+		await page.getByLabel("Your repo's address").fill(`https://github.com/${repo.repo}`);
+		await page.getByLabel('Your key').fill('github_pat_test');
+		await page.getByRole('button', { name: 'Connect' }).click();
+	}
+	await wrong.getByText('There is no budget in').waitFor();
+	assert.deepEqual(lost.files, {});
+	console.log('ok: a budget that is already on GitHub opens from its own link, and a repo without one is left alone');
 	await couch.getByRole('link', { name: 'Transactions', exact: true }).click();
 	await transaction(couch, 0).click();
 	await couch.getByRole('button', { name: 'Delete' }).click();

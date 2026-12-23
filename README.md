@@ -27,7 +27,7 @@ You need a free GitHub account. Select **Start your own budget** in the app, and
 2. Name your device.
 3. Make a key that opens only that repo, and paste it into the app.
 
-Each device gets its own key. If you lose a device, delete its key on GitHub.
+To open your budget on another device or browser, select **Connect to a budget you already have**. Each device and browser gets its own key. If you lose a device, delete its key on GitHub.
 
 On an iPhone, add BudgetTree to your home screen first and connect from there. The home screen app keeps its own key, and Safari can delete a key after about a week without a visit.
 

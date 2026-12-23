@@ -1,5 +1,6 @@
 import type { KeeperState } from './keeper.ts';
 import { needsNewKey } from './problem.ts';
+import { CONNECT } from './route.ts';
 import { text } from './text.ts';
 
 /** Where the latest changes are, in a few words. */
@@ -30,7 +31,7 @@ export function BackupProblem({ state: { waiting, sync }, connected, onRetry }: 
 					{text.tryAgain}
 				</button>
 				{connected && needsNewKey(sync.problem) && (
-					<a className="button" href="#connect">
+					<a className="button" href={CONNECT}>
 						{text.useNewKey}
 					</a>
 				)}

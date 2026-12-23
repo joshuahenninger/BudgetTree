@@ -1,6 +1,8 @@
 import { text } from './text.ts';
 
 export const NEW_REPO_LINK = 'https://github.com/new?name=budgettree-data&visibility=private';
+/** A list of every repo that the person who is signed in has. */
+export const YOUR_REPOS_LINK = 'https://github.com/settings/repositories';
 
 /** Finds "owner/name" in a repo's address, or returns null when it isn't one. */
 export function repoFromAddress(address: string): string | null {

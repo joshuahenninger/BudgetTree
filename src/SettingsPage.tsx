@@ -6,6 +6,7 @@ import { CURRENCIES, DEFAULT_CURRENCY } from './currency.ts';
 import { canUseCurrency } from './edits.ts';
 import type { BudgetKeeper } from './keeper.ts';
 import { LANGUAGE } from './language.ts';
+import { CONNECT } from './route.ts';
 import { isInIphoneBrowser } from './setup.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
@@ -87,7 +88,7 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 					<button type="button" onClick={keeper.sync} disabled={state.sync.kind === 'running'}>
 						{words.backUpNow}
 					</button>
-					<a className="button" href="#connect">
+					<a className="button" href={CONNECT}>
 						{text.useNewKey}
 					</a>
 				</div>

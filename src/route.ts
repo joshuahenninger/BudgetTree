@@ -9,6 +9,11 @@ function onHashChange(listener: () => void) {
 /** The part of the address from the #, or an empty string. */
 export const useHash = () => useSyncExternalStore(onHashChange, () => location.hash);
 
+/** Connects this device to a new budget, or gives it a new key. */
+export const CONNECT = '#connect';
+/** Connects this device to a budget that is already on GitHub. */
+export const CONNECT_EXISTING = '#connect/existing';
+
 const TRANSACTIONS = '#transactions';
 
 /** The address of the transactions, for one category or income source or for all of them. */
