@@ -427,6 +427,11 @@ input.money {
 	font-variant-numeric: tabular-nums;
 }
 
+input.money::placeholder {
+	color: var(--quiet);
+	opacity: 1;
+}
+
 .plan {
 	/* Keeps the button over an amount from showing on top of the bar at the top. */
 	isolation: isolate;

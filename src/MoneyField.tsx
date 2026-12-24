@@ -17,9 +17,26 @@ export function MoneyField({ label, money, value, onSave, offer }: Props) {
 	// The text while someone is typing. Null means the field shows the saved amount.
 	const [text, setText] = useState<string | null>(null);
 	const wrong = text !== null && money.parse(text) === null;
+	const [isEmptied, setEmptied] = useState(false);
 	const field = useRef<HTMLInputElement>(null);
 
+	/*
+	    12/24/26 - JMH
+
+	    Typing should replace the amount. Selecting it does that, but on Android a
+	    selection made by a tap also opens the copy and paste menu, right over the
+	    button above the field. An empty field has nothing to select, and the
+	    placeholder still shows the amount.
+
+	    Reason: Keep Android's copy and paste menu off the button.
+	*/
+	function start(input: HTMLInputElement) {
+		if (matchMedia('(pointer: coarse)').matches) setEmptied(true);
+		else input.select();
+	}
+
 	function finish() {
+		setEmptied(false);
 		if (text === null) return;
 		const amount = money.parse(text);
 		if (amount === null) return;
@@ -46,8 +63,9 @@ export function MoneyField({ label, money, value, onSave, offer }: Props) {
 				inputMode="decimal"
 				autoComplete="off"
 				enterKeyHint="next"
-				value={text ?? money.format(value)}
-				onFocus={(event) => event.currentTarget.select()}
+				value={text ?? (isEmptied ? '' : money.format(value))}
+				placeholder={money.format(text === null ? value : 0)}
+				onFocus={(event) => start(event.currentTarget)}
 				onChange={(event) => setText(event.currentTarget.value)}
 				onBlur={finish}
 				onKeyDown={(event) => {

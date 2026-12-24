@@ -66,7 +66,7 @@ This is the home screen. It shows one month.
       Budget            ( + Add )          Transactions
 ```
 
-Money always shows all of its decimals. Tap a planned amount to change it.
+Money always shows all of its decimals. Tap a planned amount to change it. On a phone the field empties and shows the old amount in gray, so what you type replaces it. If you type nothing, the amount stays.
 
 While you are in a category's planned amount, a button over it offers what was spent, such as **Match $163.00 spent**. One tap changes the plan to that amount, whether it was more or less than you planned, and **Undo** puts the old amount back. **Left to budget** changes by the difference. What the category carried in stays, so overspending from an earlier month still shows until you cover it or match that month too. The button only shows when something was spent and the plan is different.
 

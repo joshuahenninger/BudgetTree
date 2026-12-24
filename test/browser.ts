@@ -159,6 +159,30 @@ try {
 	await leftToBudget(phone, '$0.00');
 	console.log('ok: one tap plans what was spent, more or less than before, and it can be undone');
 
+	const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', hasTouch: true, isMobile: true });
+	touch.setDefaultTimeout(15_000);
+	const touchPage = await openTab(touch);
+	const eatingOut = touchPage.getByLabel('Planned for Eating out', { exact: true });
+	await eatingOut.tap();
+	// Android opens its copy and paste menu over the button when any text is selected.
+	assert.deepEqual(await eatingOut.evaluate((field: HTMLInputElement) => [document.activeElement === field, field.value, field.placeholder]), [true, '', '$150.00'], 'a tap leaves no text to select');
+	await touchPage.getByLabel('Planned for Car repairs').tap();
+	assert.equal(await eatingOut.inputValue(), '$150.00', 'an amount stays when nothing was typed');
+	await eatingOut.tap();
+	await touchPage.keyboard.type('9');
+	await touchPage.keyboard.press('Backspace');
+	assert.equal(await eatingOut.getAttribute('placeholder'), '$0.00', 'clearing what was typed plans nothing, and the field says so');
+	await touchPage.keyboard.type('170');
+	await touchPage.keyboard.press('Enter');
+	assert.equal(await eatingOut.inputValue(), '$170.00');
+	await leftToBudget(touchPage, '-$20.00');
+	await eatingOut.tap();
+	await touchPage.getByRole('button', { name: 'Match $163.00 spent' }).tap();
+	await touchPage.getByText('Eating out: $163.00 planned').waitFor();
+	assert.equal(await eatingOut.inputValue(), '$163.00');
+	await touch.close();
+	console.log('ok: on a phone, a tap leaves no text selected, and typing replaces the amount');
+
 	await phone.getByRole('button', { name: 'Next month' }).click();
 	await phone.getByRole('button', { name: /^Start / }).click();
 	await leftToBudget(phone, '$0.00');
