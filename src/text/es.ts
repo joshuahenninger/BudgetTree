@@ -179,6 +179,10 @@ export const es: Text = {
 		askChange: (payee) => `¿Cambiar la regla de ${payee}?`,
 		current: (amount, category) => `Tu regla dice que ${amount} va en ${category}.`,
 		once: 'Solo esta vez',
+		new: 'Regla nueva',
+		replaces: (amount, category) => `Ya tienes una regla que dice que ${amount} va en ${category}. Al guardar, esta la reemplaza.`,
+		moveToo: (count, category) => (count === 1 ? `Pasar también a ${category} 1 transacción de este mes que coincide` : `Pasar también a ${category} ${count} transacciones de este mes que coinciden`),
+		moved: (count, category) => (count === 1 ? `Se pasó 1 transacción a ${category}.` : `Se pasaron ${count} transacciones a ${category}.`),
 	},
 
 	import: {
@@ -310,8 +314,8 @@ export const es: Text = {
 		currencyHelp: 'Todas las personas que usan este presupuesto ven la misma moneda. Cambiarla no convierte tus montos.',
 		currencyLimit: 'Tu presupuesto ya tiene montos, así que la lista no incluye las monedas con otra cantidad de decimales.',
 		rules: 'Reglas para montos exactos',
-		rulesHelp: 'Las transacciones nuevas con estos montos reciben estas categorías. Los demás montos reciben la categoría de siempre. Eliminar una regla no cambia las transacciones anteriores.',
-		deleteRule: (payee, amount) => `Eliminar la regla de ${payee} por ${amount}`,
+		rulesHelp: 'Las transacciones nuevas con estos montos reciben estas categorías. Los demás montos reciben la categoría de siempre. Las transacciones anteriores se quedan donde están, a menos que elijas pasar las de este mes al guardar una regla.',
+		addRule: 'Agregar regla',
 		backup: 'Copia de seguridad',
 		backupStatus: (status, repo) => `**${status}**. Tu presupuesto está en [${repo}](repo).`,
 		backUpNow: 'Guardar en GitHub ahora',

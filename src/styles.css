@@ -991,6 +991,30 @@ legend {
 	border-color: var(--accent);
 }
 
+label.check {
+	grid-template-columns: auto 1fr;
+	gap: 0.75rem;
+	align-items: start;
+	padding: 0.85rem;
+	background: var(--page);
+	border: 1px solid var(--line);
+	border-radius: 0.75rem;
+	cursor: pointer;
+}
+
+.check input {
+	width: 1.25rem;
+	height: 1.25rem;
+	min-height: 0;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+.check span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 label.side {
 	grid-template-columns: 1fr auto;
 	align-items: center;
@@ -1173,30 +1197,8 @@ label.side {
 	font-size: 1.1rem;
 }
 
-.rules {
-	padding: 0;
-	list-style: none;
-}
-
-.rules li {
-	display: flex;
-	gap: 0.75rem;
-	align-items: center;
-	padding: 0.6rem 0;
-}
-
-.rules li + li {
-	border-top: 1px solid var(--line);
-}
-
-.rules span {
-	flex: 1;
-	min-width: 0;
-	overflow-wrap: anywhere;
-}
-
-.rules small {
-	display: block;
+.settings .options {
+	margin: 0;
 }
 
 .settings .actions {

@@ -34,6 +34,8 @@ interface Props {
 	money: Money;
 	/** Choices that go before the others. */
 	extra?: Option[];
+	/** False when the choice has to be a real category. */
+	hasUnknown?: boolean;
 	isInvalid?: boolean;
 	onChoose: (value: string) => void;
 	/** Makes a new category. Null when the budget has no group to put one in. */
@@ -71,11 +73,11 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
  * A field that chooses a category or income source from a sheet. A phone draws a `select` its own
  * way, and there the names of the groups look like more categories.
  */
-export function LinePicker({ label, value, lines, money, extra = [], isInvalid = false, onChoose, onAdd }: Props) {
+export function LinePicker({ label, value, lines, money, extra = [], hasUnknown = true, isInvalid = false, onChoose, onAdd }: Props) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [search, setSearch] = useState('');
 	const sections: { id: string; name: string | null; options: Option[] }[] = [
-		{ id: ':first', name: null, options: [...extra, { value: UNKNOWN, name: text.unknown }] },
+		{ id: ':first', name: null, options: [...extra, ...(hasUnknown ? [{ value: UNKNOWN, name: text.unknown }] : [])] },
 		{ id: ':income', name: text.income, options: lines.income.map((each) => ({ value: each.id, name: each.name, amount: amountOf(each, money) })) },
 		...lines.groups.map((group) => ({
 			id: group.id,
@@ -85,8 +87,8 @@ export function LinePicker({ label, value, lines, money, extra = [], isInvalid =
 	];
 	const chosen = sections.flatMap(({ options }) => options).find((option) => option.value === value);
 	const wanted = plain(search);
-	const found = sections.map((section) => ({ ...section, options: section.options.filter(({ name }) => plain(name).includes(wanted)) })).filter(({ options }) => options.length);
-	const first = found[0]?.options[0];
+	const found = sections.map((section) => ({ ...section, options: section.options.filter(({ name }) => plain(name).includes(wanted)) })).filter(({ id, options }) => options.length || (id === ':first' && !wanted));
+	const first = found.flatMap(({ options }) => options)[0];
 
 	function open() {
 		setSearch('');

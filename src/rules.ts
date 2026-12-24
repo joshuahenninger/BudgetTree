@@ -1,6 +1,6 @@
-// Decides which category an exact amount from a payee gets, and when to ask about a new rule for one.
-import { applyEdit } from './edits.ts';
-import { type Books, type Rule, type Transaction, UNKNOWN, ruleKey } from './files.ts';
+// Decides which category an exact amount from a payee gets, when to ask about a new rule for one, and what changing one does.
+import { type Edit, applyEdit, editTime } from './edits.ts';
+import { type Books, type Month, type Rule, type Transaction, UNKNOWN, ruleKey } from './files.ts';
 
 /** What a person can answer, and what comes of it. */
 export interface Answer {
@@ -68,4 +68,29 @@ export function questionFor(books: Books, id: string, transaction: Transaction):
 	if (first === amount) return null;
 	const earlier: Rule = { ...rule, amount: first, line: usual };
 	return { payee, current: null, answers: [answer(earlier), answer(rule), answer(earlier, rule)] };
+}
+
+const isSameRule = (a: Rule, b: Rule) => ruleKey(a) === ruleKey(b);
+
+/** The other rule that saving this one takes the place of, or null when there is none. `before` is the rule as it was, or null for a new one. */
+export function replacedBy({ rules }: Books, before: Rule | null, rule: Rule): Rule | null {
+	if (before && isSameRule(before, rule)) return null;
+	return rules.find((each) => isSameRule(each, rule)) ?? null;
+}
+
+/** The month's transactions that the rule covers and that are somewhere else, by id, with the first day first. There are none while its category is archived. */
+export function strayTransactions(books: Books, rule: Rule, month: Month): [id: string, transaction: Transaction][] {
+	if (!activeCategories(books).has(rule.line)) return [];
+	return Object.entries(books.months[month]?.transactions ?? {})
+		.filter(([, each]) => ruleKey(each) === ruleKey(rule) && each.line !== rule.line)
+		.sort(([, a], [, b]) => a.date.localeCompare(b.date));
+}
+
+/** The edits that save a rule in place of `before`, which is null for a new one, and move these transactions to its category. */
+export function ruleEdits(before: Rule | null, rule: Rule, moving: [id: string, transaction: Transaction][]): Edit[] {
+	return [
+		...(before && !isSameRule(before, rule) ? [{ kind: 'delete-rule', rule: before } as const] : []),
+		{ kind: 'rule', rule },
+		...moving.map(([id, transaction]) => ({ kind: 'transaction', id, transaction: { ...transaction, line: rule.line, edited: editTime(transaction) } }) as const),
+	];
 }

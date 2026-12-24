@@ -1,6 +1,7 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
+import { PaymentFields, paymentGap } from './PaymentFields.tsx';
 import { RuleDialog } from './RuleDialog.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, applyEdit, editTime, findTransaction, newId } from './edits.ts';
@@ -27,8 +28,6 @@ interface Props {
 	onDelete: (id: string, transaction: Transaction) => void;
 	onClose: () => void;
 }
-
-const MOST_CHIPS = 5;
 
 export function TransactionDialog({ books, id, open, device, onEdit, onSave, onDelete, onClose }: Props) {
 	const money = moneyIn(books.budget.currency);
@@ -62,8 +61,8 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	const line = picked === UNKNOWN ? UNKNOWN : ([picked, ruled, likely, same?.line].find((each) => each && choices.has(each)) ?? '');
 
 	function firstGap() {
-		if (!typed) return { field: 'amount', message: text.transaction.needsAmount(money.format(1250)) };
-		if (!payee.trim()) return { field: 'payee', message: type === 'spent' ? text.transaction.needsPayee : text.transaction.needsPayer };
+		const gap = paymentGap({ type, amount, payee }, money);
+		if (gap) return gap;
 		if (!line) return { field: 'line', message: text.transaction.needsCategory };
 		return date ? null : { field: 'date', message: text.transaction.needsDate };
 	}
@@ -94,62 +93,18 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	const sheet = (
 		<Sheet title={existing ? existing.payee : text.transaction.new} focus={existing ? 'h2' : 'input'} onClose={onClose}>
 			<form ref={form} className="entry" onSubmit={submit} onChange={() => setProblem(null)} noValidate>
-				<label>
-					{text.transaction.amount}
-					<input
-						name="amount"
-						className="amount"
-						value={amount}
-						placeholder={money.format(0)}
-						aria-invalid={invalid('amount') || typed === null}
-						inputMode="decimal"
-						autoComplete="off"
-						enterKeyHint="next"
-						onFocus={(event) => event.currentTarget.select()}
-						onChange={(event) => setAmount(event.currentTarget.value)}
-					/>
-				</label>
-
-				<fieldset className="switch">
-					<legend>{text.transaction.direction}</legend>
-					{(['spent', 'received'] as const).map((each) => (
-						<label key={each}>
-							<input type="radio" name="type" checked={type === each} onChange={() => setType(each)} />
-							{text[each]}
-						</label>
-					))}
-				</fieldset>
-
-				<div className="payee">
-					<label>
-						{text.transaction.payee}
-						<input
-							name="payee"
-							value={payee}
-							aria-invalid={invalid('payee')}
-							maxLength={80}
-							autoComplete="off"
-							autoCapitalize="words"
-							enterKeyHint="next"
-							onChange={(event) => setPayee(event.currentTarget.value)}
-						/>
-					</label>
-					<div className="chips" role="group" aria-label={text.transaction.usedPayees}>
-						{suggestions.slice(0, MOST_CHIPS).map(({ name }) => (
-							<button
-								key={name}
-								type="button"
-								aria-pressed={name === same?.name}
-								onClick={() => {
-									setPayee(name);
-									setProblem(null);
-								}}
-							>
-								{name}
-							</button>
-						))}
-					</div>
-				</div>
+				<PaymentFields
+					payment={{ type, amount, payee }}
+					money={money}
+					suggestions={suggestions}
+					isInvalid={invalid}
+					onChange={(change) => {
+						if (change.type) setType(change.type);
+						if (change.amount !== undefined) setAmount(change.amount);
+						if (change.payee !== undefined) setPayee(change.payee);
+						setProblem(null);
+					}}
+				/>
 
 				<label>
 					{text.transaction.category}

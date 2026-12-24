@@ -162,9 +162,12 @@ The app asks about a rule when you replace the category that the payee usually g
 - When the usual category has had several amounts, the only rule offered is the one for the new amount.
 - The app doesn't ask when the two amounts are the same, when the payee has no usual category, or about income sources.
 - Choosing another category for an amount that has a rule asks whether to change the rule or do it just this once.
-- A rule matches the payee's name, the exact amount, and whether the money was spent or received. It never changes a saved transaction.
+- A rule matches the payee's name, the exact amount, and whether the money was spent or received. Saved transactions stay where they are, unless you choose to move this month's in **Settings**.
 - On the import screen, an answer also fills in the other rows from that shop again, except the ones you chose yourself. The rule is saved when you select **Add**.
-- **Settings** lists the rules and deletes them. Deleting a category deletes its rules. While a category is archived, its rules do nothing.
+- **Settings** lists the rules by payee. You can add one there, or open one to change its payee, amount, direction, or category, or to delete it.
+- If a rule there becomes the same as another one, the app says which one it replaces before you save.
+- When transactions this month match the rule but are in another category, the app lists them with the day and category of each. A checkbox moves them all to the rule's category when you save. It starts off, and other months never change.
+- Deleting a category deletes its rules. While a category is archived, its rules do nothing.
 
 ### Sample budget
 
@@ -188,7 +191,7 @@ The app refuses to connect to a public repo. It checks again each time it syncs,
 
 ### Settings
 
-Settings has this device's name and language, the budget's currency, the rules for exact amounts once there are any, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+Settings has this device's name and language, the budget's currency, the rules for exact amounts, the backup status, the agent instructions, the privacy page, and **Disconnect**.
 
 ### Currencies and countries
 

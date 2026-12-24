@@ -171,7 +171,7 @@ export const en = {
 		emptyFor: (name: string, month: string) => `No ${name} transactions in ${month} yet.`,
 	},
 
-	/** The question about a category for one exact amount from a payee. */
+	/** Rules that give one exact amount from a payee its category, and the question about a new one. */
 	rules: {
 		ask: (payee: string) => `Remember this for ${payee}?`,
 		always: (amount: string, category: string) => `${amount} is always ${category}`,
@@ -182,6 +182,10 @@ export const en = {
 		askChange: (payee: string) => `Change the rule for ${payee}?`,
 		current: (amount: string, category: string) => `Your rule says ${amount} is ${category}.`,
 		once: 'Just this once',
+		new: 'New rule',
+		replaces: (amount: string, category: string) => `You already have a rule that ${amount} is ${category}. Saving replaces it.`,
+		moveToo: (count: number, category: string) => (count === 1 ? `Also move 1 matching transaction from this month to ${category}` : `Also move ${count} matching transactions from this month to ${category}`),
+		moved: (count: number, category: string) => (count === 1 ? `Moved 1 transaction to ${category}.` : `Moved ${count} transactions to ${category}.`),
 	},
 
 	/** Bringing in transactions from a bank's file. */
@@ -317,8 +321,8 @@ export const en = {
 		currencyHelp: "Everyone who uses this budget sees the same currency. Changing it doesn't convert your amounts.",
 		currencyLimit: 'Your budget already has amounts, so the list leaves out currencies with a different number of decimals.',
 		rules: 'Rules for exact amounts',
-		rulesHelp: "New transactions with these amounts get these categories. A payee's other amounts get its usual category. Deleting a rule doesn't change past transactions.",
-		deleteRule: (payee: string, amount: string) => `Delete the rule for ${payee} ${amount}`,
+		rulesHelp: "New transactions with these amounts get these categories. A payee's other amounts get its usual category. Past transactions stay where they are, unless you choose to move this month's when you save a rule.",
+		addRule: 'Add rule',
 		backup: 'Backup',
 		backupStatus: (status: string, repo: string) => `**${status}**. Your budget is in [${repo}](repo).`,
 		backUpNow: 'Back up now',
