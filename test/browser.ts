@@ -410,6 +410,27 @@ try {
 	assert.match(await row(phone, 'Paycheck 2').innerText(), /\$20\.00 extra\s+\$1,720\.00$/);
 	console.log("ok: money can't be spent from an income source, and extra income is left to budget");
 
+	await entry('75', 'Aunt May');
+	await category.click();
+	assert.equal(await list.getByRole('button', { name: '+ New income' }).count(), 0, 'money spent never goes to income');
+	await phone.keyboard.press('Escape');
+	await phone.getByText('Received', { exact: true }).last().click();
+	await category.click();
+	assert.deepEqual((await offered()).slice(0, 3), ['+ New income', '+ New category', 'Unknown']);
+	await finder.fill('zzz');
+	assert.deepEqual(await offered(), ['+ New income', '+ New category']);
+	await list.getByRole('button', { name: '+ New income' }).click();
+	const newIncome = phone.getByRole('dialog', { name: 'New income' });
+	await newIncome.getByLabel('Name').fill('Birthday money');
+	await newIncome.getByRole('button', { name: 'Add', exact: true }).click();
+	await newIncome.waitFor({ state: 'detached' });
+	assert.equal(await shownIn(category), 'Birthday money');
+	assert.deepEqual([await phone.getByLabel('Amount').inputValue(), await phone.getByLabel('Payee', { exact: true }).inputValue()], ['75', 'Aunt May'], 'what was typed is still there');
+	await phone.getByRole('button', { name: 'Save' }).click();
+	await phone.getByText('Birthday money: $75.00 received').waitFor();
+	await leftToBudget(phone, '$95.00');
+	console.log('ok: a new income source can be made while adding a transaction, and its money is left to budget');
+
 	await phone.getByRole('link', { name: 'Privacy' }).click();
 	await phone.getByText('BudgetTree has no server').waitFor();
 	await phone.goBack();
@@ -631,6 +652,16 @@ try {
 	await desk.getByRole('button', { name: 'Add a note: COFFEE BAR 88' }).first().click();
 	assert.equal(await desk.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Note (optional): COFFEE BAR 88');
 	await desk.keyboard.type('With Sam');
+	await desk.getByText('Left out (1)').click();
+	const payment = desk.getByLabel('Category: Payment Thank You');
+	await pick(payment, '+ New income');
+	await desk.getByRole('dialog', { name: 'New income' }).getByLabel('Name').fill('Cash back');
+	await desk.getByRole('button', { name: 'Add', exact: true }).click();
+	assert.equal(await shownIn(payment), 'Cash back');
+	await pick(payment, 'Leave out');
+	await coffees.first().click();
+	assert.equal(await desk.getByRole('button', { name: '+ New income' }).count(), 0, 'a purchase never goes to income');
+	await desk.keyboard.press('Escape');
 	await desk.getByText('Name the account').waitFor();
 	assert.equal(await desk.getByRole('button', { name: 'Add 2' }).isDisabled(), true);
 	await desk.getByLabel('Name this account').fill('Checking');

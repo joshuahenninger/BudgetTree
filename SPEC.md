@@ -88,6 +88,8 @@ A search box stays at the top of the list. It narrows the list to names that con
 
 The list starts with **+ New category** and **Unknown**. **+ New category** also shows when a search finds nothing. It asks for a name and a group, and then goes back to the transaction with that category chosen. **Unknown** is for when you don't know yet. The app never suggests Unknown, even for a payee that is in it.
 
+For money received, the list also starts with **+ New income**, for money you didn't plan on. It asks only for a name, and then goes back with that income source chosen. Nothing is planned for it, so all of the money goes to **Left to budget**. It stays in your income list until you archive it.
+
 A switch changes **Spent** to **Received**, for income and refunds. For a payee that has paid you before, the app picks the income line that hasn't come in yet and expects about that much. The list shows what each one expects.
 
 ### Transactions
@@ -123,7 +125,7 @@ For a new row, the app fills in the name and category from the last time that sh
 
 - A Chase debit card row has the purchase date in its text, and the app uses it. Other checking rows have only the bank's date.
 - Capital One 360 starts a row's text with how the money moved, such as "Debit Card Purchase - ". That isn't part of the shop's name.
-- The category list has **+ New category** and **Unknown** here too.
+- The category list has **+ New category** and **Unknown** here too, and **+ New income** for money received.
 - **Add a note** on a row opens a field for one. A note belongs to that purchase, so the other rows from the shop don't get it. A row that matches a purchase you already entered keeps the note you wrote then.
 - When two or more rows have no category, one button sets them all to Unknown. It skips a row that asks whether you already entered it, because adding that one could count the purchase twice.
 - A row that you don't decide isn't saved, so the next import asks about it again.

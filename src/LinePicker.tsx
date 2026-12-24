@@ -40,6 +40,8 @@ interface Props {
 	onChoose: (value: string) => void;
 	/** Makes a new category. Null when the budget has no group to put one in. */
 	onAdd: (() => void) | null;
+	/** Makes a new income source. Null when the money can't go to one. */
+	onAddIncome?: (() => void) | null;
 }
 
 function amountOf({ planned, received }: IncomeView, money: Money): string | undefined {
@@ -73,7 +75,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
  * A field that chooses a category or income source from a sheet. A phone draws a `select` its own
  * way, and there the names of the groups look like more categories.
  */
-export function LinePicker({ label, value, lines, money, extra = [], hasUnknown = true, isInvalid = false, onChoose, onAdd }: Props) {
+export function LinePicker({ label, value, lines, money, extra = [], hasUnknown = true, isInvalid = false, onChoose, onAdd, onAddIncome = null }: Props) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [search, setSearch] = useState('');
 	const sections: { id: string; name: string | null; options: Option[] }[] = [
@@ -115,20 +117,24 @@ export function LinePicker({ label, value, lines, money, extra = [], hasUnknown 
 		</>
 	);
 
-	const addNew = onAdd && (
-		<li>
+	const adders = [
+		{ name: text.transaction.plusIncome, add: onAddIncome },
+		{ name: text.transaction.plusCategory, add: onAdd },
+	].flatMap(({ name, add }) => (add ? [{ name, add }] : []));
+	const addNew = adders.map(({ name, add }) => (
+		<li key={name}>
 			<button
 				type="button"
 				className="new"
 				onClick={() => {
 					setIsOpen(false);
-					onAdd();
+					add();
 				}}
 			>
-				{text.transaction.plusCategory}
+				{name}
 			</button>
 		</li>
-	);
+	));
 
 	return (
 		<>
@@ -168,7 +174,7 @@ export function LinePicker({ label, value, lines, money, extra = [], hasUnknown 
 									{text.list.noneMatch}
 								</p>
 							)}
-							{!first && addNew && <ul>{addNew}</ul>}
+							{!first && addNew.length > 0 && <ul>{addNew}</ul>}
 							{found.map(({ id, name, options }) => (
 								<section key={id} aria-label={name ?? undefined}>
 									{name && <h3>{name}</h3>}

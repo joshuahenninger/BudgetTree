@@ -1,6 +1,6 @@
 import { type ChangeEvent, type FormEvent, useState, useSyncExternalStore } from 'react';
 import { ChargeSorter } from './ChargeSorter.tsx';
-import { ItemDialog } from './ItemDialog.tsx';
+import { type Item, ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
 import { Rich } from './Rich.tsx';
 import { RuleDialog } from './RuleDialog.tsx';
@@ -50,9 +50,11 @@ interface RowProps {
 	onChange: (change: RowChange) => void;
 	/** Makes a new category for the row. Null when the budget has no group to put one in. */
 	onAdd: (() => void) | null;
+	/** Makes a new income source for the row. */
+	onAddIncome: () => void;
 }
 
-function Row({ view, money, row: { row, type, payee, note, date, section, choice, entered, items }, alike, onChange, onAdd }: RowProps) {
+function Row({ view, money, row: { row, type, payee, note, date, section, choice, entered, items }, alike, onChange, onAdd, onAddIncome }: RowProps) {
 	const [isNoting, setIsNoting] = useState(false);
 	const amount = money.format(Math.abs(row.amount));
 	const adding = choice === null || choice.kind === 'add';
@@ -93,6 +95,7 @@ function Row({ view, money, row: { row, type, payee, note, date, section, choice
 				extra={[...(before ? [{ value: SAME, name: words.same(before) }] : []), { value: LEAVE_OUT, name: words.leaveOut }]}
 				onChoose={choose}
 				onAdd={onAdd}
+				onAddIncome={type === 'received' ? onAddIncome : null}
 			/>
 			{adding &&
 				(note || isNoting ? (
@@ -149,8 +152,8 @@ export function ImportPage({ connection, keeper }: Props) {
 	const [account, setAccount] = useState<string | null>(null);
 	const [newName, setNewName] = useState('');
 	const [review, setReview] = useState<Review | null>(null);
-	/** The row that is waiting for its new category. */
-	const [adding, setAdding] = useState<ReviewRow | null>(null);
+	/** The row that is waiting for its new category or income source. */
+	const [adding, setAdding] = useState<{ row: ReviewRow; item: Item } | null>(null);
 	/** The change that waits for an answer before the row gets it. */
 	const [asking, setAsking] = useState<{ key: string; change: RowChange; question: Question } | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -306,7 +309,16 @@ export function ImportPage({ connection, keeper }: Props) {
 	const listOf = (shown: ReviewRow[]) => (
 		<ul className="review">
 			{shown.map((row) => (
-				<Row key={row.key} view={views.get(monthOfDay(row.date))!} money={money} row={row} alike={rows.filter((each) => looks(each) === looks(row)).length} onChange={(changed) => change(row.key, changed)} onAdd={books.budget.groups.length ? () => setAdding(row) : null} />
+				<Row
+					key={row.key}
+					view={views.get(monthOfDay(row.date))!}
+					money={money}
+					row={row}
+					alike={rows.filter((each) => looks(each) === looks(row)).length}
+					onChange={(changed) => change(row.key, changed)}
+					onAdd={books.budget.groups.length ? () => setAdding({ row, item: { kind: 'category', id: null, group: '' } }) : null}
+					onAddIncome={() => setAdding({ row, item: { kind: 'income', id: null } })}
+				/>
 			))}
 		</ul>
 	);
@@ -410,11 +422,11 @@ export function ImportPage({ connection, keeper }: Props) {
 			{adding && (
 				<ItemDialog
 					books={books}
-					month={monthOfDay(adding.date)}
-					item={{ kind: 'category', id: null, group: '' }}
+					month={monthOfDay(adding.row.date)}
+					item={adding.item}
 					onEdit={(edit) => {
 						keeper.edit(edit);
-						if (edit.kind === 'category') change(adding.key, { choice: { kind: 'add', line: edit.id } });
+						if (edit.kind === 'category' || edit.kind === 'income') change(adding.row.key, { choice: { kind: 'add', line: edit.id } });
 					}}
 					onMove={null}
 					onClose={() => setAdding(null)}

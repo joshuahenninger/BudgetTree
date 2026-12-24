@@ -1,5 +1,5 @@
 import { type FormEvent, useRef, useState } from 'react';
-import { ItemDialog } from './ItemDialog.tsx';
+import { type Item, ItemDialog } from './ItemDialog.tsx';
 import { LinePicker, linesFor } from './LinePicker.tsx';
 import { PaymentFields, paymentGap } from './PaymentFields.tsx';
 import { RuleDialog } from './RuleDialog.tsx';
@@ -22,7 +22,7 @@ interface Props {
 	open: string | null;
 	/** The name to put on a new transaction. */
 	device: string;
-	/** Makes a new category or a rule, which happens before the transaction is saved. */
+	/** Makes a new category, income source, or rule, which happens before the transaction is saved. */
 	onEdit: (edit: Edit) => void;
 	onSave: (id: string, transaction: Transaction) => void;
 	onDelete: (id: string, transaction: Transaction) => void;
@@ -39,7 +39,8 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 	const [payee, setPayee] = useState(existing?.payee ?? '');
 	// Null until someone picks a category. Until then, the payee and the amount decide it.
 	const [picked, setPicked] = useState(existing ? (isLine(existing.line) ? existing.line : UNKNOWN) : open);
-	const [isAdding, setIsAdding] = useState(false);
+	/** The new category or income source that is being named. */
+	const [adding, setAdding] = useState<Item | null>(null);
 	/** The transaction that waits for an answer before it is saved. */
 	const [asking, setAsking] = useState<{ id: string; transaction: Transaction; question: Question } | null>(null);
 	const [date, setDate] = useState(existing?.date ?? today());
@@ -118,7 +119,8 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 							setPicked(value);
 							setProblem(null);
 						}}
-						onAdd={books.budget.groups.length ? () => setIsAdding(true) : null}
+						onAdd={books.budget.groups.length ? () => setAdding({ kind: 'category', id: null, group: '' }) : null}
+						onAddIncome={type === 'received' ? () => setAdding({ kind: 'income', id: null }) : null}
 					/>
 				</label>
 
@@ -176,17 +178,17 @@ export function TransactionDialog({ books, id, open, device, onEdit, onSave, onD
 					onClose={() => setAsking(null)}
 				/>
 			)}
-			{isAdding && (
+			{adding && (
 				<ItemDialog
 					books={books}
 					month={month}
-					item={{ kind: 'category', id: null, group: '' }}
+					item={adding}
 					onEdit={(edit) => {
 						onEdit(edit);
-						if (edit.kind === 'category') setPicked(edit.id);
+						if (edit.kind === 'category' || edit.kind === 'income') setPicked(edit.id);
 					}}
 					onMove={null}
-					onClose={() => setIsAdding(false)}
+					onClose={() => setAdding(null)}
 				/>
 			)}
 		</>
