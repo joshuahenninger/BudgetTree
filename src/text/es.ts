@@ -85,6 +85,7 @@ export const es: Text = {
 		saved: 'Guardado',
 		received: (name, amount) => `${name}: ${amount} recibido`,
 		left: (name, amount) => `${name}: queda ${amount}`,
+		planned: (name, amount) => `${name}: ${amount} planeado`,
 		inMonth: (message, month) => `${message} en ${month}`,
 		deleted: (payee, amount) => `Se eliminó ${payee} ${amount}`,
 		isBack: (payee) => `Se recuperó ${payee}`,
@@ -92,6 +93,7 @@ export const es: Text = {
 
 	plan: {
 		plannedFor: (name) => `Planeado para ${name}`,
+		matchSpent: (amount) => `Igualar a lo gastado: ${amount}`,
 		amountHelp: (example) => `Escribe un monto, como ${example}`,
 		archivedIncome: 'archivado',
 		extra: (amount) => `${amount} de más`,

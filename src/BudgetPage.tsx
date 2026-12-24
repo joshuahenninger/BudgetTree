@@ -8,9 +8,9 @@ import { Rich } from './Rich.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
 import { type Edit, applyEdit, editTime, hasAmounts } from './edits.ts';
-import { type Books, type Month, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
+import { type Amount, type Books, type Month, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
-import { type MonthView, planSource, viewMonth } from './math.ts';
+import { type CategoryView, type MonthView, planSource, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { CONNECT, CONNECT_EXISTING, readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
@@ -114,6 +114,14 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 		close();
 	}
 
+	function matchSpent({ id, name, planned, spent }: CategoryView) {
+		const plan = (amount: Amount): Notice => {
+			edit({ kind: 'plan', month, line: id, amount });
+			return { text: text.notices.planned(name, money.format(amount)) };
+		};
+		setNotice({ ...plan(spent), undo: () => setNotice(plan(planned)) });
+	}
+
 	const archived = [
 		...books.budget.income.filter((line) => line.archived).map(({ id, name }) => ({ name, item: { kind: 'income', id } satisfies Item })),
 		...books.budget.categories.filter((line) => line.archived).map(({ id, name, group }) => ({ name, item: { kind: 'category', id, group } satisfies Item })),
@@ -202,7 +210,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					</button>
 				</section>
 			) : (
-				<PlanView view={view} money={money} selected={selected} onEdit={edit} onOpen={(item) => (selected && item.id !== null ? setMoving({ kind: item.kind, id: item.id }) : openItem(item))} />
+				<PlanView view={view} money={money} selected={selected} onEdit={edit} onMatchSpent={matchSpent} onOpen={(item) => (selected && item.id !== null ? setMoving({ kind: item.kind, id: item.id }) : openItem(item))} />
 			)}
 
 			{!list && archived.length > 0 && (

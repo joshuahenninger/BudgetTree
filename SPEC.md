@@ -66,7 +66,11 @@ This is the home screen. It shows one month.
       Budget            ( + Add )          Transactions
 ```
 
-Money always shows all of its decimals. Tap a planned amount to change it. Tap a category name to see what it has left and its transactions, where **+ Add** starts a new one in that category. **Edit** there renames the category, moves it, archives it, enters an amount you had already saved, or moves money back to the budget. Income sources work the same way. Tap a group name to rename it or move it.
+Money always shows all of its decimals. Tap a planned amount to change it.
+
+While you are in a category's planned amount, a button over it offers what was spent, such as **Match $163.00 spent**. One tap changes the plan to that amount, whether it was more or less than you planned, and **Undo** puts the old amount back. **Left to budget** changes by the difference. What the category carried in stays, so overspending from an earlier month still shows until you cover it or match that month too. The button only shows when something was spent and the plan is different.
+
+Tap a category name to see what it has left and its transactions, where **+ Add** starts a new one in that category. **Edit** there renames the category, moves it, archives it, enters an amount you had already saved, or moves money back to the budget. Income sources work the same way. Tap a group name to rename it or move it.
 
 **Unknown** shows above the income while any transaction needs a category, with how many there are and their total. Tap it to see them, including the ones from earlier months, and give each one a category. It goes away when none are left. It can't be renamed, archived, or deleted. A transaction whose category was deleted on another device lands here too.
 

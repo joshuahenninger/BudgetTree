@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Amount, Budget, MonthFile, Transaction } from '../src/files.ts';
-import { type MonthView, type Plans, startMonth, viewMonth } from '../src/math.ts';
+import { type MonthView, type Plans, canMatchSpent, startMonth, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const budget: Budget = {
@@ -183,6 +183,28 @@ describe('unknown', () => {
 		const inCategories = categoriesOf(view('2026-12')).reduce((sum, { left }) => sum + left, 0);
 		const opening = 5000;
 		expect(leftToBudget + inCategories + unknown.left).toBe(opening + 100000 + 100000 + 1000 - 4000 - 30000 - 2500);
+	});
+});
+
+describe('a plan can match what was spent', () => {
+	const canMatch = (planned: Record<string, Amount>, ...entries: Entry[]) => {
+		const food = categoriesOf(viewMonth({ budget, months: month('2026-12', planned, ...entries) }, '2026-12', '2026-12')).find(({ id }) => id === 'food');
+		return canMatchSpent(food!);
+	};
+
+	test('when more or less was spent than planned', () => {
+		expect(canMatch({ food: 15000 }, ['spent', 16300, 'food'])).toBe(true);
+		expect(canMatch({ food: 60000 }, ['spent', 41200, 'food'])).toBe(true);
+		expect(canMatch({}, ['spent', 500, 'food'])).toBe(true);
+	});
+
+	test('but not when it already does, after any refund', () => {
+		expect(canMatch({ food: 15000 }, ['spent', 16300, 'food'], ['received', 1300, 'food'])).toBe(false);
+	});
+
+	test('but not when nothing was spent, or refunds came to more', () => {
+		expect(canMatch({ food: 15000 })).toBe(false);
+		expect(canMatch({ food: 15000 }, ['spent', 500, 'food'], ['received', 800, 'food'])).toBe(false);
 	});
 });
 

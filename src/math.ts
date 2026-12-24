@@ -132,6 +132,9 @@ export function viewMonth({ budget, months }: Plans, month: Month, now: Month): 
 /** The most that can move back to the budget this month: what was carried in and is still there. */
 export const mostToMoveBack = ({ carriedIn, movedBack, left }: CategoryView): Amount => Math.max(0, Math.min(carriedIn, left + movedBack));
 
+/** True when the plan can change to match what was spent. With nothing spent, or only refunds, there is nothing to match. */
+export const canMatchSpent = ({ planned, spent }: CategoryView): boolean => spent > 0 && spent !== planned;
+
 /** The latest month before this one, whose plan a new month copies. Null when there is none. */
 export function planSource({ months }: Pick<Books, 'months'>, month: Month): Month | null {
 	const before = Object.keys(months).filter((each) => each < month);

@@ -3,7 +3,7 @@ import type { Item } from './ItemDialog.tsx';
 import { MoneyField } from './MoneyField.tsx';
 import type { Movable } from './MoveBar.tsx';
 import type { Edit } from './edits.ts';
-import type { CategoryView, IncomeView, MonthView } from './math.ts';
+import { type CategoryView, type IncomeView, type MonthView, canMatchSpent } from './math.ts';
 import type { Money } from './money.ts';
 import { text } from './text.ts';
 
@@ -13,6 +13,8 @@ interface Props {
 	/** The item being moved, if any. */
 	selected: Movable | null;
 	onEdit: (edit: Edit) => void;
+	/** Changes the category's plan to what was spent. */
+	onMatchSpent: (line: CategoryView) => void;
 	onOpen: (item: Item) => void;
 }
 
@@ -45,7 +47,7 @@ function useMedia(query: string): boolean {
 }
 
 /** The month's plan: what comes in, and the job each part of it has. */
-export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
+export function PlanView({ view, money, selected, onEdit, onMatchSpent, onOpen }: Props) {
 	const plan = (line: string) => (amount: number) => onEdit({ kind: 'plan', month: view.month, line, amount });
 
 	const current = (kind: Movable['kind'], id: string) => (selected?.kind === kind && selected.id === id ? true : undefined);
@@ -127,7 +129,13 @@ export function PlanView({ view, money, selected, onEdit, onOpen }: Props) {
 										</button>
 									</th>
 									<td>
-										<MoneyField money={money} label={text.plan.plannedFor(line.name)} value={line.planned} onSave={plan(line.id)} />
+										<MoneyField
+											money={money}
+											label={text.plan.plannedFor(line.name)}
+											value={line.planned}
+											onSave={plan(line.id)}
+											offer={canMatchSpent(line) ? { label: text.plan.matchSpent(money.format(line.spent)), onAccept: () => onMatchSpent(line) } : null}
+										/>
 									</td>
 									<td className={line.left < 0 ? 'over' : undefined}>{money.format(line.left)}</td>
 								</tr>

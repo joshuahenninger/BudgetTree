@@ -86,6 +86,7 @@ export const en = {
 		saved: 'Saved',
 		received: (name: string, amount: string) => `${name}: ${amount} received`,
 		left: (name: string, amount: string) => `${name}: ${amount} left`,
+		planned: (name: string, amount: string) => `${name}: ${amount} planned`,
 		inMonth: (message: string, month: string) => `${message} in ${month}`,
 		deleted: (payee: string, amount: string) => `Deleted ${payee} ${amount}`,
 		isBack: (payee: string) => `${payee} is back`,
@@ -93,6 +94,8 @@ export const en = {
 
 	plan: {
 		plannedFor: (name: string) => `Planned for ${name}`,
+		/** A button that changes a category's plan to what was spent. */
+		matchSpent: (amount: string) => `Match ${amount} spent`,
 		amountHelp: (example: string) => `Enter an amount, such as ${example}`,
 		archivedIncome: 'archived',
 		extra: (amount: string) => `${amount} extra`,
