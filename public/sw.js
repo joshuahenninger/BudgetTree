@@ -13,7 +13,9 @@ async function refresh() {
 	const files = [...html.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map(([, path]) => new URL(path, PAGE).href);
 	const cache = await caches.open(CACHE);
 	const kept = (await cache.keys()).map(({ url }) => url);
-	await cache.addAll(files.filter((file) => !kept.includes(file)));
+	// Only a file in assets gets a new name when it changes. The logo and the manifest keep theirs.
+	const needed = files.filter((file) => !kept.includes(file) || !file.includes('/assets/'));
+	await cache.addAll(needed.map((file) => new Request(file, { cache: 'no-cache' })));
 	await cache.put(PAGE, page.clone());
 	await Promise.all(kept.filter((url) => url !== PAGE && !files.includes(url)).map((url) => cache.delete(url)));
 	return page;

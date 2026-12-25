@@ -634,11 +634,13 @@ try {
 	writeFileSync(join(site, 'assets', 'index-new.js'), `${readFileSync(join(site, 'assets', script), 'utf8')};document.title = 'New version';`);
 	rmSync(join(site, 'assets', script));
 	writeFileSync(join(site, 'index.html'), readFileSync(join(site, 'index.html'), 'utf8').replace(script, 'index-new.js'));
+	writeFileSync(join(site, 'icon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><title>New logo</title></svg>');
 	for (const offline of [false, true]) {
 		await reopened.context().setOffline(offline);
 		await reopened.goto(app);
 		await reopened.getByRole('link', { name: 'Settings' }).waitFor();
 		assert.equal(await reopened.title(), 'New version');
+		assert.match(await reopened.evaluate(async () => (await fetch('./icon.svg')).text()), /New logo/, 'a file that keeps its name is replaced too');
 	}
 	await reopened.context().setOffline(false);
 	assert.equal(await reopened.evaluate(async (old) => (await (await caches.open('budgettree-page')).keys()).some(({ url }) => url.endsWith(old)), script), false);
