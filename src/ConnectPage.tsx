@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Rich } from './Rich.tsx';
+import { Wordmark } from './Wordmark.tsx';
 import { checkAccess } from './github.ts';
 import { asProblem } from './problem.ts';
 import { CONNECT_EXISTING } from './route.ts';
@@ -51,7 +52,9 @@ export function ConnectPage({ connection, existing, onConnected }: Props) {
 			<a href="#">{connection ? text.backToYourBudget : words.backToSample}</a>
 			<header className="intro">
 				<img src="./icon.svg" alt="" width="56" height="56" />
-				<h1>BudgetTree</h1>
+				<h1>
+					<Wordmark />
+				</h1>
 				<p>{words.tagline}</p>
 			</header>
 

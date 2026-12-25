@@ -7,6 +7,7 @@ import { PlanView } from './PlanView.tsx';
 import { Rich } from './Rich.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
+import { Wordmark } from './Wordmark.tsx';
 import { type Edit, applyEdit, editTime, hasAmounts } from './edits.ts';
 import { type Amount, type Books, type Month, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
@@ -131,7 +132,9 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 		<main className="page">
 			<header className="bar">
 				<img src="./icon.svg" alt="" width="28" height="28" />
-				<h1>BudgetTree</h1>
+				<h1>
+					<Wordmark />
+				</h1>
 				{connection && (
 					<>
 						<p className="quiet" role="status">

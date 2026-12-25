@@ -201,7 +201,13 @@ input {
 
 .bar h1 {
 	flex: 1;
-	font-size: 1.15rem;
+	font-size: 1.3rem;
+}
+
+.wordmark {
+	display: block;
+	height: 1.16em;
+	fill: currentColor;
 }
 
 .sample {
