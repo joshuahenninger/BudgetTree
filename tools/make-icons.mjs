@@ -7,7 +7,7 @@ const svg = readFileSync('public/icon.svg', 'utf8');
 // Phones cut their own corners, and a transparent corner turns black on an iPhone.
 const square = svg.replace(' rx="15"', '');
 // Android may crop a maskable icon to its middle 80 percent.
-const padded = square.replace('<g ', '<g transform="translate(32 32) scale(0.78) translate(-32 -33)" ');
+const padded = square.replace('<g ', '<g transform="translate(32 32) scale(0.78) translate(-32 -32)" ');
 
 const browser = await chromium.launch({ channel: 'chrome' });
 for (const [name, size, art] of [
