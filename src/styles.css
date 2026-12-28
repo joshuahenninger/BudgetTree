@@ -293,6 +293,115 @@ input {
 	white-space: nowrap;
 }
 
+.flow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1.75rem;
+	margin: 1.25rem 0 0;
+	padding: 0.6rem 0.9rem;
+	line-height: 1.3;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+	font-variant-numeric: tabular-nums;
+}
+
+a.flow {
+	color: var(--text);
+	text-decoration: none;
+}
+
+a.flow > small {
+	margin-left: auto;
+	font-weight: 600;
+	color: var(--accent);
+}
+
+.flow dt {
+	font-size: 0.8rem;
+	color: var(--quiet);
+}
+
+.flow dd {
+	margin: 0;
+	font-size: 1.2rem;
+	font-weight: 600;
+}
+
+.spending {
+	margin-top: 1rem;
+}
+
+.spending h2 {
+	font-size: 1.15rem;
+}
+
+.spending .flow {
+	margin: 0.75rem 0 0.5rem;
+}
+
+.spending h3 {
+	font-size: 1.05rem;
+}
+
+.spending details {
+	margin: 0;
+}
+
+.spending ul {
+	padding: 0;
+	list-style: none;
+}
+
+.lines {
+	margin-top: 1rem;
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.9rem;
+}
+
+.lines > li + li {
+	border-top: 1px solid var(--line);
+}
+
+.lines :is(summary, li li) {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+	line-height: 1.3;
+	font-variant-numeric: tabular-nums;
+}
+
+.lines summary {
+	min-height: 3.5rem;
+	padding: 0.5rem 0.9rem;
+	color: var(--text);
+	border-radius: 0.9rem;
+}
+
+.lines summary::-webkit-details-marker {
+	display: none;
+}
+
+.lines li li {
+	min-height: 2.75rem;
+	padding: 0.3rem 2.4rem 0.3rem 1.8rem;
+	font-size: 0.95rem;
+}
+
+.lines :is(summary, li li) > :first-child {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.lines details > a {
+	display: inline-block;
+	padding: 0.6rem 1.8rem 1rem;
+	font-size: 0.9rem;
+}
+
 .left-to-budget strong {
 	font-size: 1.4rem;
 	font-variant-numeric: tabular-nums;
@@ -1094,7 +1203,7 @@ label.side {
 	border-radius: 0.6rem;
 }
 
-.picker::after {
+:is(.picker, .lines summary)::after {
 	flex: none;
 	width: 0.45rem;
 	height: 0.45rem;
@@ -1103,6 +1212,11 @@ label.side {
 	border: solid var(--quiet);
 	border-width: 0 2px 2px 0;
 	transform: rotate(45deg);
+}
+
+.lines [open] > summary::after {
+	margin-top: 0.25rem;
+	transform: rotate(225deg);
 }
 
 :is(.picker, .options button) > span {

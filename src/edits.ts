@@ -3,9 +3,9 @@
 import * as v from 'valibot';
 import { decimalsOf } from './currency.ts';
 import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, OrderItem, Rule, Text, Transaction, bankRowKey, fields, freshIn, inCurrency, monthOfDay, orderItemKey, ruleKey } from './files.ts';
-import { startMonth } from './math.ts';
+import { startMonth, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
-import { monthName } from './words.ts';
+import { addMonths, monthName } from './words.ts';
 
 const name = v.exactOptional(Text);
 const archived = v.exactOptional(v.boolean());
@@ -245,6 +245,32 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			return unreachable;
 		}
 	}
+}
+
+/**
+ * The edits that plan the next month from what this one spent, and the ones that undo them.
+ *
+ * A category with nothing spent keeps its plan. An income source gets what came in only when the next
+ * month plans nothing for it, because one odd paycheck shouldn't change the usual amount.
+ * @param isFresh Whether the next month also starts fresh.
+ */
+export function planFromSpending(books: Books, month: Month, isFresh: boolean): { edits: Edit[]; undo: Edit[] } {
+	const next = addMonths(month, 1);
+	const { planned, movedBack = {} } = startMonth(books, next);
+	const { income, groups } = viewMonth(books, month, month);
+	const spent = groups.flatMap(({ categories }) => categories).filter((line) => !line.archived && line.spent > 0);
+	const received = income.filter((line) => !line.archived && line.received > 0 && !planned[line.id]);
+	const amounts = [...spent.map((line) => ({ line: line.id, amount: line.spent })), ...received.map((line) => ({ line: line.id, amount: line.received }))];
+	const plan = (line: string, amount: number): Edit => ({ kind: 'plan', month: next, line, amount });
+	// Money that was carried in and moved back is gone after a fresh start, so moving it back has to go too.
+	const fresh = (from: Month | null, moved: (amount: number) => number): Edit[] => [
+		{ kind: 'fresh-start', month: from },
+		...Object.entries(movedBack).map(([line, amount]): Edit => ({ kind: 'move-back', month: next, line, amount: moved(amount) })),
+	];
+	return {
+		edits: [{ kind: 'start-month', month: next }, ...amounts.map(({ line, amount }) => plan(line, amount)), ...(isFresh ? fresh(next, () => 0) : [])],
+		undo: [...amounts.map(({ line }) => plan(line, planned[line] ?? 0)), ...(isFresh ? fresh(books.budget.freshFrom ?? null, (amount) => amount) : [])],
+	};
 }
 
 /** Says what the edits did, for the repo's history. */

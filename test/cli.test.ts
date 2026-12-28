@@ -31,6 +31,8 @@ test('summary prints a month', () => {
 		said: `
 December 2026
 Left to budget: $0.00
+Received: $3,400.00
+Spent: $3,527.00
 
 INCOME        Planned   Received
 Paycheck 1  $1,700.00  $1,700.00
@@ -76,7 +78,7 @@ test('summary counts what still needs a category', () => {
 
 test('summary says when a month has not started, and still shows what carries over', () => {
 	const { said } = run('summary', '2027-01');
-	expect(said).toMatch(/^January 2027\nLeft to budget: \$0\.00\n\nThis month hasn't been started/);
+	expect(said).toMatch(/^January 2027\nLeft to budget: \$0\.00\nReceived: \$0\.00\nSpent: \$0\.00\n\nThis month hasn't been started/);
 	expect(said).toMatch(/Car repairs +\$600\.00 +\$0\.00 +\$0\.00 +\$600\.00/);
 	expect(said).toMatch(/Eating out +-\$13\.00 +\$0\.00 +\$0\.00 +-\$13\.00/);
 });

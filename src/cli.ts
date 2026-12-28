@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkFiles } from './check.ts';
 import { BUDGET_FILE, RULES_FILE, describeIssue, readBooks } from './files.ts';
-import { viewMonth } from './math.ts';
+import { moneyFlow, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName, thisMonth } from './words.ts';
 
@@ -31,10 +31,11 @@ function summary(files: Record<string, string>, month: string): string {
 	const result = readBooks(files);
 	if ('issues' in result) throw new Error(`These files have mistakes:\n${result.issues.map(describeIssue).join('\n')}`);
 	const { started, carriedIn: unplanned, leftToBudget, income, groups, unknown } = viewMonth(result.books, month, thisMonth());
+	const { received, spent } = moneyFlow(result.books, month);
 	const { format } = moneyIn(result.books.budget.currency, 'en-US');
 	const differs = income.some(({ planned, counted }) => counted !== planned);
 	const parts = [
-		`${monthName(month)}\nLeft to budget: ${format(leftToBudget)}${unplanned ? `, with ${format(unplanned)} from last month` : ''}`,
+		`${monthName(month)}\nLeft to budget: ${format(leftToBudget)}${unplanned ? `, with ${format(unplanned)} from last month` : ''}\nReceived: ${format(received)}\nSpent: ${format(spent)}`,
 		table(
 			'INCOME',
 			['Planned', 'Received', ...(differs ? ['Counted'] : [])],

@@ -14,6 +14,9 @@ export const CONNECT = '#connect';
 /** Connects this device to a budget that is already on GitHub. */
 export const CONNECT_EXISTING = '#connect/existing';
 
+/** Where the month's money went. */
+export const SPENDING = '#spending';
+
 const TRANSACTIONS = '#transactions';
 
 /** The address of the transactions, for one category or income source or for all of them. */

@@ -1,5 +1,5 @@
 // The budget math. Pure: the app, the commands, and the tests all get their numbers here.
-import type { Amount, Books, Budget, Category, Month, MonthFile, Transaction } from './files.ts';
+import { type Amount, type Books, type Budget, type Category, type Month, type MonthFile, type Transaction, UNKNOWN, groupBy } from './files.ts';
 
 /** The parts of the books that the numbers come from. */
 export type Plans = Pick<Books, 'budget' | 'months'>;
@@ -42,12 +42,39 @@ export interface MonthView {
 	unknown: { count: number; left: Amount };
 }
 
+/** Where a month's money came from and went. */
+export interface MoneyFlow {
+	/** Everything that came in, except refunds to a category. */
+	received: Amount;
+	/** Everything that went out, less refunds. It is the total of `lines`. */
+	spent: Amount;
+	/** The most spent first. */
+	lines: SpendingLine[];
+}
+
+interface Purchases {
+	/** What was spent, less any refunds. */
+	spent: Amount;
+	/** How many purchases there were. A refund isn't one. */
+	count: number;
+}
+
+export interface SpendingLine extends Purchases {
+	/** The category's id, or `UNKNOWN` for purchases that have none yet. */
+	id: string;
+	/** The most spent first. */
+	payees: (Purchases & { name: string })[];
+}
+
 const total = (amounts: Amount[]) => amounts.reduce((sum, amount) => sum + amount, 0);
+
+/** Above zero for money out, and below zero for money in. */
+const outflow = ({ type, amount }: Transaction): Amount => (type === 'spent' ? amount : -amount);
 
 /** Money out less money in, by line. */
 function netSpending(file: MonthFile): Map<string, Amount> {
 	const net = new Map<string, Amount>();
-	for (const { line, type, amount } of Object.values(file.transactions)) net.set(line, (net.get(line) ?? 0) + (type === 'spent' ? amount : -amount));
+	for (const each of Object.values(file.transactions)) net.set(each.line, (net.get(each.line) ?? 0) + outflow(each));
 	return net;
 }
 
@@ -121,7 +148,7 @@ export function viewMonth({ budget, months }: Plans, month: Month, now: Month): 
 	const lost = shownIn((group) => !known.has(group));
 	if (lost.length) groups.push({ id: '', name: 'Other', categories: lost });
 
-	const unsorted = uncategorized({ budget, months }, month).map(([, { type, amount }]) => (type === 'spent' ? -amount : amount));
+	const unsorted = uncategorized({ budget, months }, month).map(([, each]) => 0 - outflow(each));
 
 	return {
 		month,
@@ -132,6 +159,25 @@ export function viewMonth({ budget, months }: Plans, month: Month, now: Month): 
 		groups,
 		unknown: { count: unsorted.length, left: total(unsorted) },
 	};
+}
+
+/** Adds up what came in and went out in one month. Nothing from another month is in it. */
+export function moneyFlow({ budget, months }: Plans, month: Month): MoneyFlow {
+	const income = new Set(budget.income.map(({ id }) => id));
+	const categories = new Set(budget.categories.map(({ id }) => id));
+	const lineOf = ({ line }: Transaction) => (categories.has(line) ? line : UNKNOWN);
+	// Nobody has said yet whether money received with no category is a refund, so it counts as money in.
+	const cameIn = (each: Transaction) => income.has(each.line) || (each.type === 'received' && lineOf(each) === UNKNOWN);
+	const purchases = (entries: Transaction[]): Purchases => ({ spent: total(entries.map(outflow)), count: entries.filter(({ type }) => type === 'spent').length });
+	const mostFirst = (a: Purchases, b: Purchases) => b.spent - a.spent;
+
+	const all = Object.values(months[month]?.transactions ?? {});
+	const out = all.filter((each) => !cameIn(each));
+	const lines = [...groupBy(out, lineOf)].map(([id, entries]): SpendingLine => {
+		const payees = [...groupBy(entries, ({ payee }) => payee.toLowerCase()).values()].map((same) => ({ name: same[0]!.payee, ...purchases(same) }));
+		return { id, ...purchases(entries), payees: payees.sort(mostFirst) };
+	});
+	return { received: 0 - total(all.filter(cameIn).map(outflow)), spent: purchases(out).spent, lines: lines.sort(mostFirst) };
 }
 
 /** The most that can move back to the budget this month: what was carried in and is still there. */

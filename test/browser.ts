@@ -297,8 +297,52 @@ try {
 	assert.equal(calls, 0);
 	console.log('ok: the sample keeps changes, resets, and never contacts GitHub');
 
+	const flow = phone.locator('a.flow');
+	assert.equal(await flow.count(), 0, 'a month with no money in or out has no totals');
+	await phone.getByRole('button', { name: /^Plan from what you spent in / }).click();
+	await phone.getByRole('heading', { name: 'Where your money went' }).waitFor();
+	const spending = phone.locator('.spending');
+	const flat = async (each: Locator) => (await each.innerText()).replace(/\s+/g, ' ');
+	assert.equal(await flat(spending.locator('.flow')), 'Received $3,400.00 Spent $3,527.00');
+	await phone.getByText('$127.00 more went out than came in.').waitFor();
+	const groups = spending.locator('.lines > li');
+	assert.deepEqual((await groups.locator('summary').allInnerTexts()).map((each) => each.replace(/\s+/g, ' ')), [
+		'Rent 1 purchase $1,650.00',
+		'Christmas 1 purchase $640.00',
+		'Tithe 2 purchases $520.00',
+		'Groceries 2 purchases $436.00',
+		'Eating out 2 purchases $163.00',
+		'Utilities 1 purchase $118.00',
+	]);
+	await groups.nth(4).locator('summary').click();
+	assert.deepEqual((await groups.nth(4).locator('li').allInnerTexts()).map((each) => each.replace(/\s+/g, ' ')), ['Pizza Night 1 purchase $94.00', 'Taco Stand 1 purchase $69.00']);
+	assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no sideways scrolling');
+	await groups.nth(4).getByRole('link', { name: 'See these transactions' }).click();
+	await phone.getByRole('heading', { name: 'Eating out -$13.00 left' }).waitFor();
+	await phone.goBack();
+	console.log('ok: the spending screen shows where the money went, by category and payee');
+
+	const startFresh = spending.getByRole('checkbox', { name: /^Start fresh in / });
+	assert.equal(await startFresh.isChecked(), false, 'a budget with a plan carries over unless someone says otherwise');
+	await startFresh.check();
+	await spending.getByRole('button', { name: /^Plan / }).click();
+	await phone.getByText(/ is planned from what you spent/).waitFor();
+	await leftToBudget(phone, '-$277.00');
+	assert.match(await flat(row(phone, 'Groceries')), /^Groceries \$436\.00$/, 'nothing carried in');
+	assert.equal(await phone.getByLabel('Planned for Groceries', { exact: true }).inputValue(), '$436.00');
+	assert.equal(await phone.getByLabel('Planned for Car repairs', { exact: true }).inputValue(), '$150.00');
+	await phone.getByRole('button', { name: 'Undo' }).click();
+	await leftToBudget(phone, '$0.00');
+	assert.match(await flat(row(phone, 'Groceries')), /\$188\.00 carried in \$788\.00$/);
+	console.log('ok: one tap plans the next month from what was spent, starts it fresh, and can be undone');
+
 	await phone.getByRole('button', { name: 'Previous month' }).click();
+	assert.equal(await flat(flow), 'Received $3,400.00 Spent $3,527.00 See where it went');
+	await flow.click();
+	await phone.getByRole('heading', { name: 'Where your money went' }).waitFor();
+	await backToBudget(phone);
 	await addTransaction(phone, '42.10', 'Corner Market');
+	assert.match(await flat(flow), /Spent \$3,569\.10/, 'the totals follow each purchase');
 	await phone.getByText('Groceries: $145.90 left').waitFor();
 	assert.match(await row(phone, 'Groceries').innerText(), /\$145\.90$/);
 	console.log('ok: a repeat purchase takes an amount and two taps');
@@ -960,6 +1004,32 @@ try {
 	await waitUntil(() => (savedOrders().match(/"transaction"/g) ?? []).length === 2);
 	assert.doesNotMatch(savedOrders(), /Main St|birthday/, 'addresses and gift messages are never kept');
 	console.log("ok: Amazon's file can come before the card's, and one charge is split into a transaction for each category");
+
+	const unplanned = new FakeGitHub();
+	const restart = await openDevice('en-US', unplanned);
+	await connect(restart, unplanned);
+	for (const [amount, payee, name] of [['1000', 'Northside Dental', 'Paycheck 1'], ['40', 'Corner Market', 'Groceries']] as const) {
+		await restart.getByRole('button', { name: 'Add transaction' }).click();
+		await restart.getByLabel('Amount').fill(amount);
+		if (name === 'Paycheck 1') await restart.getByText('Received', { exact: true }).last().click();
+		await restart.getByLabel('Payee', { exact: true }).fill(payee);
+		await pick(categoryField(restart), name);
+		await restart.getByRole('button', { name: 'Save' }).click();
+	}
+	await restart.locator('a.flow').click();
+	assert.equal(await restart.getByRole('checkbox', { name: /^Start fresh in / }).isChecked(), true, 'without a plan, all of the spending would carry over as overspending');
+	await restart.locator('.spending').getByRole('button', { name: /^Plan / }).click();
+	await leftToBudget(restart, '$960.00');
+	assert.match(await row(restart, 'Groceries').innerText(), /^Groceries\s+\$40\.00$/);
+	await restart.getByText('Saved to GitHub').waitFor();
+	assert.match(unplanned.files['budget.json'] ?? '', /"freshFrom": "\d{4}-\d\d"/);
+	await restart.getByRole('link', { name: 'Settings' }).click();
+	await restart.getByRole('button', { name: 'Carry everything over again' }).click();
+	assert.equal(await restart.getByRole('heading', { name: 'Fresh start' }).count(), 0);
+	await restart.getByRole('link', { name: 'Back to your budget' }).click();
+	await restart.getByRole('button', { name: 'Next month' }).click();
+	assert.match(await row(restart, 'Groceries').innerText(), /-\$40\.00 carried in\s+\$0\.00$/);
+	console.log('ok: someone with no plan turns a month of spending into a fresh one, and can carry everything over after all');
 
 	const oaxaca = new FakeGitHub();
 	const spanish = await openDevice('es-MX', oaxaca);

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Amount, Budget, MonthFile, Transaction } from '../src/files.ts';
-import { type MonthView, type Plans, canMatchSpent, startMonth, viewMonth } from '../src/math.ts';
+import { type MonthView, type Plans, canMatchSpent, moneyFlow, startMonth, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
 const budget: Budget = {
@@ -168,6 +168,40 @@ describe('a fresh start', () => {
 	test('counts an amount that was already saved when it began', () => {
 		const saved = budget.categories.map((each) => (each.id === 'gifts' ? { ...each, carryover: { from: '2027-01', opening: 30000 } } : each));
 		expect(leftIn({ ...fresh, budget: { ...fresh.budget, categories: saved } }, '2027-01', 'gifts')).toBe(30000);
+	});
+});
+
+describe('what came in and went out', () => {
+	test('the sample month adds up, with the most spent first', () => {
+		const { received, spent, lines } = moneyFlow(sampleBooks('2026-12'), '2026-12');
+		expect([received, spent]).toEqual([340000, 352700]);
+		expect(lines.map(({ id, spent: amount, count }) => [id, amount, count])).toEqual([
+			['rent', 165000, 1],
+			['christmas', 64000, 1],
+			['tithe', 52000, 2],
+			['groceries', 43600, 2],
+			['eating-out', 16300, 2],
+			['utilities', 11800, 1],
+		]);
+		expect(lines.find(({ id }) => id === 'eating-out')?.payees).toEqual([
+			{ name: 'Pizza Night', spent: 9400, count: 1 },
+			{ name: 'Taco Stand', spent: 6900, count: 1 },
+		]);
+	});
+
+	test('one payee is one line, however it was typed, and a refund lowers it', () => {
+		const books = { budget, months: month('2026-12', {}, ['spent', 5000, 'food'], ['spent', 3000, 'food'], ['received', 1000, 'food']) };
+		Object.values(books.months['2026-12']!.transactions)[1]!.payee = 'SHOP';
+		expect(moneyFlow(books, '2026-12').lines).toEqual([{ id: 'food', spent: 7000, count: 2, payees: [{ name: 'Shop', spent: 7000, count: 2 }] }]);
+	});
+
+	test('what has no category still counts, on the side the money went', () => {
+		const books = { budget, months: month('2026-12', {}, ['spent', 5000, 'unknown'], ['spent', 200, 'a-deleted-category'], ['received', 9000, 'unknown']) };
+		expect(moneyFlow(books, '2026-12')).toMatchObject({ received: 9000, spent: 5200, lines: [{ id: 'unknown', spent: 5200, count: 2 }] });
+	});
+
+	test('nothing from another month is in it', () => {
+		expect(moneyFlow({ budget, months: month('2026-11', {}, ['spent', 5000, 'food']) }, '2026-12')).toEqual({ received: 0, spent: 0, lines: [] });
 	});
 });
 

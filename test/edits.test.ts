@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { type Edit, applyEdit, describeEdits, editTime } from '../src/edits.ts';
+import { type Edit, applyEdit, describeEdits, editTime, planFromSpending } from '../src/edits.ts';
 import { type Books, type Transaction, changedFiles, readBooks } from '../src/files.ts';
 import { mostToMoveBack, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
@@ -28,6 +28,40 @@ describe('planning', () => {
 	test('starting a month twice keeps what was planned in between', () => {
 		const books = after({ kind: 'start-month', month: '2027-01' }, { kind: 'plan', month: '2027-01', line: 'rent', amount: 170000 }, { kind: 'start-month', month: '2027-01' });
 		expect(books.months['2027-01']!.planned.rent).toBe(170000);
+	});
+});
+
+describe('planning a month from what the last one spent', () => {
+	const plannedIn = (books: Books, month: string) => books.months[month]!.planned;
+	const usual = plannedIn(sample, '2026-12');
+
+	test('each category gets what was spent, and one with nothing spent keeps its plan', () => {
+		const january = plannedIn(planFromSpending(sample, '2026-12', false).edits.reduce(applyEdit, sample), '2027-01');
+		expect(january).toEqual({ 'paycheck-1': 170000, 'paycheck-2': 170000, tithe: 52000, rent: 165000, utilities: 11800, groceries: 43600, 'eating-out': 16300, christmas: 64000, 'car-repairs': 15000 });
+	});
+
+	test('income gets what came in only when nothing is planned for it', () => {
+		const books = after({ kind: 'plan', month: '2026-12', line: 'paycheck-1', amount: 0 }, { kind: 'plan', month: '2026-12', line: 'paycheck-2', amount: 150000 });
+		expect(plannedIn(planFromSpending(books, '2026-12', false).edits.reduce(applyEdit, books), '2027-01')).toMatchObject({ 'paycheck-1': 170000, 'paycheck-2': 150000 });
+	});
+
+	test('an archived category is left out', () => {
+		const books = after({ kind: 'category', id: 'christmas', change: { archived: true } });
+		expect(plannedIn(planFromSpending(books, '2026-12', false).edits.reduce(applyEdit, books), '2027-01')).not.toHaveProperty('christmas');
+	});
+
+	test('a fresh start leaves only the new plan, even when money had been moved back', () => {
+		const books = after({ kind: 'move-back', month: '2027-01', line: 'christmas', amount: 36000 });
+		const { edits, undo } = planFromSpending(books, '2026-12', true);
+		const planned = edits.reduce(applyEdit, books);
+		const { carriedIn, leftToBudget } = viewMonth(planned, '2027-01', '2027-01');
+		expect([carriedIn, leftToBudget]).toEqual([0, 340000 - 52000 - 165000 - 11800 - 43600 - 16300 - 64000 - 15000]);
+		expect(undo.reduce(applyEdit, planned)).toEqual(books);
+	});
+
+	test('undo brings back the plan that was copied', () => {
+		const { edits, undo } = planFromSpending(sample, '2026-12', false);
+		expect(plannedIn(undo.reduce(applyEdit, edits.reduce(applyEdit, sample)), '2027-01')).toEqual(usual);
 	});
 });
 

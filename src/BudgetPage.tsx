@@ -5,15 +5,16 @@ import { LanguageSelect } from './LanguageSelect.tsx';
 import { type Movable, MoveBar } from './MoveBar.tsx';
 import { PlanView } from './PlanView.tsx';
 import { Rich } from './Rich.tsx';
+import { SpendingView } from './SpendingView.tsx';
 import { TransactionDialog } from './TransactionDialog.tsx';
 import { TransactionsView } from './TransactionsView.tsx';
 import { Wordmark } from './Wordmark.tsx';
-import { type Edit, applyEdit, editTime, hasAmounts } from './edits.ts';
+import { type Edit, applyEdit, editTime, hasAmounts, planFromSpending } from './edits.ts';
 import { type Amount, type Books, type Month, type Transaction, UNKNOWN, monthOfDay } from './files.ts';
 import type { BudgetKeeper } from './keeper.ts';
-import { type CategoryView, type MonthView, planSource, viewMonth } from './math.ts';
+import { type CategoryView, type MonthView, moneyFlow, planSource, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
-import { CONNECT, CONNECT_EXISTING, readTransactionsHash, transactionsHash, useHash } from './route.ts';
+import { CONNECT, CONNECT_EXISTING, SPENDING, readTransactionsHash, transactionsHash, useHash } from './route.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
 import { addMonths, currencyName, monthName, thisMonth } from './words.ts';
@@ -64,7 +65,9 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const [moving, setMoving] = useState<Movable | null>(null);
 	// It stays for the whole visit, so the page doesn't jump when the first amount goes in.
 	const [isNew] = useState(() => !hasAmounts(books));
-	const address = readTransactionsHash(useHash());
+	const hash = useHash();
+	const isSpending = hash === SPENDING;
+	const address = readTransactionsHash(hash);
 	const lines: (Item & { id: string })[] = [
 		...books.budget.income.map(({ id }) => ({ kind: 'income', id }) as const),
 		...books.budget.categories.map(({ id, group }) => ({ kind: 'category', id, group }) as const),
@@ -74,6 +77,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 	const openId = address?.line === UNKNOWN ? UNKNOWN : open?.id;
 	// An address for a line that is gone shows the budget.
 	const list = openId !== undefined || (address !== null && address.line === undefined);
+	const isBudget = !list && !isSpending;
 
 	useEffect(() => {
 		if (!notice) return;
@@ -83,8 +87,10 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 
 	const money = moneyIn(books.budget.currency);
 	const view = viewMonth(books, month, thisMonth());
+	const flow = moneyFlow(books, month);
 	const source = planSource(books, month);
 	const waitingToStart = !view.started && source !== null;
+	const lastMonth = addMonths(month, -1);
 	const known = [thisMonth(), ...Object.keys(books.months)].sort();
 	const { edit } = keeper;
 	const close = () => setDialog(null);
@@ -94,7 +100,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 		location.hash = transactionsHash(item.id);
 	}
 
-	const selected = list || waitingToStart ? null : moving;
+	const selected = !isBudget || waitingToStart ? null : moving;
 
 	function saveTransaction(id: string, transaction: Transaction) {
 		const change: Edit = { kind: 'transaction', id, transaction };
@@ -121,6 +127,21 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 			return { text: text.notices.planned(name, money.format(amount)) };
 		};
 		setNotice({ ...plan(spent), undo: () => setNotice(plan(planned)) });
+	}
+
+	function planNextMonth(isFresh: boolean) {
+		const next = addMonths(month, 1);
+		const { edits, undo } = planFromSpending(books, month, isFresh);
+		edits.forEach(edit);
+		setMonth(next);
+		location.hash = '';
+		setNotice({
+			text: text.notices.plannedMonth(monthName(next)),
+			undo() {
+				undo.forEach(edit);
+				setNotice({ text: text.notices.planIsBack(monthName(next)) });
+			},
+		});
 	}
 
 	const archived = [
@@ -175,7 +196,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 						›
 					</button>
 				</nav>
-				{!list && !waitingToStart && (
+				{isBudget && !waitingToStart && (
 					<div className="left-to-budget" data-state={view.leftToBudget < 0 ? 'over' : view.leftToBudget > 0 ? 'under' : 'zero'}>
 						<p>
 							{text.budget.leftToBudget}
@@ -187,13 +208,27 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				)}
 			</section>
 
-			{connection && isNew && !list && (
+			{connection && isNew && isBudget && (
 				<p className="quiet currency">
 					<Rich links={{ settings: { href: '#settings' } }}>{text.budget.amountsAreIn(currencyName(books.budget.currency))}</Rich>
 				</p>
 			)}
 
-			{!list && view.unknown.count > 0 && (
+			{isBudget && (flow.received !== 0 || flow.spent !== 0) && (
+				<a className="flow" href={SPENDING} onClick={() => setMoving(null)}>
+					<span>
+						<small>{text.received}</small>
+						{money.format(flow.received)}
+					</span>
+					<span>
+						<small>{text.spent}</small>
+						{money.format(flow.spent)}
+					</span>
+					<small>{text.spending.open}</small>
+				</a>
+			)}
+
+			{isBudget && view.unknown.count > 0 && (
 				<a className="unknown" href={transactionsHash(UNKNOWN)} onClick={() => setMoving(null)}>
 					<span>
 						{text.unknown}
@@ -203,7 +238,9 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 				</a>
 			)}
 
-			{list ? (
+			{isSpending ? (
+				<SpendingView key={month} books={books} month={month} onPlan={planNextMonth} />
+			) : list ? (
 				<TransactionsView key={`transactions of ${openId}`} books={books} view={view} line={openId} onOpen={(id) => setDialog({ kind: 'transaction', id })} onEditLine={() => open && setDialog({ kind: 'item', item: open })} />
 			) : waitingToStart ? (
 				<section className="start">
@@ -211,12 +248,23 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					<button type="button" className="primary" onClick={() => edit({ kind: 'start-month', month })}>
 						{text.budget.start(monthName(month))}
 					</button>
+					{moneyFlow(books, lastMonth).lines.length > 0 && (
+						<button
+							type="button"
+							onClick={() => {
+								setMonth(lastMonth);
+								location.hash = SPENDING;
+							}}
+						>
+							{text.budget.planFromSpending(monthName(lastMonth))}
+						</button>
+					)}
 				</section>
 			) : (
 				<PlanView view={view} money={money} selected={selected} onEdit={edit} onMatchSpent={matchSpent} onOpen={(item) => (selected && item.id !== null ? setMoving({ kind: item.kind, id: item.id }) : openItem(item))} />
 			)}
 
-			{!list && archived.length > 0 && (
+			{isBudget && archived.length > 0 && (
 				<details>
 					<summary>{text.budget.archived(archived.length)}</summary>
 					<ul>
@@ -260,7 +308,7 @@ export function BudgetPage({ connection, keeper, onReset }: Props) {
 					<MoveBar view={view} item={selected} onEdit={edit} onDone={() => setMoving(null)} />
 				) : (
 					<nav aria-label={text.budget.views}>
-						<a href="#" aria-current={openId ? 'true' : list ? undefined : 'page'}>
+						<a href="#" aria-current={isBudget ? 'page' : openId || isSpending ? 'true' : undefined}>
 							{text.budget.budget}
 						</a>
 						<button type="button" className="primary" aria-label={text.budget.addTransaction} onClick={() => setDialog({ kind: 'transaction', id: null })}>

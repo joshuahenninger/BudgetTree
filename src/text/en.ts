@@ -71,6 +71,7 @@ export const en = {
 		amountsAreIn: (currency: string) => `Amounts are in ${currency}. [Change](settings)`,
 		notStarted: (month: string, before: string) => `${month} hasn't started. It begins with a copy of your ${before} plan, and you change what's different.`,
 		start: (month: string) => `Start ${month}`,
+		planFromSpending: (month: string) => `Plan from what you spent in ${month}`,
 		archived: (count: number) => `Archived (${count})`,
 		undo: 'Undo',
 		views: 'Views',
@@ -87,6 +88,8 @@ export const en = {
 		received: (name: string, amount: string) => `${name}: ${amount} received`,
 		left: (name: string, amount: string) => `${name}: ${amount} left`,
 		planned: (name: string, amount: string) => `${name}: ${amount} planned`,
+		plannedMonth: (month: string) => `${month} is planned from what you spent`,
+		planIsBack: (month: string) => `${month} has the plan it had before`,
 		inMonth: (message: string, month: string) => `${message} in ${month}`,
 		deleted: (payee: string, amount: string) => `Deleted ${payee} ${amount}`,
 		isBack: (payee: string) => `${payee} is back`,
@@ -173,6 +176,26 @@ export const en = {
 		allSorted: 'Every transaction has a category.',
 		empty: (month: string) => `No transactions in ${month} yet.`,
 		emptyFor: (name: string, month: string) => `No ${name} transactions in ${month} yet.`,
+	},
+
+	/** What came in and went out in one month. */
+	spending: {
+		title: 'Where your money went',
+		/** Opens this screen from the budget. */
+		open: 'See where it went',
+		moreIn: (amount: string) => `${amount} more came in than went out.`,
+		moreOut: (amount: string) => `${amount} more went out than came in.`,
+		even: 'As much came in as went out.',
+		empty: (month: string) => `Nothing spent in ${month} yet.`,
+		purchases: (count: number) => (count === 0 ? 'Only refunds' : count === 1 ? '1 purchase' : `${count} purchases`),
+		seeTransactions: 'See these transactions',
+		planTitle: (month: string) => `Make this your plan for ${month}`,
+		planHelp: (month: string) => `${month} gets these amounts, and you change the ones you want to be different. Categories you spent nothing from keep their plan. Income with no plan gets what came in.`,
+		notOver: (month: string) => `${month} isn't over, so these amounts can still grow.`,
+		unknownLeftOut: "What is in Unknown won't be in the plan until you [give it a category](unknown).",
+		startFresh: (month: string) => `Start fresh in ${month}`,
+		startFreshHelp: 'Nothing from before then carries over, including overspending and money left in a category. If you have savings, enter them on their category afterward.',
+		plan: (month: string) => `Plan ${month}`,
 	},
 
 	/** Rules that give one exact amount from a payee its category, and the question about a new one. */

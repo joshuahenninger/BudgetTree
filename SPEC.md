@@ -45,6 +45,8 @@ This is the home screen. It shows one month.
 ```
   <  December 2026  >                    Left to budget  $0.00
 
+  Received $3,400.00    Spent $3,527.00      See where it went
+
   INCOME                          Planned     Received
   Paycheck 1                    $1,700.00    $1,700.00
   Paycheck 2                    $1,700.00    $1,700.00
@@ -75,6 +77,8 @@ Tap a category name to see what it has left and its transactions, where **+ Add*
 
 **Unknown** shows above the income while any transaction needs a category, with how many there are and their total. Tap it to see them, including the ones from earlier months, and give each one a category. It goes away when none are left. It can't be renamed, archived, or deleted. A transaction whose category was deleted on another device lands here too.
 
+Above the income is what came in and went out so far this month. These are real amounts, not planned ones, and they show once there are any. Tap them to open **Spending**.
+
 **Move up or down** puts Up and Down buttons at the bottom of the screen, where they stay put while the category, income source, or group moves. The order is the same in every month.
 
 ### Add a transaction
@@ -102,6 +106,16 @@ A switch changes **Spent** to **Received**, for income and refunds. For a payee 
 This is the month's list, newest first, with a search box that finds a payee, note, category, device, or amount. Each one shows the device that entered it. Tap one to edit or delete it. Deleting offers **Undo**. One that a bank file added or matched also shows its account when you open it. Every part of a split Amazon charge shows the account that was charged.
 
 **Import** beside the search box opens the import screen.
+
+### Spending
+
+This screen shows where one month's money went. It is for someone who doesn't have a plan yet and wants to make one from what they really spend. The arrows at the top change the month.
+
+- **Received** and **Spent** are the month's totals, with the difference under them. A refund to a category lowers what was spent. Money received with no category counts as received until someone gives it one.
+- Each category shows what was spent and how many purchases that was, with the most spent first. Tap one to see who the money went to.
+- **Plan January 2027**, under December's list, makes the amounts next month's plan. A category with nothing spent keeps its plan, because it may be for saving. An income source with no plan gets what came in. **Undo** puts the old plan back.
+- The same button can start the next month fresh. That is already checked when this month had no plan, because all of its spending would carry over as overspending. Otherwise it starts off.
+- A month that hasn't started has a button that opens this screen for the month before.
 
 ### Import from your bank
 
@@ -375,7 +389,7 @@ GitHub does not let someone who is only a collaborator use this kind of key on y
 - A **Sign in with GitHub** button, which needs a small server
 - Splitting one transaction across categories, except for an Amazon charge whose items are known
 - Repeating transactions
-- Reports and charts
+- Charts, and reports that cover more than one month
 - Account balances, debt payoff, and savings goals
 - More than one budget per device
 - Languages other than English and Spanish. Each one is a file of text.
