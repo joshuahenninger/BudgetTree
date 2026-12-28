@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Edit, applyEdit, describeEdits, editTime } from '../src/edits.ts';
-import type { Books, Transaction } from '../src/files.ts';
+import { type Books, type Transaction, changedFiles, readBooks } from '../src/files.ts';
 import { mostToMoveBack, viewMonth } from '../src/math.ts';
 import { sampleBooks } from '../src/sample.ts';
 
@@ -28,6 +28,22 @@ describe('planning', () => {
 	test('starting a month twice keeps what was planned in between', () => {
 		const books = after({ kind: 'start-month', month: '2027-01' }, { kind: 'plan', month: '2027-01', line: 'rent', amount: 170000 }, { kind: 'start-month', month: '2027-01' });
 		expect(books.months['2027-01']!.planned.rent).toBe(170000);
+	});
+});
+
+describe('starting fresh', () => {
+	const start: Edit = { kind: 'fresh-start', month: '2027-01' };
+
+	test('is kept in the budget file, and can be taken back', () => {
+		const books = after({ kind: 'currency', currency: 'EUR' }, start);
+		const files = changedFiles(null, books);
+		expect(Object.keys(JSON.parse(files['budget.json']!)).slice(0, 3)).toEqual(['version', 'currency', 'freshFrom']);
+		expect(readBooks(files)).toEqual({ books });
+		expect(applyEdit(after(start), { kind: 'fresh-start', month: null })).toEqual(sample);
+	});
+
+	test('the history says so', () => {
+		expect(describeEdits(sample, after(start), [start])).toBe('Start fresh in January 2027');
 	});
 });
 

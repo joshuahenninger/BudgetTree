@@ -2,7 +2,7 @@
 // be applied again on top of a newer copy of the budget.
 import * as v from 'valibot';
 import { decimalsOf } from './currency.ts';
-import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, OrderItem, Rule, Text, Transaction, bankRowKey, fields, inCurrency, monthOfDay, orderItemKey, ruleKey } from './files.ts';
+import { Amount, BankRow, type Books, type Budget, Carryover, type Category, Currency, Id, Month, OrderItem, Rule, Text, Transaction, bankRowKey, fields, freshIn, inCurrency, monthOfDay, orderItemKey, ruleKey } from './files.ts';
 import { startMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { monthName } from './words.ts';
@@ -48,6 +48,8 @@ export const Edit = v.variant('kind', [
 	fields({ kind: v.literal('delete'), id: Id }),
 	/** Changes the currency without converting any amount. See `canUseCurrency`. */
 	fields({ kind: v.literal('currency'), currency: Currency }),
+	/** Sets the month that nothing carries into. Null carries everything over again. */
+	fields({ kind: v.literal('fresh-start'), month: v.nullable(Month) }),
 ]);
 export type Edit = v.InferOutput<typeof Edit>;
 
@@ -236,6 +238,8 @@ export function applyEdit(books: Books, edit: Edit): Books {
 			return deleteItem(books, edit.id);
 		case 'currency':
 			return canUseCurrency(books, edit.currency) ? { ...books, budget: inCurrency(budget, edit.currency) } : books;
+		case 'fresh-start':
+			return { ...books, budget: freshIn(budget, edit.month) };
 		default: {
 			const unreachable: never = edit;
 			return unreachable;
@@ -286,6 +290,8 @@ export function describeEdits(before: Books, after: Books, edits: Edit[]): strin
 			return `Delete ${nameOf(edit.id)}`;
 		case 'currency':
 			return `Change the currency to ${edit.currency}`;
+		case 'fresh-start':
+			return edit.month ? `Start fresh in ${monthName(edit.month, 'en')}` : 'Carry everything over again';
 		default:
 			return `Change ${nameOf(edit.id)}`;
 	}

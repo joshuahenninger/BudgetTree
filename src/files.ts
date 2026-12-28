@@ -41,6 +41,8 @@ export const Carryover = fields({ from: Month, opening: Amount });
 const BudgetSchema = fields({
 	version: v.literal(1),
 	currency: v.exactOptional(Currency),
+	/** The month that nothing carries into. The ones before it only show what was planned and spent. */
+	freshFrom: v.exactOptional(Month),
 	income: v.array(fields({ id: Id, name: Text, archived: Archived })),
 	groups: v.array(fields({ id: Id, name: Text })),
 	categories: v.array(
@@ -133,6 +135,11 @@ export type Account = v.InferOutput<typeof Account>;
 /** The budget with its currency set. A budget in the default currency doesn't name it. */
 export function inCurrency({ version, currency: _, ...rest }: Budget, currency: string): Budget {
 	return { version, ...(currency === DEFAULT_CURRENCY ? {} : { currency }), ...rest };
+}
+
+/** The budget with the month it starts fresh in, or with none so that everything carries over. */
+export function freshIn({ version, currency, freshFrom: _, ...rest }: Budget, month: Month | null): Budget {
+	return { version, ...(currency ? { currency } : {}), ...(month ? { freshFrom: month } : {}), ...rest };
 }
 
 export const monthOfDay = (day: Day): Month => day.slice(0, 7);

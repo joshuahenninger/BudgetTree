@@ -138,6 +138,39 @@ describe('from month to month', () => {
 	});
 });
 
+describe('a fresh start', () => {
+	const months = {
+		...month('2026-11', { food: 60000 }, ['spent', 1000, 'food']),
+		...month('2026-12', { pay: 100000 }, ['received', 120000, 'pay'], ['spent', 45000, 'food'], ['spent', 2000, 'gifts'], ['spent', 700, 'unknown']),
+		...month('2027-01', { pay: 100000, food: 45000 }),
+		...month('2027-02', { pay: 100000, food: 45000 }),
+	};
+	const fresh = { budget: { ...budget, freshFrom: '2027-01' }, months };
+	const january = viewMonth(fresh, '2027-01', '2027-01');
+
+	test('carries nothing in from before it', () => {
+		expect(january).toMatchObject({ carriedIn: 0, leftToBudget: 55000, unknown: { count: 0, left: 0 } });
+		expect(categoriesOf(january).map(({ name, carriedIn, left }) => [name, carriedIn, left])).toEqual([
+			['Groceries', 0, 45000],
+			['Christmas', 0, 0],
+		]);
+	});
+
+	test('carries from its own month on', () => {
+		expect(viewMonth(fresh, '2027-02', '2027-01')).toMatchObject({ carriedIn: 55000, leftToBudget: 110000 });
+		expect(leftIn(fresh, '2027-02', 'food')).toBe(90000);
+	});
+
+	test('leaves the months before it as they were', () => {
+		expect(viewMonth(fresh, '2026-12', '2026-12')).toEqual(viewMonth({ budget, months }, '2026-12', '2026-12'));
+	});
+
+	test('counts an amount that was already saved when it began', () => {
+		const saved = budget.categories.map((each) => (each.id === 'gifts' ? { ...each, carryover: { from: '2027-01', opening: 30000 } } : each));
+		expect(leftIn({ ...fresh, budget: { ...fresh.budget, categories: saved } }, '2027-01', 'gifts')).toBe(30000);
+	});
+});
+
 describe('starting a month', () => {
 	const months = { ...month('2026-10', { pay: 90000, food: 90000 }), ...month('2026-11', { pay: 100000, food: 70000, gifts: 30000 }, ['spent', 5000, 'food']) };
 

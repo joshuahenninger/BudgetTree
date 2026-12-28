@@ -58,6 +58,7 @@ Money is a whole number of the currency's smallest unit. That is cents for dolla
 ```
 
 - `"currency": "EUR"` after `version` names the budget's currency. Without it, the budget is in US dollars. Never change it unless the person asks, because the amounts don't convert.
+- `"freshFrom": "2027-01"` after `version` and `currency` means that the budget starts fresh in that month. Nothing from an earlier month carries into it or a later one, and neither does a `carryover` with an earlier `from`. Leave it out when everything carries over. Change it only when the person asks.
 - Every category carries its balance to the next month, whether it is above or below zero. So does money left to budget. An income source counts as planned until something is received on it, and then the received amount counts. When a month is over, a source with nothing received counts as zero, unless the month has no income entered at all. A change to an old month changes every month after it.
 - `carryover` is only for money saved before the budget started. `opening` is the category's whole balance at the start of the month in `from`, and nothing before that month counts. Leave `carryover` out when there is none.
 - Each income source is one paycheck the person expects. Enter a paycheck on the one it belongs to. Put two on the same source only if the person asks.

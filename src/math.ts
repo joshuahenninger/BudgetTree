@@ -1,5 +1,5 @@
 // The budget math. Pure: the app, the commands, and the tests all get their numbers here.
-import type { Amount, Books, Category, Month, MonthFile, Transaction } from './files.ts';
+import type { Amount, Books, Budget, Category, Month, MonthFile, Transaction } from './files.ts';
 
 /** The parts of the books that the numbers come from. */
 export type Plans = Pick<Books, 'budget' | 'months'>;
@@ -51,14 +51,18 @@ function netSpending(file: MonthFile): Map<string, Amount> {
 	return net;
 }
 
+/** The first month whose money can carry into this one. It sorts before every month when all of them can. */
+export const carriesFrom = ({ freshFrom = '' }: Budget, month: Month): Month => (month >= freshFrom ? freshFrom : '');
+
 /**
- * The transactions with no category, by id, through the end of this month. One whose category was
- * deleted on another device counts too, so its money is never lost from the numbers.
+ * The transactions with no category, by id, through the end of this month. After a fresh start, the
+ * ones from before it don't count. One whose category was deleted on another device counts too, so
+ * its money is never lost from the numbers.
  */
 export function uncategorized({ budget, months }: Plans, month: Month): [string, Transaction][] {
 	const known = new Set([...budget.income, ...budget.categories].map(({ id }) => id));
 	return Object.entries(months)
-		.filter(([each]) => each <= month)
+		.filter(([each]) => each >= carriesFrom(budget, month) && each <= month)
 		.flatMap(([, { transactions }]) => Object.entries(transactions).filter(([, { line }]) => !known.has(line)));
 }
 
@@ -67,8 +71,9 @@ export function uncategorized({ budget, months }: Plans, month: Month): [string,
  * @param now The month it is today. In a month before it, income that never came doesn't count.
  */
 export function viewMonth({ budget, months }: Plans, month: Month, now: Month): MonthView {
+	const since = carriesFrom(budget, month);
 	const ledger = Object.entries(months)
-		.filter(([each]) => each <= month)
+		.filter(([each]) => each >= since && each <= month)
 		.map(([each, { planned, movedBack = {} }]) => ({ month: each, planned, movedBack, net: netSpending(months[each]!) }));
 	const earlier = ledger.filter((entry) => entry.month < month);
 	const current = ledger.find((entry) => entry.month === month);
@@ -77,7 +82,7 @@ export function viewMonth({ budget, months }: Plans, month: Month, now: Month): 
 
 	function carriedInto({ id, carryover }: Category): Amount {
 		// An opening amount is the whole balance at that point, so nothing before it counts.
-		const opened = carryover && month >= carryover.from ? carryover : { from: '', opening: 0 };
+		const opened = carryover && month >= carryover.from && carryover.from >= since ? carryover : { from: '', opening: 0 };
 		const counted = earlier.filter((entry) => entry.month >= opened.from);
 		return opened.opening + total(counted.map((entry) => (entry.planned[id] ?? 0) - (entry.movedBack[id] ?? 0) - (entry.net.get(id) ?? 0)));
 	}

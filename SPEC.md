@@ -26,6 +26,7 @@ BudgetTree is a web app for zero-dollar budgeting. You plan a month until every 
 - **Left in a category** is last month's balance plus what you planned, minus what you spent, plus any refunds.
 - **Everything carries over.** Money left in a category stays there, and so does overspending. If you overspend by $13.00, next month has $13.00 less until you plan extra to cover it. There is nothing to turn on, and nothing you have to do when a month ends.
 - **Moving money back** is optional. To use what a category carried in for something else, move some or all of it back to your budget. That raises **Left to budget** this month, and you give the money another job.
+- **Starting fresh** in a month means that nothing from before it carries over: not overspending, not money left in a category, and not money left to budget. The earlier months still show what you planned and spent. Money you still have saved goes on its category as an opening amount.
 - **Money you saved before you started** goes on the category as an opening amount.
 - **Unknown** is a built-in category for transactions that don't have one yet. What's in it counts as spent, so the totals stay right, but no money can be planned for it.
 - **Starting a month** copies the planned amounts from the month before. You then adjust them.
@@ -197,7 +198,7 @@ The app refuses to connect to a public repo. It checks again each time it syncs,
 
 ### Settings
 
-Settings has this device's name and language, the budget's currency, the rules for exact amounts, the backup status, the agent instructions, the privacy page, and **Disconnect**.
+Settings has this device's name and language, the budget's currency, the month that the budget starts fresh in, if there is one, with a button to carry everything over again, the rules for exact amounts, the backup status, the agent instructions, the privacy page, and **Disconnect**.
 
 ### Currencies and countries
 
@@ -246,6 +247,7 @@ type Day = string; // "2026-12-22"
 interface Budget {
 	version: 1;
 	currency?: string; // such as "EUR", or left out for US dollars
+	freshFrom?: Month; // nothing from before this month carries into it or a later one
 	income: { id: string; name: string; archived?: true }[];
 	groups: { id: string; name: string }[];
 	categories: Category[];

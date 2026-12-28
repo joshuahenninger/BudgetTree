@@ -81,6 +81,13 @@ test('summary says when a month has not started, and still shows what carries ov
 	expect(said).toMatch(/Eating out +-\$13\.00 +\$0\.00 +\$0\.00 +-\$13\.00/);
 });
 
+test('summary carries nothing into a fresh start', () => {
+	const file = join(folder, 'budget.json');
+	writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), freshFrom: '2027-01' }));
+	expect(run('summary', '2027-01').said).toMatch(/Eating out +\$0\.00 +\$0\.00 +\$0\.00 +\$0\.00/);
+	expect(run('validate').code).toBe(0);
+});
+
 test('summary says when left to budget includes money from last month', () => {
 	const file = join(folder, 'months/2026-11.json');
 	const november = JSON.parse(readFileSync(file, 'utf8'));

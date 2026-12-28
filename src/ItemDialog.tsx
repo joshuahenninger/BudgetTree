@@ -3,7 +3,7 @@ import type { Movable } from './MoveBar.tsx';
 import { Sheet } from './Sheet.tsx';
 import { type Edit, hasHistory, newId } from './edits.ts';
 import type { Books, Month } from './files.ts';
-import { mostToMoveBack, viewMonth } from './math.ts';
+import { carriesFrom, mostToMoveBack, viewMonth } from './math.ts';
 import { moneyIn } from './money.ts';
 import { text } from './text.ts';
 import { monthName, thisMonth } from './words.ts';
@@ -33,11 +33,13 @@ export function ItemDialog({ books, month, item, onEdit, onMove, onClose }: Prop
 	const isQuick = item.kind === 'category' && !item.group;
 	const [name, setName] = useState(existing?.name ?? '');
 	const [group, setGroup] = useState(category?.group ?? (item.kind === 'category' ? item.group : ''));
-	const openingBefore = category?.carryover?.opening ?? 0;
+	const since = carriesFrom(books.budget, month);
+	const carryover = category?.carryover && category.carryover.from >= since ? category.carryover : undefined;
+	const openingBefore = carryover?.opening ?? 0;
 	const [opening, setOpening] = useState(money.format(openingBefore));
 	const openingAmount = money.parse(opening);
-	const firstMonth = [month, ...(category ? Object.keys(books.months) : [])].sort()[0]!;
-	const openingFrom = category?.carryover?.from ?? firstMonth;
+	const firstMonth = [month, ...(category ? Object.keys(books.months).filter((each) => each >= since) : [])].sort()[0]!;
+	const openingFrom = carryover?.from ?? firstMonth;
 
 	const line = viewMonth(books, month, thisMonth())
 		.groups.flatMap(({ categories: lines }) => lines)

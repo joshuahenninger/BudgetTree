@@ -15,7 +15,7 @@ import { ruleEdits } from './rules.ts';
 import { isInIphoneBrowser } from './setup.ts';
 import type { Connection } from './storage.ts';
 import { text } from './text.ts';
-import { currencyName } from './words.ts';
+import { currencyName, monthName } from './words.ts';
 
 interface Props {
 	connection: Connection;
@@ -37,6 +37,7 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 		.sort((a, b) => a.name.localeCompare(b.name, LANGUAGE));
 	const clone = `git clone https://github.com/${connection.repo}.git`;
 	const words = text.settings;
+	const { freshFrom } = state.books.budget;
 	const money = moneyIn(state.books.budget.currency);
 	const nameOf = (line: string) => state.books.budget.categories.find(({ id }) => id === line)?.name ?? text.unknown;
 	const rules = state.books.rules.toSorted((a, b) => a.payee.localeCompare(b.payee, LANGUAGE) || a.amount - b.amount);
@@ -99,6 +100,18 @@ export function SettingsPage({ connection, keeper, onRename, onDisconnect }: Pro
 					{currencies.length < CURRENCIES.length && ` ${words.currencyLimit}`}
 				</p>
 			</section>
+
+			{freshFrom && (
+				<section>
+					<h2>{words.freshStart}</h2>
+					<p>{words.freshStartHelp(monthName(freshFrom))}</p>
+					<div className="actions">
+						<button type="button" onClick={() => keeper.edit({ kind: 'fresh-start', month: null })}>
+							{words.carryAgain}
+						</button>
+					</div>
+				</section>
+			)}
 
 			<section>
 				<h2>{words.rules}</h2>
